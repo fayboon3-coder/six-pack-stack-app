@@ -34,22 +34,22 @@ export default function LeadScreen() {
   const [busy, setBusy] = useState(false);
   const skips = want === 'plan' || want === 'sub';
   // Came from the Stack Score with a name and email: never show this screen, not even for a split second.
-  const [auto, setAuto] = useState(() => { const h = readHandoff(); return skips && !!h?.name && !!h?.email && EMAIL_OK.test(h.email); });
+  const [auto, setAuto] = useState(() => { const h = readHandoff(); return skips && !!h?.email && EMAIL_OK.test(h.email); });
 
   useEffect(() => {
     let s0: string | undefined;
     const ready = Linking.getInitialURL().then((u) => { const s = u ? Linking.parse(u).queryParams?.src : undefined; if (s) { s0 = String(s).slice(0, 80); setSrc(s0); } }).catch(() => {});
     readLead().then(async (l) => {
       const h = readHandoff();
-      const fromScore = !!(h?.name && h?.email && EMAIL_OK.test(h.email));
-      const known = !!(l?.first_name && l?.email && EMAIL_OK.test(l.email));
+      const fromScore = !!(h?.email && EMAIL_OK.test(h.email)); // first name is optional on the Stack Score
+      const known = !!(l?.email && EMAIL_OK.test(l.email));
       // They already gave their name and email (on the Stack Score, or here before): go straight to the quiz.
       if (skips && (fromScore || known)) {
         setAuto(true); await ready;
         if (fromScore) {
           const e = h!.email!.trim().toLowerCase();
           // Tag them in Kit as an app lead (the Stack Score sign-up is a different form), unless this exact lead is already saved.
-          if (!known || l!.email !== e || l!.want !== want) await captureLead({ first_name: h!.name!.trim(), email: e, want, src: s0 || l?.src });
+          if (!known || l!.email !== e || l!.want !== want) await captureLead({ first_name: (h!.name || '').trim(), email: e, want, src: s0 || l?.src });
         }
         router.replace({ pathname: '/quiz' as any, params: s0 ? { src: s0 } : {} }); // name and email stay on the device, never in the link
         return;
@@ -63,7 +63,6 @@ export default function LeadScreen() {
   const go = async () => {
     setErr('');
     const e = email.trim().toLowerCase();
-    if (name.trim().length < 2) return setErr('Add your first name.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return setErr('Enter a valid email.');
     setBusy(true);
     await captureLead({ first_name: name.trim(), email: e, want, src });
@@ -85,7 +84,7 @@ export default function LeadScreen() {
           <Text style={st.k}>{c.k}</Text>
           <Text style={st.h}>{c.h}</Text>
           <Text style={st.sub}>{c.sub}</Text>
-          <TextInput accessibilityLabel="First name" value={name} onChangeText={setName} placeholder="First name" placeholderTextColor="#1b244077"
+          <TextInput accessibilityLabel="First name (optional)" value={name} onChangeText={setName} placeholder="First name (optional)" placeholderTextColor="#1b244077"
             style={st.input} autoComplete="given-name" textContentType="givenName" returnKeyType="next" />
           <TextInput accessibilityLabel="Email" value={email} onChangeText={setEmail} placeholder="Email" placeholderTextColor="#1b244077"
             style={st.input} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" returnKeyType="go" onSubmitEditing={go} />
