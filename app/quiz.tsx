@@ -81,7 +81,8 @@ const ASKED = STEP_IDS.indexOf('loading');
 const LABEL: Record<string, string> = { goal: 'Your goal', experience: 'Experience', contact: 'Your plan', body: 'Your body', activity: 'Your day', training: 'Your training', injuries: 'Train around' };
 
 type Q2 = Quiz & { activity?: string; injuries?: string[]; steps_goal?: string };
-const validContact = (name: string, email: string) => name.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+// The email is what matters; a first name is nice to have but never required (the Stack Score makes it optional).
+const validContact = (_name: string, email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((email || '').trim());
 
 /** The saved lead, read synchronously on the web (AsyncStorage keeps it in localStorage under the same key). */
 function leadNow(): { first_name?: string; email?: string } | null {
@@ -101,13 +102,15 @@ export default function QuizScreen() {
   // Came from the Stack Score on this browser: goal, training, stack and name are already known.
   const [fromScore] = useState(() => hasGoal(readHandoff()));
   const [a, setA] = useState<Q2>(() => {
-    const { email, ...pre } = quizFromHandoff(readHandoff());
-    const l = leadNow(); // the email always comes from the saved lead (Stack Score or the email screen), read right away on the web
-    return { ...EMPTY, ...pre, ...(l && validContact(l.first_name || '', l.email || '') ? { first_name: pre.first_name || l.first_name, email: l.email } : {}) };
+    const pre = quizFromHandoff(readHandoff()); // includes the email they gave on the Stack Score
+    const l = leadNow(); // or the email they gave on the app's own email screen, read right away on the web
+    const lead = l && validContact(l.first_name || '', l.email || '') ? { first_name: pre.first_name || l.first_name || '', email: l.email || '' } : {};
+    return { ...EMPTY, ...pre, ...lead };
   });
   const [known] = useState(() => ({ goal: fromScore, experience: fromScore && !!a.experience }));
   // Name and email already known (Stack Score, the email screen or a link): no "where should I send your plan" step.
-  const [hasContact, setHasContact] = useState(() => { const l = leadNow(); return !!l && validContact(l.first_name || '', l.email || ''); });
+  // Stack Score people already gave their email there, so they never see this screen.
+  const [hasContact, setHasContact] = useState(() => { const l = leadNow(); return validContact('', a.email) || (!!l && validContact('', l.email || '')); });
   const asked = STEP_IDS.slice(0, ASKED).filter((s) => !(known as any)[s] && !(s === 'contact' && hasContact)) as StepId[];
   const [i, setI] = useState(() => STEP_IDS.indexOf(asked[0]));
   const [err, setErr] = useState('');
@@ -176,13 +179,12 @@ export default function QuizScreen() {
   } else if (step === 'contact') {
     body = <><QHead icon="mail" q="Where should I send your plan?" sub="Your plan is saved to this email, so you can open it on any device." />
       <View style={{ gap: 12 }}>
-        <TextInput accessibilityLabel="First name" value={a.first_name} onChangeText={(v) => set('first_name', v)} placeholder="First name" placeholderTextColor={C.muted} style={sp.input} autoComplete="given-name" textContentType="givenName" returnKeyType="next" />
+        <TextInput accessibilityLabel="First name (optional)" value={a.first_name} onChangeText={(v) => set('first_name', v)} placeholder="First name (optional)" placeholderTextColor={C.muted} style={sp.input} autoComplete="given-name" textContentType="givenName" returnKeyType="next" />
         <TextInput accessibilityLabel="Email" value={a.email} onChangeText={(v) => set('email', v)} placeholder="Email" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" placeholderTextColor={C.muted} style={sp.input} autoComplete="email" textContentType="emailAddress" />
       </View>
       <Text style={st.fine}>I'll email you tips and offers. Unsubscribe anytime. No spam, and I never sell your email.</Text></>;
     cta = <Cta title="Continue" onPress={() => {
       const name = a.first_name.trim(), email = a.email.trim().toLowerCase();
-      if (name.length < 2) return setErr('Add your first name.');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setErr('Enter a valid email.');
       set('email', email);
       // They're a lead now, even if they stop before the end (starts the app nurture emails in Kit).
@@ -478,7 +480,7 @@ function SaveYourPlan({ a, set, onBack, onDone }: { a: Q2; set: (k: keyof Q2, v:
   const [err, setErr] = useState('');
   const [note, setNote] = useState('');
   const [existing, setExisting] = useState(false);
-  const known = useRef(a.first_name.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email.trim())).current;
+  const known = useRef(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email.trim())).current;
   const [editing, setEditing] = useState(!known);
   const { profile } = useAuth();
   const router = useRouter();
@@ -501,7 +503,6 @@ function SaveYourPlan({ a, set, onBack, onDone }: { a: Q2; set: (k: keyof Q2, v:
     setErr(''); setNote('');
     if (profile?.role === 'coach') return router.replace('/');
     const email = a.email.trim().toLowerCase();
-    if (a.first_name.trim().length < 2) { setEditing(true); return setErr('Add your first name.'); }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setEditing(true); return setErr('Enter a valid email.'); }
     setBusy(true);
     const q: Q2 = { ...a, email, first_name: a.first_name.trim(), done_at: new Date().toISOString() };
@@ -558,7 +559,7 @@ function SaveYourPlan({ a, set, onBack, onDone }: { a: Q2; set: (k: keyof Q2, v:
 
             {editing ? (
               <>
-                <TextInput accessibilityLabel="First name" value={a.first_name} onChangeText={(v) => set('first_name', v)} placeholder="First name" placeholderTextColor={C.muted} style={sp.input} autoComplete="given-name" textContentType="givenName" />
+                <TextInput accessibilityLabel="First name (optional)" value={a.first_name} onChangeText={(v) => set('first_name', v)} placeholder="First name (optional)" placeholderTextColor={C.muted} style={sp.input} autoComplete="given-name" textContentType="givenName" />
                 <TextInput accessibilityLabel="Email" value={a.email} onChangeText={(v) => set('email', v)} placeholder="Email" autoCapitalize="none" keyboardType="email-address" placeholderTextColor={C.muted} style={sp.input} autoComplete="email" textContentType="emailAddress" />
               </>
             ) : (
