@@ -20,6 +20,9 @@ import { suggestFromLift } from '../src/lib/trend';
 import { track } from '../src/lib/track';
 import { goBack } from '../src/lib/nav';
 import type { Plan } from '../src/lib/types';
+import { lifePersonal, lifeRules, reminderTime, TIMES, WORK, type Life } from '../src/lib/life';
+import { applyReminders, readPrefs } from '../src/lib/reminders';
+import { isFree } from '../src/lib/access';
 
 /**
  * Advanced customization, as a short guided conversation: one question at a time, answered in
@@ -38,8 +41,9 @@ const isDemo = process.env.EXPO_PUBLIC_DEMO === '1';
 const LOWER = /squat|deadlift|rdl|leg_press|lunge|hip_thrust|split/;
 const SLOTS: SlotName[] = ['Breakfast', 'Lunch', 'Afternoon', 'Dinner'];
 
-type Q = { key: string; area: 'train' | 'food'; q: string; sub: string; ph: string };
+type Q = { key: string; area: 'life' | 'train' | 'food'; q: string; sub: string; ph: string };
 const QUESTIONS: Q[] = [
+  { key: 'life', area: 'life', q: "What's your week like?", sub: 'Two taps. Your meal timing, reminders and rules follow your real schedule.', ph: '' },
   { key: 'week', area: 'train', q: 'Walk me through your week in the gym.', sub: 'How many days and which ones, your split, where you train, how long you have, and what you want to bring up. A sport or running too.', ph: 'e.g. I lift 4 days, push pull legs at LA Fitness, about an hour. Want bigger arms. Jiu-jitsu Wednesday nights.' },
   { key: 'moves', area: 'train', q: 'What exercises do you do and actually like?', sub: "List them the way you'd say them. They go into your plan wherever they fit.", ph: 'e.g. bench, incline dumbbell press, lat pulldowns, RDLs, hack squat, hammer curls' },
   { key: 'lifts', area: 'train', q: 'What do you lift right now?', sub: 'Weight and reps for any you know. Week 1 starts from your real numbers, not a guess.', ph: 'e.g. bench 185x5, squat 225 for 8, curls with 30s for 12, pulldown 140 for 10' },
@@ -50,7 +54,7 @@ const QUESTIONS: Q[] = [
   { key: 'extra', area: 'food', q: 'Anything else I should know?', sub: 'Your schedule, cooking, budget, weekends, cravings. Whatever would make this plan easier to stick to.', ph: "e.g. I work nights, don't love cooking during the week, and weekends are where I fall off" },
 ];
 
-type Saved = { answers?: Record<string, string>; tEdits?: TrainEdits; fEdits?: FoodEdits; added?: { avoid?: string[]; extras?: string[]; rules?: string[] } };
+type Saved = { answers?: Record<string, string>; tEdits?: TrainEdits; fEdits?: FoodEdits; added?: { avoid?: string[]; extras?: string[]; rules?: string[]; life?: string[] } };
 
 export default function Customize() {
   const { from, tab } = useLocalSearchParams<{ from?: string; tab?: 'train' | 'food' }>();
@@ -58,14 +62,15 @@ export default function Customize() {
   const insets = useSafeAreaInsets();
   const { plan, profile, session, refresh, updatePlan } = useAuth();
   const fromReady = from === 'ready';
-  const quiz = (profile?.quiz || {}) as Partial<Quiz> & { custom?: Saved };
+  const quiz = (profile?.quiz || {}) as Partial<Quiz> & { custom?: Saved; life?: Life };
   const saved: Saved = quiz.custom || {};
   const canTrain = canEditTraining(profile) && !!plan;
-  const steps = useMemo(() => QUESTIONS.filter((q) => (q.area === 'train' ? canTrain && tab !== 'food' : tab !== 'train')), [canTrain, tab]);
+  const steps = useMemo(() => QUESTIONS.filter((q) => (q.area === 'life' ? true : q.area === 'train' ? canTrain && tab !== 'food' : tab !== 'train')), [canTrain, tab]);
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>(saved.answers || {});
   const [tEdits, setTEdits] = useState<TrainEdits>(saved.tEdits || {});
   const [fEdits, setFEdits] = useState<FoodEdits>(saved.fEdits || {});
+  const [life, setLife] = useState<Life>(quiz.life || {});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const scroll = useRef<any>(null);
@@ -90,7 +95,7 @@ export default function Customize() {
   const kcal = toNum(plan.kcal), protein = toNum(plan.protein);
   const review = i >= steps.length;
   const step = steps[Math.min(i, steps.length - 1)];
-  const text = answers[step?.key] || '';
+  const text = step?.key === 'life' ? (life.work || life.time ? 'x' : '') : answers[step?.key] || '';
 
   const exit = () => (fromReady ? router.replace('/') : goBack(router, tab === 'food' ? '/plan' : '/train'));
   const skipAll = () => { track('customize_skip', { from: from || 'app', step: review ? 'review' : step.key }); exit(); };
@@ -106,17 +111,20 @@ export default function Customize() {
     const trainChanged = canTrain && anyTrain && JSON.stringify(cfg) !== JSON.stringify(saved0);
     const qNext: any = {
       ...quiz,
-      custom: { answers, tEdits, fEdits, added: { avoid: tRead.avoid, extras: cfg.extras.map((x) => x.name).filter((n) => (tEdits.extras || []).includes(n)), rules: fRead.rules } } as Saved,
+      life,
+      custom: { answers, tEdits, fEdits, added: { avoid: tRead.avoid, extras: cfg.extras.map((x) => x.name).filter((n) => (tEdits.extras || []).includes(n)), rules: fRead.rules, life: lifeRules(life) } } as Saved,
       ...(trainChanged ? { train_cfg: cfg, split: cfg.split, train_days: cfg.days, days: `${cfg.days.length} days` } : {}),
       ...(anyFood ? { my_meals: fRead.meals, my_orders: fRead.myOrders, no_foods: fRead.noFoods } : {}),
     };
     let nextPlan: Plan = trainChanged ? withTraining(plan, cfg) : plan;
     // Their situation rules first (replacing last time's), the injury note, and how it was tailored.
-    const oldRules = (plan.rules || []).filter((r) => !(saved.added?.rules || []).includes(r));
+    // Their schedule's rules go first (replacing last time's), then food rules, then everything else.
+    const noLife = (plan.rules || []).filter((r) => !(saved.added?.life || []).includes(r));
+    const baseRules = showFood && anyFood ? [...fRead.rules, ...noLife.filter((r) => !(saved.added?.rules || []).includes(r))] : noLife;
     nextPlan = {
       ...nextPlan,
       personal,
-      ...(showFood && anyFood ? { rules: [...fRead.rules, ...oldRules] } : {}),
+      rules: [...lifeRules(life), ...baseRules],
       ...(showTrain && anyTrain ? { injury_note: tRead.areas.length ? `Your ${tRead.areas.join(' and ')}: these stay out of your plan: ${tRead.avoid.map(nameOf).join(', ')}. If anything else hurts, swap it inside the workout (tap the swap button) and mark that it hurts.` : undefined } : {}),
     };
     if (anyFood) {
@@ -127,6 +135,9 @@ export default function Customize() {
       from: from || 'app', answered: Object.values(answers).filter((x) => x?.trim()).length, favorites: cfg.prefer?.length || 0,
       lifts: Object.keys(cfg.lifts || {}).length, meals: fRead.meals.length, orders: fRead.orders.length, no_foods: fRead.noFoods.length,
     });
+    // Workout reminders go off about an hour before they usually train.
+    const rt = reminderTime(life.time);
+    if (rt) { try { const p = await readPrefs(); await applyReminders(nextPlan, { ...p, hour: rt.hour, minute: rt.minute }, { free: isFree(profile) }); } catch {} }
     if (isDemo || !session) { updatePlan(nextPlan); setBusy(false); return exit(); }
     const [{ error }] = await Promise.all([
       supabase.from('plans').update({ data: nextPlan }).eq('user_id', session.user.id).eq('active', true),
@@ -157,7 +168,7 @@ export default function Customize() {
   ].filter(Boolean);
   const showTrain = steps.some((x) => x.area === 'train');
   const showFood = steps.some((x) => x.area === 'food');
-  const personal = [...(showTrain && anyTrain ? tRead.personal : []), ...(showFood ? foodPersonal : [])];
+  const personal = [...lifePersonal(life), ...(showTrain && anyTrain ? tRead.personal : []), ...(showFood ? foodPersonal : [])];
   const jump = (key: string) => setI(Math.max(0, steps.findIndex((x) => x.key === key)));
 
   return (
@@ -186,15 +197,25 @@ export default function Customize() {
 
           {!review && (
             <View style={st.card}>
-              <Text style={st.kicker}>{step.area === 'train' ? 'TRAINING' : 'FOOD'} · {i + 1} OF {steps.length}</Text>
+              <Text style={st.kicker}>{step.area === 'life' ? 'YOUR WEEK' : step.area === 'train' ? 'TRAINING' : 'FOOD'} · {i + 1} OF {steps.length}</Text>
               <Text style={st.q}>{step.q}</Text>
               <Text style={st.sub}>{step.sub}</Text>
-              <TextInput
-                value={text} onChangeText={(v) => setAnswers({ ...answers, [step.key]: v })}
-                multiline placeholder={step.ph} placeholderTextColor="#8a92a8" style={st.answer} maxLength={600}
-                accessibilityLabel={step.q} textAlignVertical="top"
-              />
-              <Text style={st.optional}>Optional. Write as much or as little as you want.</Text>
+              {step.key === 'life' ? (
+                <View style={{ gap: 14, marginTop: 4 }}>
+                  <Pick label="For work, I'm…" opts={WORK} value={life.work} onPick={(v) => setLife({ ...life, work: v as Life['work'] })} />
+                  <Pick label="I usually train…" opts={TIMES} value={life.time} onPick={(v) => setLife({ ...life, time: v as Life['time'] })} />
+                  <Text style={st.optional}>Optional. Tap again to clear.</Text>
+                </View>
+              ) : (
+                <>
+                  <TextInput
+                    value={text} onChangeText={(v) => setAnswers({ ...answers, [step.key]: v })}
+                    multiline placeholder={step.ph} placeholderTextColor="#8a92a8" style={st.answer} maxLength={600}
+                    accessibilityLabel={step.q} textAlignVertical="top"
+                  />
+                  <Text style={st.optional}>Optional. Write as much or as little as you want.</Text>
+                </>
+              )}
             </View>
           )}
 
@@ -438,7 +459,7 @@ export default function Customize() {
           {review && (
             <Review plan={plan} cfg={tRead.cfg} showTrain={steps.some((s) => s.area === 'train')} showFood={steps.some((s) => s.area === 'food')}
               quiz={{ ...quiz, my_meals: fRead.meals, my_orders: fRead.myOrders, no_foods: fRead.noFoods }} kcal={kcal} protein={protein} nameOf={nameOf}
-              lifts={tRead.cfg.lifts || {}} prefer={tRead.prefer} anyAnswer={Object.values(answers).some((x) => x?.trim()) || !!personal.length} personal={personal} jump={jump} />
+              lifts={tRead.cfg.lifts || {}} prefer={tRead.prefer} anyAnswer={Object.values(answers).some((x) => x?.trim()) || !!personal.length || !!(life.work || life.time)} personal={personal} jump={jump} />
           )}
           {!!msg && <Text style={st.err}>{msg}</Text>}
         </View>
@@ -464,6 +485,24 @@ export default function Customize() {
 }
 
 /* ---------------------------------------------------------------- pieces */
+
+function Pick({ label, opts, value, onPick }: { label: string; opts: { v: string; t: string }[]; value?: string; onPick: (v: string | undefined) => void }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={st.pickL}>{label}</Text>
+      <View style={st.wrapRow}>
+        {opts.map((o) => {
+          const on = value === o.v;
+          return (
+            <Pressable key={o.v} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onPick(on ? undefined : o.v)} style={[st.pick, on && st.pickOn]}>
+              <Text style={[st.pickT, on && { color: '#fff' }]}>{o.t}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
 
 function Got({ children, empty, emptyText }: { children?: React.ReactNode; empty?: boolean; emptyText?: string }) {
   return (
@@ -779,6 +818,7 @@ const st = StyleSheet.create({
   miss: { fontFamily: F.medium, fontSize: 12.5, color: L.muted },
   reviewH: { fontFamily: F.black, fontSize: 27, lineHeight: 31, color: L.ink, letterSpacing: -0.6 },
   preview: { backgroundColor: L.navy, borderRadius: 22, padding: 18, gap: 12 },
+  pickL: { fontFamily: F.bold, fontSize: 14, color: L.ink },
   pvK: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.4, color: '#ff8a82' },
   pvDay: { gap: 6, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: L.navyLine },
   pvDayT: { fontFamily: F.xbold, fontSize: 14, color: '#fff' },

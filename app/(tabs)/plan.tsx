@@ -1,3 +1,4 @@
+import { lifeRules, type Life } from '../../src/lib/life';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, View, ScrollView } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -28,6 +29,7 @@ const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 /** Programs · Meals: today's meals as photos of their foods (tick, swap), food logging, eating out, groceries. */
 export default function Meals() {
   const { plan, profile } = useAuth();
+  const lifeTip = lifeRules(((profile?.quiz as any)?.life || {}) as Life)[0] || '';
   const router = useRouter();
   const [day, setDay] = useState<MealDay>({ pick: {}, eaten: {} });
   const [protein, setProtein] = useState(0);
@@ -106,6 +108,16 @@ export default function Meals() {
             </Reveal>
           ))}
         </View>
+
+        {/* Their schedule (Customize · "What's your week like?"): the meal-timing rule for it */}
+        {!!lifeTip && (
+          <Reveal style={[st.gutter, { marginTop: 16 }]}>
+            <View style={st.lifeTip}>
+              <Text style={st.lifeTipK}>FOR YOUR SCHEDULE</Text>
+              <Text style={st.lifeTipT}>{lifeTip}</Text>
+            </View>
+          </Reveal>
+        )}
 
         {/* Advanced customization: their own meals, orders and foods */}
         {!isCoached(profile) && profile?.role !== 'coach' && (
@@ -222,6 +234,9 @@ const st = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 32, marginBottom: 14 },
   h: { fontFamily: F.xbold, fontSize: 24, letterSpacing: -0.7, color: E.ink },
   hR: { fontFamily: F.semi, fontSize: 13, color: E.sub },
+  lifeTip: { backgroundColor: E.surface, borderRadius: 16, padding: 16, gap: 6, borderWidth: 1, borderColor: E.hair },
+  lifeTipK: { fontFamily: F.bold, fontSize: 11.5, letterSpacing: 1, color: E.red },
+  lifeTipT: { fontFamily: F.medium, fontSize: 15, lineHeight: 21, color: E.ink },
   hLink: { fontFamily: F.semi, fontSize: 14, color: E.ink },
   log: { borderRadius: 24, overflow: 'hidden' },
   logPic: { height: 180, backgroundColor: E.ink, justifyContent: 'flex-end' },

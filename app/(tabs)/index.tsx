@@ -1,3 +1,4 @@
+import { todayWhen } from '../../src/lib/life';
 import React, { useCallback, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -117,6 +118,8 @@ export default function Today() {
   const free = isFree(profile);
   const doneToday = t.isToday && done.has(days[t.index].t);
   const restDay = !t.isToday;
+  // Their usual training time from Customize ("After work"), shown on today's workout.
+  const when = todayWhen((profile?.quiz as any)?.life, t.isToday);
   const nextDow = dowOf(days[t.index].t);
   const equip = plan.train.cfg?.equip ? EQUIP[plan.train.cfg.equip] : undefined;
   const hero = heroPhoto(meta.muscles[0], plan.train.cfg?.equip);
@@ -270,7 +273,7 @@ export default function Today() {
               </View>
               <View style={st.heroBottom}>
                 <Text style={st.heroTitle} numberOfLines={2}>{meta.type}</Text>
-                <Text style={st.heroMeta}>{meta.items.length} exercises  ·  About {meta.minutes} min{equip ? `  ·  ${equip}` : ''}</Text>
+                <Text style={st.heroMeta}>{when && !doneToday ? `${when}  ·  ` : ''}{meta.items.length} exercises  ·  About {meta.minutes} min{equip ? `  ·  ${equip}` : ''}</Text>
               </View>
             </View>
             <View style={st.heroBody}>
