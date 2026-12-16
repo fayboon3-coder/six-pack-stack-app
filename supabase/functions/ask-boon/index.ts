@@ -23,9 +23,15 @@ const LIMITS: Record<string, number> = { free: 5, self: 40, coached: 60 };
 const SCAN_LIMITS: Record<string, number> = { free: 3, self: 30, coached: 50 };
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-const FOOD_PHOTO = `You estimate food from a photo for a fitness app. Look at the photo and list each food you can see with a realistic portion and its calories, protein, carbs and fat. Use typical US portions and restaurant-style prep when it looks like takeout (count visible oil, sauce and dressing). Round calories to the nearest 5 and grams to whole numbers. If the photo is not food, or you can't tell, return an empty items list and say why in note.
+const FOOD_PHOTO = `You estimate food from a photo for a fitness app, as accurately as a registered dietitian would. Look at the photo and list each food you can see. For each one, first estimate its weight in grams from visual cues (a dinner plate is about 10 to 11 inches across, a fork about 7 inches, a can 4.8 inches tall), then use USDA FoodData Central values for that weight. Count cooking oil, butter, sauces, dressings and drinks as their own items when they're visible or very likely. Put the weight in portion, e.g. "170 g (6 oz)". If you recognize a packaged product or a chain restaurant item, use its published nutrition. Use typical US portions and restaurant-style prep when it looks like takeout (count visible oil, sauce and dressing). Round calories to the nearest 5 and grams to whole numbers. If the photo is not food, or you can't tell, return an empty items list and say why in note.
 Reply with JSON only, no other text:
-{"items":[{"name":"...","portion":"...","kcal":0,"protein":0,"carbs":0,"fat":0}],"confidence":"high|medium|low","note":"one short plain sentence, e.g. what you assumed"}`;
+{"title":"short name for the whole meal, e.g. Steak rice bowl","items":[{"name":"...","portion":"...","kcal":0,"protein":0,"carbs":0,"fat":0,"fiber":0,"sugar":0,"sodium":0}],"confidence":"high|medium|low","note":"one short plain sentence, e.g. what you assumed"}
+Grams for protein, carbs, fat, fiber and sugar; milligrams for sodium.`;
+
+const FOOD_TEXT = `You estimate food from a short description someone typed into a fitness app ("steak bowl and 5 dumplings", "2 slices of pepperoni pizza and a coke"), as accurately as a registered dietitian would. List each food with a realistic portion: use the amounts they gave; otherwise typical US portions, restaurant-style when it sounds like takeout. Put the weight in portion, e.g. "170 g (6 oz)". Use USDA FoodData Central values, and a chain restaurant's or brand's published nutrition when they name one. Count cooking oil, sauces and dressings that a dish normally comes with. Give each item's calories, protein, carbs, fat, fiber, sugar and sodium. Round calories to the nearest 5 and grams to whole numbers. If it isn't food, return an empty items list and say why in note.
+Reply with JSON only, no other text:
+{"title":"short name for the whole meal, e.g. Steak rice bowl and 5 dumplings","items":[{"name":"...","portion":"...","kcal":0,"protein":0,"carbs":0,"fat":0,"fiber":0,"sugar":0,"sodium":0}],"confidence":"high|medium|low","note":"one short plain sentence, e.g. what you assumed"}
+Grams for protein, carbs, fat, fiber and sugar; milligrams for sodium.`;
 
 const LABEL = `You read product labels for a fitness app: a Nutrition Facts panel, a Supplement Facts panel, or the front of a package. Read only what is printed; never guess numbers that aren't visible.
 - Food: name, brand, serving size and per-serving calories, protein, carbs and fat.
@@ -191,10 +197,12 @@ Deno.serve(async (req) => {
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
   const mode = body.mode ? String(body.mode) : 'chat';
-  if (!['chat', 'food_photo', 'label'].includes(mode)) return json({ error: 'unknown_mode' }, 400);
+  if (!['chat', 'food_photo', 'label', 'food_text'].includes(mode)) return json({ error: 'unknown_mode' }, 400);
   const image = typeof body.image === 'string' && body.image.length < 6_000_000 ? body.image : null;
   const media = IMAGE_TYPES.includes(String(body.media)) ? String(body.media) : 'image/jpeg';
-  if (mode !== 'chat' && !image) return json({ error: 'no_image' }, 400);
+  if (mode !== 'chat' && mode !== 'food_text' && !image) return json({ error: 'no_image' }, 400);
+  const described = String(body.text || '').trim().slice(0, 500);
+  if (mode === 'food_text' && !described) return json({ error: 'empty' }, 400);
 
   const question = String(body.question || '').trim().slice(0, 1500);
   if (mode === 'chat' && !question && !image) return json({ error: 'empty' }, 400);
@@ -206,6 +214,24 @@ Deno.serve(async (req) => {
   const isCoach = profile?.role === 'coach';
   const limit = isCoach ? Infinity : LIMITS[profile?.tier || 'free'] ?? 5;
   const today = new Date().toISOString().slice(0, 10);
+
+  // Typed meals: text in, JSON out. Cheap, so they don't count toward photo scans.
+  if (mode === 'food_text') {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: Deno.env.get('ASK_BOON_MODEL') || 'claude-sonnet-5-5',
+        max_tokens: 900,
+        system: FOOD_TEXT,
+        messages: [{ role: 'user', content: `Estimate this meal: ${described}` }],
+      }),
+    });
+    if (!r.ok) { console.error('anthropic food_text', r.status, await r.text()); return json({ error: 'busy' }, 502); }
+    const out = await r.json();
+    const text = (out.content || []).filter((c: any) => c.type === 'text').map((c: any) => c.text).join('\n');
+    return json({ result: parseJson(text) || { items: [], note: "I couldn't read that one. Try naming each food." } });
+  }
 
   // Photo and label scans: one image in, JSON out. Not saved to the chat.
   if (mode !== 'chat') {
