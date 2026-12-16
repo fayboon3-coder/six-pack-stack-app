@@ -547,7 +547,7 @@ function SaveYourPlan({ a, set, onBack, onDone }: { a: Q2; set: (k: keyof Q2, v:
 
           <View style={sp.sheet}>
             <Text style={sp.title}>Save your plan and start</Text>
-            <Text style={sp.sub}>Your first 2 weeks are free. No card and no password needed.</Text>
+            <Text style={sp.sub}>Your plan is saved to this email. No password needed.</Text>
 
             {OAUTH && (
               <View style={{ gap: 10 }}>

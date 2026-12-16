@@ -18,8 +18,8 @@ export default function Welcome() {
         <Text style={st.word} accessibilityRole="header">Six-Pack{'\n'}Stack</Text>
       </SafeAreaView>
       <SafeAreaView edges={['bottom']} style={st.sheet}>
-        <Text style={st.h1}>Stop guessing.{'\n'}Start stacking.</Text>
-        <Text style={st.sub}>A plan built around the food you already eat and workouts that fit your week. Type or snap a meal to log it, watch your real trend, and check any supplement before you buy it.</Text>
+        <Text style={st.h1}>See your abs{'\n'}by your date.</Text>
+        <Text style={st.sub}>Your 12-week plan, built around food you like and the days you can train. Snap your meals to log them, beat last week's lifts, and watch your date get closer.</Text>
         <Pressable accessibilityRole="button" onPress={() => { track('welcome_pick', { want: 'plan' }); router.push('/quiz'); }} style={({ pressed }) => [st.btn, { opacity: pressed ? 0.88 : 1 }]}>
           <Text style={st.btnT}>Build my plan</Text>
         </Pressable>

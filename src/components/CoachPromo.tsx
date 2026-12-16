@@ -19,7 +19,7 @@ export default function CoachPromo({ where }: { where: string }) {
           <Text style={s.t}>Want me in your corner?</Text>
         </View>
       </View>
-      <Text style={s.p}>I review your week every Sunday and change one thing at a time. Abs in 12 weeks, or I keep coaching you free.</Text>
+      <Text style={s.p}>I review your week every Sunday and change one thing at a time. Abs by your date, or I keep coaching you free.</Text>
       <View style={s.foot}>
         <View style={s.guar}>
           <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6zM8.8 12l2.3 2.3 4.2-4.6" stroke="#7fe3b0" strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>

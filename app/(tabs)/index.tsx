@@ -260,8 +260,8 @@ export default function Today() {
           <Press accessibilityRole="button" onPress={go('/unlock', 'unlock')} scale={0.985}>
             <View style={st.freeBand}>
               <View style={{ flex: 1 }}>
-                <Text style={st.freeK}>FREE STACK · WEEK {Math.min(week, 2)} OF 2</Text>
-                <Text style={st.freeT}>{locked ? 'Week 3 starts with The Full Stack.' : 'Weeks 3–12 are where your body changes.'}</Text>
+                <Text style={st.freeK}>FREE WEEK {Math.min(week, 2)} OF 2</Text>
+                <Text style={st.freeT}>{locked ? 'Week 3 starts when your plan does.' : 'Weeks 3–12 are where your body changes.'}</Text>
               </View>
               <View style={st.freeBtn}><Text style={st.freeBtnT}>Unlock</Text></View>
             </View>
@@ -286,7 +286,7 @@ export default function Today() {
             </View>
             <View style={st.heroBody}>
               {locked ? (
-                <Text style={st.target}>Your Free Stack covered weeks 1 and 2. Unlock The Full Stack to keep going with week {week}.</Text>
+                <Text style={st.target}>Your plan is paused at week {week}. Pick it back up to stay on pace for your date.</Text>
               ) : sug && !doneToday ? (
                 <View style={st.targetRow}>
                   <View style={st.targetIcon}><Svg width={16} height={16} viewBox="0 0 24 24"><Circle cx={12} cy={12} r={8} stroke={E.red} strokeWidth={2} fill="none" /><Circle cx={12} cy={12} r={3} fill={E.red} /></Svg></View>
@@ -517,7 +517,7 @@ export default function Today() {
               <View style={st.coachBody}>
                 <Text style={st.coachK}>1:1 COACHING · LIMITED SPOTS</Text>
                 <Text style={st.coachT}>Want me in your corner?</Text>
-                <Text style={st.coachS}>I review your week every Sunday and change one thing at a time. Abs in 12 weeks, or I keep coaching you free.</Text>
+                <Text style={st.coachS}>I review your week every Sunday and change one thing at a time. Abs by your date, or I keep coaching you free.</Text>
                 <View style={st.coachBtn}><Text style={st.coachBtnT}>See if I qualify  →</Text></View>
               </View>
             </Press>

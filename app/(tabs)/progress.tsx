@@ -213,7 +213,7 @@ export default function Progress() {
         ) : adapt.kind === 'on_track' ? (
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <View style={st.okDot}><Svg width={14} height={14} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" strokeWidth={3.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg></View>
-            <Text style={[st.body, { flex: 1 }]}>{adapt.why} {adapt.who === 'free' ? 'With The Full Stack, this check adjusts your calories every week.' : ''}</Text>
+            <Text style={[st.body, { flex: 1 }]}>{adapt.why} {adapt.who === 'free' ? 'With your plan running, this check adjusts your calories every week.' : ''}</Text>
           </View>
         ) : (
           <View style={{ gap: 12 }}>
@@ -223,11 +223,11 @@ export default function Progress() {
                 <Text style={st.lbl}>{Math.min(adapt.have, 8)} of 8 weigh-ins</Text>
               </View>
             )}
-            <Text style={st.body}>{adapt.kind === 'adjust' && adapt.who === 'free' ? `Your trend says ${fmt(adapt.to)} calories would fit you better. The Full Stack adjusts this for you every week.` : adapt.why}</Text>
+            <Text style={st.body}>{adapt.kind === 'adjust' && adapt.who === 'free' ? `Your trend says ${fmt(adapt.to)} calories would fit you better. Your plan adjusts this for you every week.` : adapt.why}</Text>
           </View>
         )}
         {adapt.who === 'free' && adapt.kind !== 'need_data' && (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/unlock')} style={[st.btnGhost, { marginTop: 12 }]}><Text style={st.btnGhostT}>See The Full Stack</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/unlock')} style={[st.btnGhost, { marginTop: 12 }]}><Text style={st.btnGhostT}>Start my plan</Text></Pressable>
         )}
       </Panel>
       )}

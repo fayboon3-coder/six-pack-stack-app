@@ -257,7 +257,7 @@ export default function Coaching() {
 
       {/* STICKY */}
       <View style={[s.sticky, { paddingBottom: 12 + insets.bottom }]}>
-        <View style={{ flex: 1 }}><Text style={s.stickyT}>Abs in 12 weeks</Text><Text style={s.stickyS}>or I coach you free until you do</Text></View>
+        <View style={{ flex: 1 }}><Text style={s.stickyT}>Abs by your date</Text><Text style={s.stickyS}>or I keep coaching you free</Text></View>
         <Pressable accessibilityRole="button" onPress={() => apply('sticky')} style={s.stickyBtn}>
           <LinearGradient colors={[L.red, L.redDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
           <Text style={s.stickyBtnT}>Apply here</Text>

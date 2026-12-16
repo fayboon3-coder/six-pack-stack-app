@@ -144,6 +144,9 @@ export default function TrialOffer() {
   }, [profile?.tier]);
 
   const name = plan?.name || profile?.first_name || '';
+  // "175 LBS BY MARCH 14" → "hit 175 lbs by March 14" (the goal date from the quiz)
+  const gs = (plan?.goal_short || '').trim();
+  const goalLine = gs ? (/lbs/i.test(gs) ? 'hit ' : 'get ') + gs.toLowerCase().replace(/\bby ([a-z])/, (_m: string, c: string) => 'by ' + c.toUpperCase()) : '';
   const phoneW = Math.min(wide ? 250 : width * 0.56, 260);
 
   const Cta = ({ big, where }: { big?: boolean; where: string }) => (
@@ -179,7 +182,7 @@ export default function TrialOffer() {
             <Rise style={[{ alignItems: wide ? 'flex-start' : 'center', gap: 16 }, wide && { flex: 1.1 }]}>
               <View style={s.pill}><View style={s.pillDot} /><Text style={s.pillText}>{name ? `${name}, your plan is ready` : 'Your plan is ready'}</Text></View>
               <Text style={[s.zero, !wide && { textAlign: 'center' }]}>{t ? '$0 today.' : `${price(pick)} today.`}</Text>
-              <Text style={[s.h1sub, !wide && { textAlign: 'center' }]}>Unlock all 12 weeks of your plan.</Text>
+              <Text style={[s.h1sub, !wide && { textAlign: 'center' }]}>{goalLine ? `Start your plan to ${goalLine}.` : 'Start all 12 weeks of your plan.'}</Text>
               <View style={s.receipt}>
                 <View style={s.rRow}><Text style={s.rK}>Due today</Text><Text style={s.rToday}>{t ? '$0.00' : price(pick)}</Text></View>
                 <View style={s.rLine} />
@@ -196,7 +199,7 @@ export default function TrialOffer() {
             </Rise>
             <Rise delay={140} style={[s.heroArt, wide && { flex: 1 }]}>
               <Phone src={IMG.programs} width={phoneW} tilt={-4} />
-              <Chip text="✓ Weeks 1–2 ready" tone="green" style={[s.floatChip, { top: 40, left: wide ? 0 : 4 }]} />
+              <Chip text="✓ Built from your answers" tone="green" style={[s.floatChip, { top: 40, left: wide ? 0 : 4 }]} />
               <Chip text="All 12 weeks included" tone="red" style={[s.floatChip, { top: phoneW * 0.95, right: wide ? 0 : 2 }]} />
               <Chip text="Calories adjust every week" style={[s.floatChip, { bottom: 30, left: wide ? 10 : 8 }]} />
             </Rise>
@@ -209,7 +212,7 @@ export default function TrialOffer() {
           <Text style={[s.body, { textAlign: 'center' }]}>All 12 weeks open the moment you start your free trial.</Text>
           <View style={[{ gap: 12 }, wide && { flexDirection: 'row' }]}>
             {[
-              { k: 'Weeks 1–2', t: 'Strip', d: 'Clean up your stack, set your calories, learn the lifts.', state: t ? `Free for ${t}` : 'Ready', on: true },
+              { k: 'Weeks 1–2', t: 'Strip', d: 'Strip out the guessing: your calories set, the lifts learned, your first pounds gone.', state: t ? `Free for ${t}` : 'Ready', on: true },
               { k: 'Weeks 3–8', t: 'Stack', d: 'Training gets heavier. Your calories adjust to your trend every week, so the scale keeps moving.', state: 'Included' },
               { k: 'Weeks 9–12', t: 'Six-Pack', d: 'The final cut. Your goal date, your photos side by side, your before and after.', state: 'Included' },
             ].map((w, i) => (
@@ -279,7 +282,7 @@ export default function TrialOffer() {
         {/* PRICE RECAP */}
         <View style={s.wrap}>
           <LinearGradient colors={['#1d2a4d', L.navy]} style={s.recap}>
-            <Text style={[s.h2, { color: '#fff', textAlign: 'center' }]}>{t ? <><Text style={{ color: '#ff7a70' }}>$0 today.</Text> Then less than a tub of pre-workout.</> : <>Less than one tub of <Text style={{ color: '#ff7a70' }}>pre-workout</Text> a month.</>}</Text>
+            <Text style={[s.h2, { color: '#fff', textAlign: 'center' }]}>{t ? <><Text style={{ color: '#ff7a70' }}>$0 today.</Text> Then less than a coffee a week.</> : <>Less than a <Text style={{ color: '#ff7a70' }}>coffee</Text> a week.</>}</Text>
             <Text style={[s.body, { color: 'rgba(255,255,255,0.8)', textAlign: 'center' }]}>
               {t ? `${cap(t)} free, then ${price(pick)} ${pick === 'yearly' ? "a year. That's $1.90 a week." : 'a month. Cancel anytime.'}` : `${price(pick)} ${pick === 'yearly' ? 'a year' : 'a month'}. Cancel anytime.`}
             </Text>

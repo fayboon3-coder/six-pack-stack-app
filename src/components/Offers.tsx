@@ -62,7 +62,7 @@ export function useSubscribe(source: string, initial: PlanId = 'yearly') {
     track('purchase_tap', { plan, source, where });
     const r = await buy(offers[plan]);
     track(r.ok ? 'purchase_done' : 'purchase_fail', { plan, source, reason: r.ok ? null : r.reason });
-    if (r.ok) { await refresh(); setMsg("You're in. Weeks 3–12 are unlocked."); }
+    if (r.ok) { await refresh(); setMsg("You're in. All 12 weeks are unlocked."); }
     else if (r.reason === 'unavailable') setMsg('The App Store is not responding. Try again in a minute.');
     else if (r.reason === 'failed') setMsg('That didn’t go through. You haven’t been charged.');
     setBusy('');
@@ -71,7 +71,7 @@ export function useSubscribe(source: string, initial: PlanId = 'yearly') {
     setBusy('restore'); setMsg('');
     const found = await restore();
     if (found) await refresh();
-    setMsg(found ? 'Restored. Weeks 3–12 are unlocked.' : 'No active subscription found on this Apple ID.');
+    setMsg(found ? 'Restored. All 12 weeks are unlocked.' : 'No active subscription found on this Apple ID.');
     setBusy('');
   };
   const can = web || (live && !!offers);
@@ -104,19 +104,19 @@ export function SubscriptionCard({ source = 'other' }: { source?: string }) {
     <View style={[st.card, { borderColor: C.red }]}>
       <Cover src={PROGRAM_IMG} />
       <Text style={st.kicker}>All 12 weeks</Text>
-      <Text style={st.title}>The Full Stack</Text>
+      <Text style={st.title}>Six-Pack Stack</Text>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Opt id="yearly" title="Yearly" per="/yr" note={trial('yearly') ? `$1.90 a week · ${trial('yearly')} free` : '$1.90 a week'} best />
         <Opt id="monthly" title="Monthly" per="/mo" note={trial('monthly') ? `${cap(trial('monthly'))} free · cancel anytime` : 'Cancel anytime'} />
       </View>
       <View style={{ gap: 8 }}>
-        <Tick>Weeks 3–12: the Stack and Six-Pack phases, where your body changes</Tick>
+        <Tick>All 12 weeks: Strip, Stack and Six-Pack, built around your food and your days</Tick>
         <Tick>Calories that adjust to your trend weight every week</Tick>
         <Tick>Your meal plan, eating-out orders and grocery list, plus snap-a-meal and barcode logging</Tick>
         <Tick>Stack Check: all 47 product verdicts</Tick>
         <Tick>Trend weight, goal date, photo compare and a weekly recap you can share</Tick>
       </View>
-      <Text style={[st.small, { fontFamily: F.black }]}>Less than one tub of pre-workout a month.</Text>
+      <Text style={[st.small, { fontFamily: F.black }]}>Less than a coffee a week.</Text>
       <Pressable accessibilityRole="button" onPress={() => start('card')} disabled={!can || !!busy} style={[st.btn, (!can || !!busy) && { opacity: 0.55 }]}>
         {busy === 'buy' ? <ActivityIndicator color={C.ink} /> : <Text style={st.btnText}>{label}</Text>}
       </Pressable>
@@ -168,9 +168,9 @@ export function LockedWeek({ week, onUnlock }: { week: number; onUnlock: () => v
     <Pressable accessibilityRole="button" onPress={onUnlock} style={st.locked}>
       <View style={st.lockIcon}><LockIcon size={22} /></View>
       <Text style={st.kicker}>Week {week} is ready</Text>
-      <Text style={st.title}>Your Free Stack is done.</Text>
-      <Text style={st.body}>Don't stop now. The next 10 weeks are where the results show. Unlock the rest of your plan to keep going.</Text>
-      <View style={st.btn}><Text style={st.btnText}>Unlock weeks 3–12</Text></View>
+      <Text style={st.title}>Your plan is paused.</Text>
+      <Text style={st.body}>Your plan, your logs and your progress are all saved. Pick up where you left off and get back on pace for your date.</Text>
+      <View style={st.btn}><Text style={st.btnText}>Pick my plan back up</Text></View>
     </Pressable>
   );
 }

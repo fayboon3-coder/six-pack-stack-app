@@ -46,7 +46,7 @@ export default function Boon() {
         {free || sub ? (
           <HeroCard image={COACH_COVER} imageRatio={935 / 1210} title="Want me in your corner?"
             subtitle={sub
-              ? "You've got The Full Stack. If you want me reviewing your check-ins every Sunday and answering you on WhatsApp, you get $100 off coaching. Mention it in your application."
+              ? "You've got the full plan. If you want me reviewing your check-ins every Sunday and answering you on WhatsApp, you get $100 off coaching. Mention it in your application."
               : "I audit your supplements, build your plan around your life, review your check-in every Sunday and answer you on WhatsApp."}
             cta="Apply for coaching" onPress={() => router.push('/coaching-application')} />
         ) : (
@@ -67,7 +67,7 @@ export default function Boon() {
         <>
           <Eyebrow>Your program</Eyebrow>
           <Card>
-            <Text style={ui.label}>The Full Stack</Text>
+            <Text style={ui.label}>Six-Pack Stack</Text>
             <Body>All 12 weeks are unlocked: your training, your meal plan, eating-out orders and grocery list, food scanning, your trend weight and every Stack Check verdict. Weigh in most mornings and your calories adjust to your trend every week.</Body>
           </Card>
           <CoachingCard />
