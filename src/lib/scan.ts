@@ -32,26 +32,69 @@ export async function prepImage(uri: string): Promise<{ data: string; media: 'im
   } catch { return null; }
 }
 
-/** Barcode → Open Food Facts. Per serving when the label has it, otherwise per 100 g. */
+/**
+ * Open Food Facts product → numbers for one serving. Uses the label's per-serving numbers when it has them;
+ * otherwise works them out from per-100 g and the serving weight; otherwise per 100 g. Energy only in kJ is
+ * converted to calories.
+ */
+export function readProduct(p: any): Nutrition & { image?: string; categories?: string } | null {
+  if (!p) return null;
+  const n = p.nutriments || {};
+  const val = (k: string, b: 'serving' | '100g') => {
+    const v = n[`${k}_${b}`];
+    return v == null || v === '' || isNaN(Number(v)) ? null : Number(v);
+  };
+  const kcalOf = (b: 'serving' | '100g') => val('energy-kcal', b) ?? (val('energy-kj', b) != null ? val('energy-kj', b)! / 4.184 : null) ?? (val('energy', b) != null ? val('energy', b)! / 4.184 : null);
+  const grams = Number(p.serving_quantity) || Number(String(p.serving_size || '').match(/(\d+(?:\.\d+)?)\s*(g|ml)\b/i)?.[1]) || 0;
+  let base: 'serving' | '100g' | 'scaled';
+  if (kcalOf('serving') != null) base = 'serving';
+  else if (grams > 0 && kcalOf('100g') != null) base = 'scaled';
+  else base = '100g';
+  const get = (k: string): number | null => {
+    if (k === 'kcal') return base === 'serving' ? kcalOf('serving') : base === 'scaled' ? (kcalOf('100g')! * grams) / 100 : kcalOf('100g');
+    if (base === 'serving') return val(k, 'serving');
+    const v = val(k, '100g');
+    return v == null ? null : base === 'scaled' ? (v * grams) / 100 : v;
+  };
+  const sodium = get('sodium') ?? (get('salt') != null ? get('salt')! / 2.5 : null);
+  const kcal = get('kcal');
+  if (kcal == null && get('proteins') == null) return null;
+  return {
+    name: String(p.product_name_en || p.product_name || 'Unnamed product').trim(),
+    brand: p.brands ? String(p.brands).split(',')[0].trim() : undefined,
+    serving: base === '100g' ? '100 g' : String(p.serving_size || `${grams} g`),
+    per: base === '100g' ? '100g' : 'serving',
+    kcal: r0(kcal) ?? 0, protein: r0(get('proteins')) ?? 0, carbs: r0(get('carbohydrates')), fat: r0(get('fat')),
+    fiber: r0(get('fiber')), sugar: r0(get('sugars')), sodium: sodium != null ? Math.round(sodium * 1000) : null,
+    image: p.image_front_small_url, categories: p.categories,
+  };
+}
+
+/** The ways one barcode can be written: UPC-A (12 digits) and EAN-13 (the same with a leading 0). */
+export function barcodeVariants(code: string) {
+  const c = code.replace(/\D/g, '');
+  const out = [c];
+  if (c.length === 12) out.push('0' + c);
+  if (c.length === 13 && c.startsWith('0')) out.push(c.slice(1));
+  if (c.length === 8) out.push(c.padStart(13, '0'));
+  return [...new Set(out)];
+}
+
+/** Barcode → Open Food Facts. Tries the UPC and EAN forms of the code, so US products are found either way. */
 export async function lookupBarcode(code: string): Promise<Nutrition & { image?: string; categories?: string } | null> {
   const c = code.replace(/\D/g, '');
   if (c.length < 6) return null;
-  try {
-    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=product_name,brands,serving_size,nutriments,image_front_small_url,categories`);
-    if (!r.ok) return null;
-    const j = await r.json();
-    const p = j?.product; if (!p || j.status === 0) return null;
-    const n = p.nutriments || {};
-    const hasServing = n['energy-kcal_serving'] != null || n['proteins_serving'] != null;
-    const pick = (k: string) => (hasServing ? n[`${k}_serving`] : n[`${k}_100g`]);
-    return {
-      name: String(p.product_name || 'Unnamed product').trim(), brand: p.brands ? String(p.brands).split(',')[0].trim() : undefined,
-      serving: hasServing ? p.serving_size : '100 g', per: hasServing ? 'serving' : '100g',
-      kcal: r0(pick('energy-kcal')) ?? 0, protein: r0(pick('proteins')) ?? 0, carbs: r0(pick('carbohydrates')), fat: r0(pick('fat')),
-      fiber: r0(pick('fiber')), sugar: r0(pick('sugars')), sodium: pick('sodium') != null ? Math.round(Number(pick('sodium')) * 1000) : null,
-      image: p.image_front_small_url, categories: p.categories,
-    };
-  } catch { return null; }
+  for (const v of barcodeVariants(c)) {
+    try {
+      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${v}.json?fields=product_name,product_name_en,brands,serving_size,serving_quantity,nutriments,image_front_small_url,categories`);
+      if (!r.ok) continue;
+      const j = await r.json();
+      if (!j?.product || j.status === 0) continue;
+      const out = readProduct(j.product);
+      if (out) return out;
+    } catch {}
+  }
+  return null;
 }
 
 const norm = (x: string) => ` ${x.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;

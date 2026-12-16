@@ -184,8 +184,9 @@ export default function Scan() {
       )}
 
       <FoodSheet open={!!product} food={product} meal={meal} onClose={() => setProduct(null)}
-        onSave={async (qty, slot) => {
+        onSave={async (qty, slot, fixed) => {
           if (!product) return;
+          if (fixed) product.per = fixed;
           await addFood({ name: product.name, brand: product.brand ?? null, ...sized(product.per, qty), img: product.img ?? null, serving: product.serving ?? null, qty, per: product.per, source: 'barcode', meal: slot }, day);
           track('food_logged', { source: 'barcode' });
           setProduct(null);

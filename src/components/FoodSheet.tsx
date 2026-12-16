@@ -17,14 +17,18 @@ const STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4];
  */
 export default function FoodSheet({ food, meal, open, mode = 'add', busy, failed, onSave, onDelete, onRetry, onClose }: {
   food: SheetFood | null; meal: MealSlot; open: boolean; mode?: 'add' | 'edit'; busy?: boolean; failed?: string | null;
-  onSave: (qty: number, meal: MealSlot) => void; onDelete?: () => void; onRetry?: () => void; onClose: () => void;
+  onSave: (qty: number, meal: MealSlot, fixed?: Per) => void; onDelete?: () => void; onRetry?: () => void; onClose: () => void;
 }) {
   const [qty, setQty] = useState(1);
   const [txt, setTxt] = useState('1');
   const [slot, setSlot] = useState<MealSlot>(meal);
-  useEffect(() => { if (open && food) { const q = food.qty || 1; setQty(q); setTxt(String(q)); setSlot(meal); } }, [open, food?.name]);
+  const [fix, setFix] = useState<null | { kcal: string; protein: string; carbs: string; fat: string }>(null);
+  useEffect(() => { if (open && food) { const q = food.qty || 1; setQty(q); setTxt(String(q)); setSlot(meal); setFix(null); } }, [open, food?.name]);
   if (!food) return null;
-  const n = sized(food.per, qty);
+  const base = sized(food.per, qty);
+  const fn = (v: string, d: number | null | undefined) => (v === '' ? d ?? null : Number(v) || 0);
+  const n = fix ? { ...base, kcal: fn(fix.kcal, base.kcal) || 0, protein: fn(fix.protein, base.protein) || 0, carbs: fn(fix.carbs, base.carbs), fat: fn(fix.fat, base.fat) } : base;
+  const save = () => onSave(qty, slot, fix ? { ...food.per, kcal: n.kcal / qty, protein: n.protein / qty, carbs: n.carbs != null ? n.carbs / qty : null, fat: n.fat != null ? n.fat / qty : null } : undefined);
   const set = (q: number) => { const v = Math.max(0.25, Math.round(q * 100) / 100); setQty(v); setTxt(String(v)); };
   const pic = food.img ? null : picFor(food.name);
 
@@ -62,6 +66,23 @@ export default function FoodSheet({ food, meal, open, mode = 'add', busy, failed
                   <Macro label="Carbs" v={n.carbs} unit="g" color="#d79a2b" />
                   <Macro label="Fat" v={n.fat} unit="g" color="#6b7ae0" />
                 </View>
+                {fix ? (
+                  <View style={{ gap: 8 }}>
+                    <Text style={st.label}>Your numbers (for {qty === 1 ? '1 serving' : `${qty} servings`})</Text>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      {(['kcal', 'protein', 'carbs', 'fat'] as const).map((k) => (
+                        <View key={k} style={{ flex: 1, gap: 4 }}>
+                          <Text style={st.fixL}>{k === 'kcal' ? 'Calories' : k[0].toUpperCase() + k.slice(1) + ' g'}</Text>
+                          <TextInput value={fix[k]} onChangeText={(t) => setFix({ ...fix, [k]: t.replace(/[^\d.]/g, '') })} keyboardType="decimal-pad" style={st.fixIn} accessibilityLabel={k} />
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                ) : (
+                  <Pressable accessibilityRole="button" onPress={() => setFix({ kcal: String(base.kcal), protein: String(base.protein), carbs: base.carbs != null ? String(base.carbs) : '', fat: base.fat != null ? String(base.fat) : '' })}>
+                    <Text style={st.fixLink}>Numbers off? Enter them from the label</Text>
+                  </Pressable>
+                )}
                 {(n.fiber != null || n.sugar != null || n.sodium != null) && (
                   <View style={st.extra}>
                     {n.fiber != null && <Text style={st.extraT}>Fiber {fmt(n.fiber)} g</Text>}
@@ -107,7 +128,7 @@ export default function FoodSheet({ food, meal, open, mode = 'add', busy, failed
               <Pressable accessibilityRole="button" onPress={onDelete} style={st.del}><Text style={st.delT}>Delete</Text></Pressable>
             )}
             {!failed && (
-              <Pressable accessibilityRole="button" disabled={busy} onPress={() => onSave(qty, slot)} style={[st.go, busy && { opacity: 0.6 }]}>
+              <Pressable accessibilityRole="button" disabled={busy} onPress={save} style={[st.go, busy && { opacity: 0.6 }]}>
                 {busy ? <ActivityIndicator color="#fff" /> : <Text style={st.goT}>{mode === 'edit' ? 'Save' : '+ Log'}</Text>}
               </Pressable>
             )}
@@ -151,10 +172,13 @@ const st = StyleSheet.create({
   qtyRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   step: { width: 48, height: 48, borderRadius: 24, backgroundColor: E.paper, alignItems: 'center', justifyContent: 'center' },
   stepT: { fontFamily: F.bold, fontSize: 24, color: E.ink, marginTop: -2 },
-  qtyIn: { flex: 1, height: 48, borderRadius: 14, borderWidth: 1, borderColor: E.hair, textAlign: 'center', fontFamily: F.xbold, fontSize: 20, color: E.ink, outlineWidth: 0 } as any,
+  qtyIn: { flex: 1, minWidth: 0, width: 10, height: 48, borderRadius: 14, borderWidth: 1, borderColor: E.hair, textAlign: 'center', fontFamily: F.xbold, fontSize: 20, color: E.ink, outlineWidth: 0 } as any,
   chip: { height: 38, minWidth: 44, paddingHorizontal: 14, borderRadius: 19, backgroundColor: E.paper, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: E.ink },
   chipT: { fontFamily: F.bold, fontSize: 14, color: E.ink },
+  fixL: { fontFamily: F.semi, fontSize: 11.5, color: E.sub },
+  fixIn: { height: 44, borderRadius: 12, borderWidth: 1, borderColor: E.hair, backgroundColor: E.paper, textAlign: 'center', fontFamily: F.bold, fontSize: 16, color: E.ink, outlineWidth: 0 } as any,
+  fixLink: { fontFamily: F.semi, fontSize: 13.5, color: E.ink, textDecorationLine: 'underline' },
   note: { fontFamily: F.medium, fontSize: 13, lineHeight: 19, color: E.sub },
   fail: { padding: 14, borderRadius: 16, backgroundColor: '#fdecea', gap: 10 },
   failT: { fontFamily: F.semi, fontSize: 14, lineHeight: 20, color: E.ink },

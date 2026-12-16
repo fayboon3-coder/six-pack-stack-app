@@ -7,7 +7,7 @@ import { E, F } from '../src/lib/theme';
 import { useAuth } from '../src/lib/auth';
 import { readFood, removeFood, SLOTS, SLOT_NAME, sized, slotNow, slotOf, totals, updateFood, type FoodEntry, type MealSlot } from '../src/lib/food';
 import { onFoodChange, retry, settleStale, startedAt } from '../src/lib/foodJobs';
-import { num, proteinGoal } from '../src/lib/daily';
+import { num, proteinGoal, readDay } from '../src/lib/daily';
 import { isoDate } from '../src/lib/logs';
 import { readMeals } from '../src/lib/mealsToday';
 import { picFor } from '../src/lib/foodMatch';
@@ -37,6 +37,7 @@ export default function Food() {
   const [planRows, setPlanRows] = useState<PlanRow[]>([]);
   const [edit, setEdit] = useState<FoodEntry | null>(null);
   const [logged, setLogged] = useState<Set<string>>(new Set());
+  const [dayProtein, setDayProtein] = useState<number | null>(null);
 
   // Old links ("snap a meal", "scan a label") open the camera straight away.
   useEffect(() => {
@@ -47,6 +48,8 @@ export default function Food() {
   const load = useCallback(async () => {
     const l = await readFood(day);
     if (await settleStale(l, day)) setList(await readFood(day)); else setList(l);
+    // Protein has one count for the day (logged foods, ticked plan meals and quick +25 g adds), shared with Today.
+    setDayProtein((await readDay(day)).protein);
     if (plan?.meals?.length) {
       const m = await readMeals(day);
       setPlanRows(plan.meals.flatMap((meal, k) => {
@@ -67,7 +70,7 @@ export default function Food() {
   if (!plan) return null;
   const t = totals(list);
   const planK = planRows.reduce((n, r) => n + r.kcal, 0), planP = planRows.reduce((n, r) => n + r.protein, 0);
-  const eaten = t.kcal + planK, protein = t.protein + planP;
+  const eaten = t.kcal + planK, protein = dayProtein ?? t.protein + planP;
   const kGoal = num(plan.kcal) || 2000, pGoal = proteinGoal(plan);
   const fGoal = num(plan.fat) || Math.round((kGoal * 0.27) / 9);
   const cGoal = num(plan.carbs) || Math.max(0, Math.round((kGoal - pGoal * 4 - fGoal * 9) / 4));
@@ -188,9 +191,9 @@ export default function Food() {
         onClose={() => setEdit(null)}
         onRetry={edit ? async () => { const e = edit; setEdit(null); await retry(e, day); load(); } : undefined}
         onDelete={edit ? async () => { await removeFood(edit.id, day); setEdit(null); load(); } : undefined}
-        onSave={async (qty, meal) => {
+        onSave={async (qty, meal, fixed) => {
           if (!edit) return;
-          const per = edit.per || { kcal: edit.kcal / (edit.qty || 1), protein: edit.protein / (edit.qty || 1), carbs: edit.carbs != null ? edit.carbs / (edit.qty || 1) : null, fat: edit.fat != null ? edit.fat / (edit.qty || 1) : null };
+          const per = fixed || edit.per || { kcal: edit.kcal / (edit.qty || 1), protein: edit.protein / (edit.qty || 1), carbs: edit.carbs != null ? edit.carbs / (edit.qty || 1) : null, fat: edit.fat != null ? edit.fat / (edit.qty || 1) : null };
           await updateFood(edit.id, { ...sized(per, qty), qty, per, meal }, day);
           setEdit(null); load();
         }} />

@@ -1,6 +1,7 @@
 import { FOOD_DB, type Food } from '../data/foods';
 import { searchFoods, portionLabel } from './parseFood';
 import type { Per } from './food';
+import { readProduct } from './scan';
 
 /**
  * One food you can log from search: its numbers for one serving, what a serving is, and where it came from.
@@ -33,31 +34,24 @@ export function suggestions(n = 30): FoodHit[] {
   return FOOD_DB.filter((f) => !f.custom).slice(0, n).map((f) => commonHit(f));
 }
 
-const num = (v: unknown) => (v == null || v === '' || isNaN(Number(v)) ? null : Number(v));
 
 /** Packaged and branded foods from Open Food Facts. Per serving when the label has it, otherwise per 100 g. */
 export async function searchPackaged(q: string, signal?: AbortSignal): Promise<FoodHit[]> {
   const s = q.trim();
   if (s.length < 3) return [];
   try {
-    const url = `https://search.openfoodfacts.org/search?q=${encodeURIComponent(s)}&page_size=20&langs=en&fields=code,product_name,brands,serving_size,nutriments,image_front_small_url`;
+    const url = `https://search.openfoodfacts.org/search?q=${encodeURIComponent(s)}&page_size=20&langs=en&fields=code,product_name,product_name_en,brands,serving_size,serving_quantity,nutriments,image_front_small_url`;
     const r = await fetch(url, { signal });
     if (!r.ok) return [];
     const j = await r.json();
     const out: FoodHit[] = [];
-    for (const p of j?.hits || []) {
-      const n = p.nutriments || {};
-      const hasServing = n['energy-kcal_serving'] != null;
-      const pick = (k: string) => num(hasServing ? n[`${k}_serving`] : n[`${k}_100g`]);
-      const kcal = pick('energy-kcal');
-      const name = String(p.product_name || '').trim();
-      if (!name || kcal == null) continue;
-      const brand = Array.isArray(p.brands) ? p.brands[0] : p.brands ? String(p.brands).split(',')[0].trim() : null;
-      const sodium = pick('sodium');
+    for (const raw of j?.hits || []) {
+      const p = { ...raw, brands: Array.isArray(raw.brands) ? raw.brands.join(',') : raw.brands };
+      const n = readProduct(p);
+      if (!n || !String(raw.product_name || '').trim()) continue;
       out.push({
-        key: 'p:' + (p.code || name), name, brand, from: 'packaged', img: p.image_front_small_url || null,
-        serving: hasServing && p.serving_size ? String(p.serving_size) : '100 g',
-        per: { kcal: Math.round(kcal), protein: r1(pick('proteins') || 0), carbs: pick('carbohydrates'), fat: pick('fat'), fiber: pick('fiber'), sugar: pick('sugars'), sodium: sodium != null ? Math.round(sodium * 1000) : null },
+        key: 'p:' + (raw.code || n.name), name: n.name, brand: n.brand || null, from: 'packaged', img: raw.image_front_small_url || null, serving: n.serving || '100 g',
+        per: { kcal: n.kcal, protein: n.protein, carbs: n.carbs, fat: n.fat, fiber: n.fiber, sugar: n.sugar, sodium: n.sodium },
       });
     }
     // One of each product name + brand.

@@ -214,7 +214,7 @@ export default function AddFood() {
       )}
 
       <FoodSheet open={!!sheet} food={sheet} meal={meal} onClose={() => setSheet(null)}
-        onSave={async (qty, slot) => { if (sheet) await log(sheet, qty, slot); setSheet(null); }} />
+        onSave={async (qty, slot, fixed) => { if (sheet) await log(fixed ? { ...sheet, per: fixed } : sheet, qty, slot); setSheet(null); }} />
       {!!toast && <View pointerEvents="none" style={st.toast}><Text style={st.toastT}>✓ {toast}</Text></View>}
     </SafeAreaView>
   );
