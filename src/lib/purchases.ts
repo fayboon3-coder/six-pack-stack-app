@@ -1,5 +1,5 @@
 /**
- * The Full Stack subscription (yearly $99 with a 7-day free trial, monthly $19.99),
+ * The Full Stack subscription (yearly $99 or monthly $19.99, each with a 2-week free trial),
  * sold through Apple in-app purchase via RevenueCat.
  *
  * Switches on when the RevenueCat public iOS key is set (EXPO_PUBLIC_RC_IOS_KEY).
@@ -15,7 +15,7 @@ import { supabase, SUPABASE_URL, SUPABASE_KEY } from './supabase';
 export const ENTITLEMENT = 'full_stack';
 export const FALLBACK_PRICES = { yearly: '$99', monthly: '$19.99' };
 /** The free trial on each plan (web products and the App Store intro offers are set up to match). */
-export const FALLBACK_TRIALS: Record<'yearly' | 'monthly', string> = { yearly: '7 days', monthly: '2 weeks' };
+export const FALLBACK_TRIALS: Record<'yearly' | 'monthly', string> = { yearly: '2 weeks', monthly: '2 weeks' };
 
 const IOS_KEY = process.env.EXPO_PUBLIC_RC_IOS_KEY || '';
 const ANDROID_KEY = process.env.EXPO_PUBLIC_RC_ANDROID_KEY || '';

@@ -14,8 +14,9 @@ import { track } from '../src/lib/track';
 /**
  * The offer right after "your plan is ready", built like the app's landing page:
  * light, big type, real app screens in phone frames, real client results, Boon.
- * One action all the way down: start the 7-day free trial (Apple sheet on iPhone,
- * secure checkout on the web). "Not now" keeps the free 2 weeks.
+ * One action all the way down: start the 2-week free trial (Apple sheet on iPhone,
+ * secure checkout on the web). The trial is how the plan starts: no free tier, no second paywall.
+ * Apple (or the web checkout) bills on day 15 unless they cancel.
  */
 
 const L = {
@@ -113,7 +114,7 @@ export default function TrialOffer() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const wide = width >= 820;
-  const { plan, profile } = useAuth();
+  const { plan, profile, signOut } = useAuth();
   const sub = useSubscribe('after_plan', 'monthly');
   const { plan: pick, setPlan, price, trial, today, start, doRestore, busy, msg, can, label, live, legal } = sub;
   const t = trial(pick);
@@ -130,7 +131,6 @@ export default function TrialOffer() {
   const [next, setNext] = useState<'/ready' | '/'>('/');
   useEffect(() => { AsyncStorage.getItem(AFTER_TRIAL_KEY).then((v) => { if (v === 'ready') setNext('/ready'); }).catch(() => {}); }, []);
   const leave = (to: '/ready' | '/') => { AsyncStorage.removeItem(AFTER_TRIAL_KEY).catch(() => {}); router.replace(to); };
-  const skip = () => { track('trial_offer_skip', { depth: depth.current }); leave(next); };
   /** How far down the page people get, in quarters (25/50/75/100), once each. */
   const onScroll = (e: any) => {
     const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
@@ -197,7 +197,7 @@ export default function TrialOffer() {
             <Rise delay={140} style={[s.heroArt, wide && { flex: 1 }]}>
               <Phone src={IMG.programs} width={phoneW} tilt={-4} />
               <Chip text="✓ Weeks 1–2 ready" tone="green" style={[s.floatChip, { top: 40, left: wide ? 0 : 4 }]} />
-              <Chip text="Weeks 3–12 unlock today" tone="red" style={[s.floatChip, { top: phoneW * 0.95, right: wide ? 0 : 2 }]} />
+              <Chip text="All 12 weeks included" tone="red" style={[s.floatChip, { top: phoneW * 0.95, right: wide ? 0 : 2 }]} />
               <Chip text="Calories adjust every week" style={[s.floatChip, { bottom: 30, left: wide ? 10 : 8 }]} />
             </Rise>
           </View>
@@ -206,12 +206,12 @@ export default function TrialOffer() {
         {/* 12-WEEK ROADMAP */}
         <View style={[s.wrap, { paddingVertical: 44, gap: 18 }]}>
           <Text style={[s.h2, { textAlign: 'center' }]}>Your <Text style={{ color: L.red }}>12 weeks</Text></Text>
-          <Text style={[s.body, { textAlign: 'center' }]}>The free plan is the start. The trial unlocks the rest.</Text>
+          <Text style={[s.body, { textAlign: 'center' }]}>All 12 weeks open the moment you start your free trial.</Text>
           <View style={[{ gap: 12 }, wide && { flexDirection: 'row' }]}>
             {[
-              { k: 'Weeks 1–2', t: 'Strip', d: 'Clean up your stack, set your calories, learn the lifts.', state: 'Free · Ready', on: true },
-              { k: 'Weeks 3–8', t: 'Stack', d: 'Training gets heavier. Your calories adjust to your trend every week, so the scale keeps moving.', state: t ? 'Unlocks with trial' : 'Unlocks today' },
-              { k: 'Weeks 9–12', t: 'Six-Pack', d: 'The final cut. Your goal date, your photos side by side, your before and after.', state: t ? 'Unlocks with trial' : 'Unlocks today' },
+              { k: 'Weeks 1–2', t: 'Strip', d: 'Clean up your stack, set your calories, learn the lifts.', state: t ? `Free for ${t}` : 'Ready', on: true },
+              { k: 'Weeks 3–8', t: 'Stack', d: 'Training gets heavier. Your calories adjust to your trend every week, so the scale keeps moving.', state: 'Included' },
+              { k: 'Weeks 9–12', t: 'Six-Pack', d: 'The final cut. Your goal date, your photos side by side, your before and after.', state: 'Included' },
             ].map((w, i) => (
               <Rise key={w.t} delay={i * 90} style={[s.week, wide && { flex: 1 }, w.on && { borderColor: '#bfe3cf' }]}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -300,20 +300,18 @@ export default function TrialOffer() {
           <Text style={[s.h2, { textAlign: 'center', marginBottom: 6 }]}>Questions</Text>
           <Faq q="Do I pay anything today?" a={`No. ${trial('yearly') ? `Yearly is ${trial('yearly')} free, then ${price('yearly')} a year.` : `Yearly is ${price('yearly')} a year.`} ${trial('monthly') ? `Monthly is ${trial('monthly')} free, then ${price('monthly')} a month.` : `Monthly is ${price('monthly')} a month.`} Cancel before your trial ends and you pay nothing.`} />
           <Faq q="How do I cancel?" a={Platform.OS === 'web' ? 'Use the link in your receipt email, any time. It takes a few seconds.' : 'iPhone Settings → your name → Subscriptions → Six-Pack Stack. It takes a few seconds.'} />
-          <Faq q="What if I skip this?" a="You keep your free weeks 1–2, food logging and your weight trend. Weeks 3–12 stay locked until you unlock them, and you can do that any time from your Programs tab." />
+          <Faq q="When am I charged?" a={`On day 15${t ? ` (${endDate(t)})` : ''}, only if you keep going. Cancel before then and you pay nothing.`} />
           <Faq q="Is this the same as coaching?" a="No. The app is my system, run by you. Coaching is me in your corner 1:1: I review your check-in every Sunday and adjust your plan myself. You can apply any time." />
         </View>
 
         {/* LEGAL */}
         <View style={[s.wrap, { gap: 12, alignItems: 'center' }]}>
-          <Pressable accessibilityRole="button" onPress={skip} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
-            <Text style={s.skip}>Not now, start my free 2 weeks</Text>
-          </Pressable>
           {(live || sub.web) && <Text style={s.legal}>{legal}</Text>}
           <View style={{ flexDirection: 'row', gap: 22 }}>
             {live && <Pressable accessibilityRole="button" onPress={doRestore} disabled={!!busy} hitSlop={8}><Text style={s.link}>{busy === 'restore' ? 'Restoring…' : 'Restore purchases'}</Text></Pressable>}
             <Pressable accessibilityRole="link" onPress={() => Linking.openURL(TERMS_URL)} hitSlop={8}><Text style={s.link}>Terms</Text></Pressable>
             <Pressable accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_URL)} hitSlop={8}><Text style={s.link}>Privacy</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => signOut()} hitSlop={8}><Text style={s.link}>Sign out</Text></Pressable>
           </View>
         </View>
       </ScrollView>
@@ -328,7 +326,7 @@ export default function TrialOffer() {
           <Pressable accessibilityRole="button" onPress={() => start('sticky')} disabled={!can || !!busy}
             style={[s.stickyBtn, (!can || !!busy) && { opacity: 0.55 }]}>
             <LinearGradient colors={[L.red, L.redDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-            {busy === 'buy' ? <ActivityIndicator color="#fff" /> : <Text style={s.stickyBtnText}>{can ? (t ? 'Start free trial' : pick === 'yearly' ? 'Start yearly' : 'Start monthly') : 'Coming soon'}</Text>}
+            {busy === 'buy' ? <ActivityIndicator color="#fff" /> : <Text style={s.stickyBtnText}>{can ? (t ? `Start ${t} free` : pick === 'yearly' ? 'Start yearly' : 'Start monthly') : 'Coming soon'}</Text>}
           </Pressable>
         </View>
       </View>
