@@ -8,7 +8,7 @@ import { VERDICTS, type Verdict } from './stackcheck';
  * - Meal photo or label photo → Stack (the ask-boon server function) reads it.
  * - Supplements → matched to Boon's Stack Check verdicts.
  */
-export type Nutrition = { name: string; brand?: string; serving?: string; kcal: number; protein: number; carbs?: number | null; fat?: number | null; per?: 'serving' | '100g' };
+export type Nutrition = { name: string; brand?: string; serving?: string; kcal: number; protein: number; carbs?: number | null; fat?: number | null; fiber?: number | null; sugar?: number | null; sodium?: number | null; per?: 'serving' | '100g' };
 export type MealGuess = { items: (Nutrition & { portion?: string })[]; total: Nutrition; note?: string; confidence?: 'high' | 'medium' | 'low' };
 export type LabelRead = {
   kind: 'food' | 'supplement' | 'other';
@@ -48,6 +48,7 @@ export async function lookupBarcode(code: string): Promise<Nutrition & { image?:
       name: String(p.product_name || 'Unnamed product').trim(), brand: p.brands ? String(p.brands).split(',')[0].trim() : undefined,
       serving: hasServing ? p.serving_size : '100 g', per: hasServing ? 'serving' : '100g',
       kcal: r0(pick('energy-kcal')) ?? 0, protein: r0(pick('proteins')) ?? 0, carbs: r0(pick('carbohydrates')), fat: r0(pick('fat')),
+      fiber: r0(pick('fiber')), sugar: r0(pick('sugars')), sodium: pick('sodium') != null ? Math.round(Number(pick('sodium')) * 1000) : null,
       image: p.image_front_small_url, categories: p.categories,
     };
   } catch { return null; }
@@ -105,9 +106,11 @@ export async function scanMeal(uri: string, hint?: string): Promise<{ ok: true; 
   if (!r.ok) return r;
   const m = r.j.result;
   if (!m?.items?.length) return { ok: false, reason: 'unclear', msg: m?.note || "I couldn't tell what's in that one. Try a photo from above, or type it in." };
-  const items = m.items.map((x: any) => ({ name: String(x.name), portion: x.portion, kcal: r0(x.kcal) ?? 0, protein: r0(x.protein) ?? 0, carbs: r0(x.carbs), fat: r0(x.fat) }));
-  const sum = (k: 'kcal' | 'protein' | 'carbs' | 'fat') => items.reduce((n: number, x: any) => n + (x[k] || 0), 0);
-  return { ok: true, meal: { items, total: { name: items.map((x: any) => x.name).slice(0, 3).join(', '), kcal: sum('kcal'), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat') }, note: m.note, confidence: m.confidence } };
+  const items = m.items.map((x: any) => ({ name: String(x.name), portion: x.portion, kcal: r0(x.kcal) ?? 0, protein: r0(x.protein) ?? 0, carbs: r0(x.carbs), fat: r0(x.fat), fiber: r0(x.fiber), sugar: r0(x.sugar), sodium: r0(x.sodium) }));
+  const sum = (k: string) => items.reduce((n: number, x: any) => n + (x[k] || 0), 0);
+  const has = (k: string) => items.some((x: any) => x[k] != null);
+  return { ok: true, meal: { items, total: { name: m.title ? String(m.title) : items.map((x: any) => x.name).slice(0, 3).join(', '), kcal: sum('kcal'), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat'),
+    fiber: has('fiber') ? sum('fiber') : null, sugar: has('sugar') ? sum('sugar') : null, sodium: has('sodium') ? sum('sodium') : null }, note: m.note, confidence: m.confidence } };
 }
 
 /** Label photo → nutrition facts (food) or ingredients and Boon's verdict (supplement). */
@@ -126,3 +129,33 @@ export async function scanLabel(uri: string): Promise<{ ok: true; label: LabelRe
   label.match = label.kind === 'supplement' ? supplementMatch(l.match, label.name, `${label.name} ${label.brand || ''}`) : null;
   return { ok: true, label };
 }
+
+/**
+ * Typed meal ("steak bowl and 5 dumplings") → foods with numbers. Stack reads it on the server when it can;
+ * otherwise (offline, or before the server update) the phone's own food list does it instantly.
+ */
+export async function describeMeal(text: string): Promise<{ ok: true; meal: MealGuess } | ScanFail> {
+  const t = text.trim();
+  if (!t) return { ok: false, reason: 'unclear', msg: 'Type what you ate first.' };
+  // The phone's own food list (loaded only when needed; it pulls in the food photos).
+  const { parseFoods, portionLabel } = await import('./parseFood');
+  const local = (): { ok: true; meal: MealGuess } | null => {
+    const { items } = parseFoods(t);
+    if (!items.length) return null;
+    const list = items.map((x) => ({ name: x.food.short || x.food.name, portion: portionLabel(x.food, x.qty), kcal: x.kcal, protein: x.protein, carbs: x.carbs, fat: x.fat }));
+    const sum = (k: 'kcal' | 'protein' | 'carbs' | 'fat') => list.reduce((n, x) => n + (x[k] || 0), 0);
+    return { ok: true, meal: { items: list, total: { name: cap(t), kcal: sum('kcal'), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat') } } };
+  };
+  if (process.env.EXPO_PUBLIC_DEMO !== '1') {
+    const r = await call({ mode: 'food_text', text: t });
+    if (r.ok && r.j?.result?.items?.length) {
+      const m = r.j.result;
+      const items = m.items.map((x: any) => ({ name: String(x.name), portion: x.portion, kcal: r0(x.kcal) ?? 0, protein: r0(x.protein) ?? 0, carbs: r0(x.carbs), fat: r0(x.fat), fiber: r0(x.fiber), sugar: r0(x.sugar), sodium: r0(x.sodium) }));
+      const sum = (k: string) => items.reduce((n: number, x: any) => n + (x[k] || 0), 0);
+      return { ok: true, meal: { items, total: { name: m.title ? String(m.title) : cap(t), kcal: sum('kcal'), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat'), fiber: sum('fiber'), sugar: sum('sugar'), sodium: sum('sodium') } as any, note: m.note, confidence: m.confidence } };
+    }
+    if (!r.ok && r.reason === 'limit') return local() || r;
+  }
+  return local() || { ok: false, reason: 'unclear', msg: "I couldn't match that to foods. Try naming each food, like \"6 oz steak, 1 cup rice\"." };
+}
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

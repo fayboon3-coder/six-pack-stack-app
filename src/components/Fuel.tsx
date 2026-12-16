@@ -274,10 +274,10 @@ export function LogBox({ onLogged, where }: { onLogged: () => void; where: strin
         )}
         {!text && (
           <>
-            <Pressable accessibilityRole="button" accessibilityLabel="Snap a photo of your meal" onPress={() => router.push('/log-food?go=meal')} hitSlop={6} style={lb.icon}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Snap a photo of your meal" onPress={() => router.push({ pathname: '/scan', params: { mode: 'scan' } })} hitSlop={6} style={lb.icon}>
               <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M3.5 8.5a2 2 0 0 1 2-2h2.2l1.6-2.5h5.4l1.6 2.5h2.2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" stroke={E.ink} strokeWidth={1.9} fill="none" strokeLinejoin="round" /><Circle cx={12} cy={13} r={3.5} stroke={E.ink} strokeWidth={1.9} fill="none" /></Svg>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Scan a barcode" onPress={() => router.push('/scan')} hitSlop={6} style={lb.icon}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Scan a barcode" onPress={() => router.push({ pathname: '/scan', params: { mode: 'barcode' } })} hitSlop={6} style={lb.icon}>
               <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M4 6v12M7.5 6v12M10 6v12M13.5 6v12M16 6v12M20 6v12" stroke={E.ink} strokeWidth={1.9} strokeLinecap="round" /></Svg>
             </Pressable>
           </>
@@ -306,7 +306,7 @@ export function LogBox({ onLogged, where }: { onLogged: () => void; where: strin
             );
           })}
           {parsed.missing.length > 0 && (
-            <Pressable accessibilityRole="button" onPress={() => router.push('/log-food?go=meal')} style={lb.miss}>
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/scan', params: { mode: 'scan' } })} style={lb.miss}>
               <Text style={lb.missT}>Couldn't place “{parsed.missing[0].trim()}”. <Text style={{ fontFamily: F.bold, color: E.ink }}>Snap it instead →</Text></Text>
             </Pressable>
           )}

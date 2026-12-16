@@ -1,250 +1,341 @@
-import { FuelCard } from '../src/components/Fuel';
-import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as ImagePicker from 'expo-image-picker';
-import Svg, { Path, Rect } from 'react-native-svg';
-import { C, E, F } from '../src/lib/theme';
-import Page from '../src/components/Page';
-import PageTitle from '../src/components/PageTitle';
-import Panel from '../src/components/Panel';
-import FoodResult from '../src/components/FoodResult';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { E, F } from '../src/lib/theme';
 import { useAuth } from '../src/lib/auth';
-import { addFood, kcalToday, QUICK, readFood, removeFood, type FoodEntry, type FoodSource } from '../src/lib/food';
-import { num, proteinGoal, readDay } from '../src/lib/daily';
-import { scanLabel, scanMeal, type LabelRead, type MealGuess, type Nutrition } from '../src/lib/scan';
-import { AI_CONSENT_KEY, AI_CONSENT_TEXT } from '../src/lib/askboon';
-import { afterProtein } from '../src/lib/reminders';
-import { PRIVACY_URL } from '../src/lib/access';
-import { track } from '../src/lib/track';
+import { readFood, removeFood, SLOTS, SLOT_NAME, sized, slotNow, slotOf, totals, updateFood, type FoodEntry, type MealSlot } from '../src/lib/food';
+import { onFoodChange, retry, settleStale, startedAt } from '../src/lib/foodJobs';
+import { num, proteinGoal } from '../src/lib/daily';
+import { isoDate } from '../src/lib/logs';
+import { readMeals } from '../src/lib/mealsToday';
 import { picFor } from '../src/lib/foodMatch';
-import { mealImage } from '../src/lib/meals';
 import { FoodThumb } from '../src/components/FoodTiles';
-import { Bar, CountUp, Drift, Press, Reveal } from '../src/components/motion';
-import { LinearGradient } from 'expo-linear-gradient';
+import FoodSheet from '../src/components/FoodSheet';
+import { goBack } from '../src/lib/nav';
+import { track } from '../src/lib/track';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
-type Found = { kind: 'meal'; photo: string; meal: MealGuess } | { kind: 'label'; photo: string; label: LabelRead };
+const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+type PlanRow = { key: string; name: string; kcal: number; protein: number; slot: MealSlot };
 
-/** Log food: snap a meal, scan a barcode or a label, or quick add. Calories and protein count toward today. */
-export default function LogFood() {
+const slotFromPlan = (s: string): MealSlot => (/break/i.test(s) ? 'breakfast' : /lunch/i.test(s) ? 'lunch' : /dinner|supper/i.test(s) ? 'dinner' : 'snack');
+const dateOf = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+
+/**
+ * Food: one screen for the day. Calories left, macros, and every meal with what's in it.
+ * Tap "+ Scan" to snap, scan a barcode or a label; "+ Log" on a meal to search, describe or add your own.
+ */
+export default function Food() {
   const { plan } = useAuth();
   const router = useRouter();
-  const { go } = useLocalSearchParams<{ go?: string }>();
+  const p = useLocalSearchParams<{ go?: string; d?: string }>();
+  const today = isoDate();
+  const [day, setDay] = useState(p.d || today);
   const [list, setList] = useState<FoodEntry[]>([]);
-  const [kcal, setKcal] = useState(0);
-  const [protein, setProtein] = useState(0);
-  const [busy, setBusy] = useState<'' | 'meal' | 'label'>('');
-  const [found, setFound] = useState<Found | null>(null);
-  const [err, setErr] = useState('');
-  const [consent, setConsent] = useState<boolean | null>(null);
-  const [pending, setPending] = useState<'meal' | 'label' | null>(null);
-  const [name, setName] = useState(''); const [cal, setCal] = useState(''); const [pro, setPro] = useState('');
+  const [planRows, setPlanRows] = useState<PlanRow[]>([]);
+  const [edit, setEdit] = useState<FoodEntry | null>(null);
+  const [logged, setLogged] = useState<Set<string>>(new Set());
+
+  // Old links ("snap a meal", "scan a label") open the camera straight away.
+  useEffect(() => {
+    if (p.go === 'meal') router.replace({ pathname: '/scan', params: { mode: 'scan' } });
+    else if (p.go === 'label') router.replace({ pathname: '/scan', params: { mode: 'label' } });
+  }, [p.go]);
 
   const load = useCallback(async () => {
-    setList(await readFood());
-    setProtein((await readDay()).protein);
-    if (plan) setKcal(await kcalToday(plan));
-  }, [plan]);
+    const l = await readFood(day);
+    if (await settleStale(l, day)) setList(await readFood(day)); else setList(l);
+    if (plan?.meals?.length) {
+      const m = await readMeals(day);
+      setPlanRows(plan.meals.flatMap((meal, k) => {
+        if (!m.eaten[k] || !meal.options.length) return [];
+        const o = meal.options[(m.pick[k] || 0) % meal.options.length];
+        return [{ key: 'plan' + k, name: o.name, kcal: num(o.kcal), protein: num(o.protein), slot: slotFromPlan(meal.slot) }];
+      }));
+    } else setPlanRows([]);
+    // Dots on the week strip: days with anything logged.
+    const d0 = dateOf(day); d0.setDate(d0.getDate() - d0.getDay());
+    const s = new Set<string>();
+    for (let i = 0; i < 7; i++) { const x = new Date(d0); x.setDate(d0.getDate() + i); const iso = isoDate(x); if ((await readFood(iso)).length) s.add(iso); }
+    setLogged(s);
+  }, [day, plan]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
-  useEffect(() => { AsyncStorage.getItem(AI_CONSENT_KEY).then((v) => setConsent(v === 'yes' || process.env.EXPO_PUBLIC_DEMO === '1')).catch(() => setConsent(false)); }, []);
-  useEffect(() => { if (plan && consent !== null && (go === 'meal' || go === 'label')) setTimeout(() => snap(go), 300); }, [go, consent === null]);
+  useEffect(() => onFoodChange(load), [load]);
 
   if (!plan) return null;
+  const t = totals(list);
+  const planK = planRows.reduce((n, r) => n + r.kcal, 0), planP = planRows.reduce((n, r) => n + r.protein, 0);
+  const eaten = t.kcal + planK, protein = t.protein + planP;
   const kGoal = num(plan.kcal) || 2000, pGoal = proteinGoal(plan);
+  const fGoal = num(plan.fat) || Math.round((kGoal * 0.27) / 9);
+  const cGoal = num(plan.carbs) || Math.max(0, Math.round((kGoal - pGoal * 4 - fGoal * 9) / 4));
+  const left = kGoal - eaten;
 
-  const snap = async (kind: 'meal' | 'label') => {
-    if (consent === null) return;
-    if (!consent) { setPending(kind); return; }
-    setErr(''); setFound(null);
-    let res: ImagePicker.ImagePickerResult;
-    if (Platform.OS === 'web') res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-    else {
-      const perm = await ImagePicker.requestCameraPermissionsAsync();
-      res = perm.granted ? await ImagePicker.launchCameraAsync({ quality: 0.8 }) : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-    }
-    if (res.canceled || !res.assets[0]) return;
-    const uri = res.assets[0].uri;
-    setBusy(kind);
-    track(kind === 'meal' ? 'food_photo' : 'label_photo');
-    if (kind === 'meal') {
-      const r = await scanMeal(uri);
-      setBusy('');
-      if (r.ok) setFound({ kind: 'meal', photo: uri, meal: r.meal }); else setErr(r.msg);
-    } else {
-      const r = await scanLabel(uri);
-      setBusy('');
-      if (r.ok) setFound({ kind: 'label', photo: uri, label: r.label }); else setErr(r.msg);
-    }
-  };
-  const agree = async () => {
-    setConsent(true); track('ai_consent', { where: 'food' });
-    try { await AsyncStorage.setItem(AI_CONSENT_KEY, 'yes'); } catch {}
-    const k = pending; setPending(null); if (k) setTimeout(() => snap(k), 50);
-  };
+  const d0 = dateOf(day); d0.setDate(d0.getDate() - d0.getDay());
+  const week = Array.from({ length: 7 }, (_, i) => { const x = new Date(d0); x.setDate(d0.getDate() + i); return isoDate(x); });
+  const shiftWeek = (n: number) => { const x = dateOf(day); x.setDate(x.getDate() + n * 7); const iso = isoDate(x); setDay(iso > today ? today : iso); };
 
-  const add = async (n: Nutrition, source: FoodSource, img?: string | null) => {
-    await addFood({ name: n.name, kcal: n.kcal, protein: n.protein, carbs: n.carbs, fat: n.fat, source, img: img || null });
-    track('food_logged', { source });
-    setFound(null); setName(''); setCal(''); setPro('');
-    await load();
-    const d = await readDay(); afterProtein(d.protein, pGoal).catch(() => {});
-  };
-  const quickAdd = () => {
-    const k = Number(cal) || 0, p = Number(pro) || 0;
-    if (!k && !p) return;
-    add({ name: name.trim() || 'Quick add', kcal: k, protein: p }, 'quick');
-  };
+  const scan = (meal?: MealSlot) => router.push({ pathname: '/scan', params: { meal: meal || (day === today ? slotNow() : 'lunch'), d: day } });
+  const add = (meal: MealSlot) => router.push({ pathname: '/add-food', params: { meal, d: day } });
 
   return (
-    <Page tabs={false} paper header={<PageTitle paper back title="Log food" sub="Counts toward today's calories and protein" size={28} />}>
-      <Reveal>
-        <FuelCard kcal={kcal} kGoal={kGoal} protein={protein} pGoal={pGoal} onLogged={load} where="log_food" />
-      </Reveal>
-
-      {pending && (
-        <View style={st.consent}>
-          <Text style={st.consentT}>Before you snap</Text>
-          <Text style={st.consentB}>{AI_CONSENT_TEXT}</Text>
-          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <Pressable accessibilityRole="button" onPress={agree} style={st.consentBtn}><Text style={st.consentBtnT}>OK, turn on photo logging</Text></Pressable>
-            <Text accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_URL)} style={st.link}>Privacy</Text>
-          </View>
-        </View>
-      )}
-
-      {found ? (
-        found.kind === 'meal'
-          ? <FoodResult kicker="FROM YOUR PHOTO" photo={found.photo} base={found.meal.total} items={found.meal.items} note={found.meal.note} onCancel={() => setFound(null)} onAdd={(n) => add(n, 'photo', found.photo)} />
-          : <FoodResult kicker={found.label.kind === 'supplement' ? 'SUPPLEMENT LABEL' : 'FROM THE LABEL'} photo={found.photo}
-              base={{ name: found.label.name, brand: found.label.brand, serving: found.label.serving, kcal: found.label.kcal || 0, protein: found.label.protein || 0, carbs: found.label.carbs, fat: found.label.fat }}
-              note={found.label.kind === 'supplement' ? (found.label.ingredients?.length ? `Inside: ${found.label.ingredients.slice(0, 6).join(', ')}.` : found.label.note) : found.label.note}
-              verdict={found.label.match} onCancel={() => setFound(null)} onAdd={(n) => add(n, 'label', found.photo)} />
-      ) : (
-        <View style={{ gap: 10 }}>
-          <Reveal delay={60}>
-          <Press accessibilityRole="button" onPress={() => snap('meal')} disabled={!!busy} scale={0.985} style={st.hero}>
-            <Drift source={mealImage('chicken rice bowl')!} style={StyleSheet.absoluteFill} />
-            <LinearGradient colors={['rgba(16,23,42,0.05)', 'rgba(16,23,42,0.9)']} style={StyleSheet.absoluteFill} />
-            <View style={st.heroIn}>
-              <View style={{ flex: 1 }}>
-                <Text style={st.heroK}>SNAP A MEAL</Text>
-                <Text style={st.heroT}>{busy === 'meal' ? 'Reading your plate…' : 'Point. Snap. Logged.'}</Text>
-                <Text style={st.heroS}>Stack reads your plate and adds up the calories and protein in seconds.</Text>
-              </View>
-              <View style={st.heroIco}>{busy === 'meal' ? <ActivityIndicator color={E.ink} /> : <Cam />}</View>
-            </View>
-          </Press>
-          </Reveal>
-          <Reveal delay={120} style={{ flexDirection: 'row', gap: 10 }}>
-            <Tile title="Scan barcode" sub="Packaged food" onPress={() => router.push('/scan')} icon={<Barcode />} />
-            <Tile title={busy === 'label' ? 'Reading…' : 'Scan a label'} sub="Nutrition or supplement" onPress={() => snap('label')} icon={busy === 'label' ? <ActivityIndicator color={C.red} /> : <Label />} />
-          </Reveal>
-          {!!err && <Text style={st.err}>{err}</Text>}
-        </View>
-      )}
-
-      <Reveal>
-      <Text style={st.sec}>Quick add</Text>
-      <View style={st.card}>
-        <View style={st.quick}>
-          {QUICK.map((q) => (
-            <Press key={q.name} accessibilityRole="button" accessibilityLabel={`Add ${q.name}`} onPress={() => add(q, 'quick')} style={st.qItem}>
-              <FoodThumb {...picFor(q.name)} size={64} />
-              <Text style={st.chipT} numberOfLines={1}>{q.name}</Text>
-              <Text style={st.chipS}>{q.kcal} cal · {q.protein} g</Text>
-            </Press>
-          ))}
-        </View>
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-          <TextInput value={name} onChangeText={setName} placeholder="Food" placeholderTextColor={C.muted} style={[st.in, { flex: 1.6 }]} accessibilityLabel="Food name" />
-          <TextInput value={cal} onChangeText={(t) => setCal(t.replace(/\D/g, ''))} placeholder="Cal" placeholderTextColor={C.muted} keyboardType="number-pad" style={[st.in, { flex: 1 }]} accessibilityLabel="Calories" />
-          <TextInput value={pro} onChangeText={(t) => setPro(t.replace(/\D/g, ''))} placeholder="Prot" placeholderTextColor={C.muted} keyboardType="number-pad" style={[st.in, { flex: 1 }]} accessibilityLabel="Protein grams" />
-          <Pressable accessibilityRole="button" accessibilityLabel="Add" onPress={quickAdd} style={st.plus}><Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M12 5v14M5 12h14" stroke="#fff" strokeWidth={3} strokeLinecap="round" /></Svg></Pressable>
-        </View>
+    <SafeAreaView style={{ flex: 1, backgroundColor: E.paper }} edges={['top']}>
+      <View style={st.bar}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={() => goBack(router, '/')} style={st.back}>
+          <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke={E.ink} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+        </Pressable>
+        <Text style={st.h1}>Food</Text>
+        {day !== today ? (
+          <Pressable accessibilityRole="button" onPress={() => setDay(today)} style={st.todayB}><Text style={st.todayT}>Today</Text></Pressable>
+        ) : <View style={{ width: 60 }} />}
       </View>
-      </Reveal>
 
-      <Reveal>
-      <View style={st.secRow}><Text style={st.sec}>Logged today</Text>{!!list.length && <Text style={st.secR}>{list.length} item{list.length > 1 ? 's' : ''}</Text>}</View>
-      <View style={[st.card, { paddingVertical: list.length ? 4 : 16 }]}>
-        {!list.length && <Text style={st.s}>Plan meals you tick on the Meals tab count too. Log anything else here.</Text>}
-        {list.map((f, k) => (
-          <View key={f.id} style={[st.row, k < list.length - 1 && st.line]}>
-            <View>
-              <FoodThumb uri={f.img} {...picFor(f.name)} size={52} />
-              <View style={st.src}><Text style={st.srcT}>{f.source === 'photo' ? 'PHOTO' : f.source === 'barcode' ? 'SCAN' : f.source === 'label' ? 'LABEL' : 'ADD'}</Text></View>
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}><Text style={st.rowT} numberOfLines={1}>{f.name}</Text><Text style={st.s}>{f.kcal} cal · {f.protein} g protein</Text></View>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${f.name}`} hitSlop={8} onPress={async () => { await removeFood(f.id); load(); }} style={st.x}>
-              <Svg width={10} height={10} viewBox="0 0 24 24"><Path d="M6 6l12 12M18 6L6 18" stroke={C.ink} strokeWidth={3} strokeLinecap="round" /></Svg>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 130, gap: 12 }}>
+        {/* Week strip */}
+        <View style={st.card}>
+          <View style={st.week}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Previous week" hitSlop={8} onPress={() => shiftWeek(-1)} style={st.arrow}>
+              <Svg width={14} height={14} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke={E.faint} strokeWidth={3} fill="none" strokeLinecap="round" /></Svg>
+            </Pressable>
+            {week.map((iso, i) => {
+              const on = iso === day, future = iso > today;
+              return (
+                <Pressable key={iso} accessibilityRole="button" accessibilityState={{ selected: on, disabled: future }} disabled={future} onPress={() => setDay(iso)} style={st.dayCol}>
+                  <Text style={[st.dow, future && { opacity: 0.35 }]}>{DOW[i]}</Text>
+                  <View style={[st.dayNum, on && st.dayOn, iso === today && !on && st.dayToday]}>
+                    <Text style={[st.dayNumT, on && { color: '#fff' }, future && { opacity: 0.35 }]}>{Number(iso.slice(8))}</Text>
+                  </View>
+                  <View style={[st.dot, { opacity: logged.has(iso) ? 1 : 0 }]} />
+                </Pressable>
+              );
+            })}
+            <Pressable accessibilityRole="button" accessibilityLabel="Next week" hitSlop={8} disabled={week[6] >= today} onPress={() => shiftWeek(1)} style={[st.arrow, week[6] >= today && { opacity: 0.2 }]}>
+              <Svg width={14} height={14} viewBox="0 0 24 24"><Path d="M9 5l7 7-7 7" stroke={E.faint} strokeWidth={3} fill="none" strokeLinecap="round" /></Svg>
             </Pressable>
           </View>
-        ))}
+        </View>
+
+        {/* Calories */}
+        <View style={st.card}>
+          <View style={st.calHead}>
+            <Text style={st.cardT}>Calories</Text>
+            <Text style={st.goal}>Goal {fmt(kGoal)}</Text>
+          </View>
+          <Text style={st.formula}>Calories left = Goal − Food</Text>
+          <View style={st.calRow}>
+            <Stat v={fmt(eaten)} l="Food" />
+            <Ring pct={eaten / kGoal} over={left < 0}>
+              <Text style={[st.ringN, left < 0 && { color: E.red }]}>{fmt(Math.abs(left))}</Text>
+              <Text style={st.ringL}>{left < 0 ? 'Calories over' : 'Calories left'}</Text>
+            </Ring>
+            <Stat v={fmt(kGoal)} l="Goal" />
+          </View>
+          <View style={st.grid}>
+            <Macro label="Protein" v={protein} goal={pGoal} unit="g" color={E.red} />
+            <Macro label="Carbs" v={t.carbs} goal={cGoal} unit="g" color="#d79a2b" />
+            <Macro label="Fat" v={t.fat} goal={fGoal} unit="g" color="#6b7ae0" />
+            <Macro label="Fiber" v={t.fiber} goal={30} unit="g" color="#3f9b6c" />
+            <Macro label="Sugar" v={t.sugar} goal={50} unit="g" color="#c46aa0" limit />
+            <Macro label="Sodium" v={t.sodium} goal={2300} unit="mg" color="#5d8fb8" limit />
+          </View>
+        </View>
+
+        {/* Meals */}
+        {SLOTS.map((slot) => {
+          const items = list.filter((f) => slotOf(f) === slot);
+          const fromPlan = planRows.filter((r) => r.slot === slot);
+          const kc = totals(items).kcal + fromPlan.reduce((n, r) => n + r.kcal, 0);
+          return (
+            <View key={slot} style={st.card}>
+              <View style={st.mealHead}>
+                <View>
+                  <Text style={st.cardT}>{SLOT_NAME[slot]}</Text>
+                  {kc > 0 && <Text style={st.mealK}>{fmt(kc)} cal</Text>}
+                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Log ${SLOT_NAME[slot]}`} onPress={() => add(slot)} style={st.logB}>
+                  <Text style={st.logBT}>+ Log</Text>
+                </Pressable>
+              </View>
+              {(items.length > 0 || fromPlan.length > 0) && <View style={st.rule} />}
+              {fromPlan.map((r) => (
+                <Pressable key={r.key} accessibilityRole="button" onPress={() => router.push('/plan')} style={st.row}>
+                  <FoodThumb {...picFor(r.name)} size={48} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={st.rowT} numberOfLines={1}>{r.name}</Text>
+                    <Text style={st.rowS}>{fmt(r.kcal)} cal · {fmt(r.protein)} g protein · from your plan</Text>
+                  </View>
+                </Pressable>
+              ))}
+              {items.map((f) => <Entry key={f.id} f={f} onPress={() => setEdit(f)} />)}
+            </View>
+          );
+        })}
+      </ScrollView>
+
+      <View pointerEvents="box-none" style={st.fabWrap}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Scan food" onPress={() => { track('scan_open', { where: 'food' }); scan(); }} style={st.fab}>
+          <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M12 5v14M5 12h14" stroke="#fff" strokeWidth={3} strokeLinecap="round" /></Svg>
+          <Text style={st.fabT}>Scan</Text>
+        </Pressable>
       </View>
-      </Reveal>
-    </Page>
+
+      <FoodSheet open={!!edit} mode="edit" meal={edit ? slotOf(edit) : 'lunch'}
+        food={edit ? { name: edit.name, brand: edit.brand, serving: edit.serving, img: edit.img, note: edit.note, qty: edit.qty || 1,
+          per: edit.per || { kcal: edit.kcal, protein: edit.protein, carbs: edit.carbs, fat: edit.fat, fiber: edit.fiber, sugar: edit.sugar, sodium: edit.sodium } } : null}
+        failed={edit?.failed}
+        onClose={() => setEdit(null)}
+        onRetry={edit ? async () => { const e = edit; setEdit(null); await retry(e, day); load(); } : undefined}
+        onDelete={edit ? async () => { await removeFood(edit.id, day); setEdit(null); load(); } : undefined}
+        onSave={async (qty, meal) => {
+          if (!edit) return;
+          const per = edit.per || { kcal: edit.kcal / (edit.qty || 1), protein: edit.protein / (edit.qty || 1), carbs: edit.carbs != null ? edit.carbs / (edit.qty || 1) : null, fat: edit.fat != null ? edit.fat / (edit.qty || 1) : null };
+          await updateFood(edit.id, { ...sized(per, qty), qty, per, meal }, day);
+          setEdit(null); load();
+        }} />
+    </SafeAreaView>
   );
 }
 
-const Total = ({ label, v, unit, of, pct, color }: { label: string; v: number; unit?: string; of: string; pct: number; color: string }) => (
-  <View style={{ flex: 1 }}>
-    <Text style={st.tL}>{label}</Text>
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, marginTop: 6, marginBottom: 12 }}>
-      <CountUp value={v} style={st.tV} />{!!unit && <Text style={st.tU}>{unit}</Text>}<Text style={st.tOf}>/ {of}</Text>
+/** One logged food. Still being read: "Analyzing food…" with a progress bar. */
+function Entry({ f, onPress }: { f: FoodEntry; onPress: () => void }) {
+  const pic = f.img ? null : picFor(f.name);
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={f.pending ? 'Analyzing food' : `${f.name}, ${f.kcal} calories`} onPress={onPress} style={st.row}>
+      <View>
+        {f.img ? <Image source={{ uri: f.img }} style={st.thumb} /> : <FoodThumb {...pic!} size={48} />}
+        {f.pending && <View style={st.thumbDim}><Pct id={f.id} at={f.at} small /></View>}
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {f.pending ? (
+          <>
+            <Text style={st.rowT} numberOfLines={1}>{f.source === 'describe' ? f.name : f.source === 'label' ? 'Reading label…' : 'Analyzing food…'}</Text>
+            <Progress id={f.id} at={f.at} />
+          </>
+        ) : f.failed ? (
+          <>
+            <Text style={st.rowT} numberOfLines={1}>{f.source === 'describe' ? f.name : 'Couldn\'t read that one'}</Text>
+            <Text style={[st.rowS, { color: E.red }]}>Tap to try again</Text>
+          </>
+        ) : (
+          <>
+            <Text style={st.rowT} numberOfLines={1}>{f.name}</Text>
+            <Text style={st.rowS} numberOfLines={1}>{fmt(f.kcal)} cal · {fmt(f.protein)} g protein{f.qty && f.qty !== 1 ? ` · ${f.qty} servings` : ''}</Text>
+          </>
+        )}
+      </View>
+      {!f.pending && !f.failed && <Text style={st.time}>{new Date(f.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</Text>}
+    </Pressable>
+  );
+}
+
+/** How far along a read is: eases toward 95% over about 12 seconds, then waits for the answer. */
+function useProgress(id: string, at = Date.now()) {
+  const [pct, setPct] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => {
+      const s = startedAt(id) || at;
+      const e = (Date.now() - s) / 1000;
+      setPct(Math.min(95, Math.round(95 * (1 - Math.exp(-e / 5)))));
+    }, 250);
+    return () => clearInterval(t);
+  }, [id]);
+  return pct;
+}
+function Pct({ id, at, small }: { id: string; at?: number; small?: boolean }) {
+  const pct = useProgress(id, at);
+  return <Text style={[st.pct, small && { fontSize: 12 }]}>{pct}%</Text>;
+}
+function Progress({ id, at }: { id: string; at?: number }) {
+  const pct = useProgress(id, at);
+  return <View style={st.prog}><View style={[st.progIn, { width: `${pct}%` }]} /></View>;
+}
+
+function Ring({ pct, over, children }: { pct: number; over?: boolean; children: React.ReactNode }) {
+  const size = 132, sw = 10, r = (size - sw) / 2, c = 2 * Math.PI * r;
+  const a = useRef(new Animated.Value(0)).current;
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    const id = a.addListener(({ value }) => setV(value));
+    Animated.timing(a, { toValue: Math.max(0, Math.min(1, pct)), duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    return () => a.removeListener(id);
+  }, [pct]);
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={E.soft} strokeWidth={sw} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={over ? E.red : E.ink} strokeWidth={sw} fill="none" strokeLinecap="round"
+          strokeDasharray={`${c} ${c}`} strokeDashoffset={c * (1 - v)} />
+      </Svg>
+      {children}
     </View>
-    <Bar pct={pct} color={color} track={E.soft} />
-  </View>
+  );
+}
+const Stat = ({ v, l }: { v: string; l: string }) => (
+  <View style={{ alignItems: 'center', width: 80 }}><Text style={st.statV}>{v}</Text><Text style={st.statL}>{l}</Text></View>
 );
-const Tile = ({ title, sub, onPress, icon }: { title: string; sub: string; onPress: () => void; icon: React.ReactNode }) => (
-  <Press accessibilityRole="button" onPress={onPress} style={st.tile}>
-    <View style={st.tileIco}>{icon}</View>
-    <Text style={st.tileT}>{title}</Text>
-    <Text style={st.s}>{sub}</Text>
-  </Press>
-);
-const Cam = () => <Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M3 9a2 2 0 0 1 2-2h2l2-3h6l2 3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke={E.ink} strokeWidth={2} fill="none" strokeLinejoin="round" /><Path d="M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" stroke={E.ink} strokeWidth={2} fill="none" /></Svg>;
-const Barcode = () => <Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M4 6v12M7 6v12M10 6v12M14 6v12M16 6v12M20 6v12" stroke={E.ink} strokeWidth={2} strokeLinecap="round" /></Svg>;
-const Label = () => <Svg width={24} height={24} viewBox="0 0 24 24"><Rect x={5} y={3} width={14} height={18} rx={2} stroke={E.ink} strokeWidth={2} fill="none" /><Path d="M8 8h8M8 12h8M8 16h5" stroke={E.ink} strokeWidth={2} strokeLinecap="round" /></Svg>;
+function Macro({ label, v, goal, unit, color, limit }: { label: string; v: number; goal: number; unit: string; color: string; limit?: boolean }) {
+  const over = limit && v > goal;
+  return (
+    <View style={st.macro}>
+      <View style={st.macroTop}>
+        <Text style={st.macroL}>{label}</Text>
+        <Text style={st.macroV}><Text style={over ? { color: E.red } : undefined}>{fmt(v)}</Text><Text style={st.macroG}>/{fmt(goal)}{unit}</Text></Text>
+      </View>
+      <View style={st.track}><View style={[st.barIn, { width: `${Math.min(100, (v / Math.max(1, goal)) * 100)}%`, backgroundColor: over ? E.red : color }]} /></View>
+    </View>
+  );
+}
 
 const st = StyleSheet.create({
-  totals: { flexDirection: 'row', gap: 16, padding: 18, backgroundColor: E.surface, borderWidth: 1, borderColor: E.hair, borderRadius: 22 },
-  tL: { fontFamily: F.bold, fontSize: 10.5, letterSpacing: 1.4, color: E.sub },
-  tV: { fontFamily: F.black, fontSize: 30, letterSpacing: -1.1, color: E.ink, fontVariant: ['tabular-nums'] },
-  tU: { fontFamily: F.bold, fontSize: 14, color: E.ink },
-  tOf: { fontFamily: F.semi, fontSize: 13, color: E.sub },
-  hero: { height: 210, borderRadius: 24, overflow: 'hidden', backgroundColor: E.ink, justifyContent: 'flex-end' },
-  heroIn: { flexDirection: 'row', alignItems: 'flex-end', gap: 14, padding: 18 },
-  heroK: { fontFamily: F.bold, fontSize: 10.5, letterSpacing: 1.4, color: '#ff8a80' },
-  heroIco: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  heroT: { fontFamily: F.black, fontSize: 26, letterSpacing: -0.7, color: '#fff', marginTop: 4 },
-  heroS: { fontFamily: F.medium, fontSize: 14, lineHeight: 19, color: 'rgba(255,255,255,0.88)', marginTop: 4 },
-  tile: { flex: 1, padding: 16, borderRadius: 22, backgroundColor: E.surface, borderWidth: 1, borderColor: E.hair, gap: 2 },
-  tileIco: { width: 44, height: 44, borderRadius: 14, backgroundColor: E.paper, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  tileT: { fontFamily: F.xbold, fontSize: 16, color: E.ink },
-  err: { fontFamily: F.semi, fontSize: 14, lineHeight: 20, color: E.red, textAlign: 'center' },
-  sec: { fontFamily: F.xbold, fontSize: 22, letterSpacing: -0.6, color: E.ink, marginTop: 14, marginBottom: 12 },
-  secRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  secR: { fontFamily: F.semi, fontSize: 13, color: E.sub, marginBottom: 14 },
-  card: { padding: 16, borderRadius: 22, backgroundColor: E.surface, borderWidth: 1, borderColor: E.hair },
-  quick: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },
-  qItem: { width: '33.33%', alignItems: 'center', gap: 6 },
-  chipT: { fontFamily: F.bold, fontSize: 13, color: E.ink, textAlign: 'center' },
-  chipS: { fontFamily: F.medium, fontSize: 11.5, color: E.sub },
-  in: { height: 46, borderRadius: 14, borderWidth: 1, borderColor: E.hair, backgroundColor: E.paper, paddingHorizontal: 12, fontFamily: F.semi, fontSize: 15, color: E.ink, outlineWidth: 0, minWidth: 0 } as any,
-  plus: { width: 46, height: 46, borderRadius: 23, backgroundColor: E.ink, alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  line: { borderBottomWidth: 1, borderBottomColor: E.hair },
-  rowT: { fontFamily: F.bold, fontSize: 15, color: E.ink },
-  s: { fontFamily: F.medium, fontSize: 13, lineHeight: 18, color: E.sub },
-  src: { position: 'absolute', left: -4, bottom: -4, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 6, backgroundColor: E.ink },
-  srcT: { fontFamily: F.bold, fontSize: 8.5, letterSpacing: 0.6, color: '#fff' },
-  x: { width: 28, height: 28, borderRadius: 14, backgroundColor: E.paper, alignItems: 'center', justifyContent: 'center' },
-  consent: { padding: 16, borderRadius: 18, backgroundColor: E.surface, borderWidth: 1.5, borderColor: E.ink, gap: 10 },
-  consentT: { fontFamily: F.xbold, fontSize: 16, color: E.ink },
-  consentB: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: E.ink },
-  consentBtn: { height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: E.ink, alignItems: 'center', justifyContent: 'center' },
-  consentBtnT: { fontFamily: F.bold, fontSize: 15, color: '#fff' },
-  link: { fontFamily: F.semi, fontSize: 14, color: E.ink, textDecorationLine: 'underline' },
+  bar: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
+  back: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  h1: { fontFamily: F.black, fontSize: 22, letterSpacing: -0.6, color: E.ink },
+  todayB: { height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: E.ink, justifyContent: 'center' },
+  todayT: { fontFamily: F.bold, fontSize: 13, color: '#fff' },
+  card: { backgroundColor: E.surface, borderRadius: 22, borderWidth: 1, borderColor: E.hair, padding: 16 },
+  cardT: { fontFamily: F.xbold, fontSize: 19, letterSpacing: -0.4, color: E.ink },
+  week: { flexDirection: 'row', alignItems: 'center' },
+  arrow: { width: 18, alignItems: 'center' },
+  dayCol: { flex: 1, alignItems: 'center', gap: 6 },
+  dow: { fontFamily: F.semi, fontSize: 12, color: E.faint },
+  dayNum: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  dayOn: { backgroundColor: E.ink },
+  dayToday: { borderWidth: 1.5, borderColor: E.ink },
+  dayNumT: { fontFamily: F.bold, fontSize: 15, color: E.ink, fontVariant: ['tabular-nums'] },
+  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: E.red },
+  calHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  goal: { fontFamily: F.semi, fontSize: 14, color: E.ink },
+  formula: { fontFamily: F.medium, fontSize: 12, color: E.faint, marginTop: 2 },
+  calRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 14 },
+  ringN: { fontFamily: F.black, fontSize: 30, letterSpacing: -1, color: E.ink, fontVariant: ['tabular-nums'] },
+  ringL: { fontFamily: F.semi, fontSize: 12, color: E.sub },
+  statV: { fontFamily: F.xbold, fontSize: 20, color: E.ink, fontVariant: ['tabular-nums'] },
+  statL: { fontFamily: F.semi, fontSize: 12, color: E.sub, marginTop: 2 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, columnGap: 16 },
+  macro: { width: '46%', flexGrow: 1, gap: 6 },
+  macroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  macroL: { fontFamily: F.semi, fontSize: 13, color: E.ink },
+  macroV: { fontFamily: F.bold, fontSize: 13, color: E.ink, fontVariant: ['tabular-nums'] },
+  macroG: { fontFamily: F.medium, fontSize: 11.5, color: E.faint },
+  track: { height: 4, borderRadius: 2, backgroundColor: E.soft, overflow: 'hidden' },
+  barIn: { height: 4, borderRadius: 2 },
+  mealHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  mealK: { fontFamily: F.semi, fontSize: 12.5, color: E.sub, marginTop: 2 },
+  logB: { height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: E.paper, justifyContent: 'center' },
+  logBT: { fontFamily: F.bold, fontSize: 14, color: E.ink },
+  rule: { height: 1.5, backgroundColor: E.ink, marginTop: 12, marginBottom: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  thumb: { width: 48, height: 48, borderRadius: 12, backgroundColor: E.soft },
+  thumbDim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 12, backgroundColor: 'rgba(16,23,42,0.55)', alignItems: 'center', justifyContent: 'center' },
+  pct: { fontFamily: F.bold, fontSize: 13, color: '#fff' },
+  rowT: { fontFamily: F.semi, fontSize: 15, color: E.ink },
+  rowS: { fontFamily: F.medium, fontSize: 12.5, color: E.faint, marginTop: 3 },
+  time: { fontFamily: F.medium, fontSize: 11.5, color: E.faint },
+  prog: { height: 4, borderRadius: 2, backgroundColor: E.soft, marginTop: 8, overflow: 'hidden' },
+  progIn: { height: 4, borderRadius: 2, backgroundColor: E.ink },
+  fabWrap: { position: 'absolute', left: 0, right: 0, bottom: 34, alignItems: 'center' },
+  fab: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 56, paddingHorizontal: 28, borderRadius: 28, backgroundColor: E.ink, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  fabT: { fontFamily: F.bold, fontSize: 17, color: '#fff' },
 });
