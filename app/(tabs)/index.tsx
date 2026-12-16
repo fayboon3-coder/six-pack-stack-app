@@ -477,23 +477,6 @@ export default function Today() {
           </View>
         </Reveal>
 
-        {/* ---------- Stack (AI) ---------- */}
-        <Section label="Ask Stack" right="Open" onRight={go('/stack', 'stack')} />
-        <Reveal style={st.gutter}>
-          <Press accessibilityRole="button" onPress={go('/stack', 'stack_box')} scale={0.985} style={st.ask}>
-            <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M4 5.5h16v10.5H9.5L4 20z" stroke={E.ink} strokeWidth={1.8} fill="none" strokeLinejoin="round" /></Svg>
-            <Text style={st.askT}>Ask anything, or snap your plate</Text>
-            <View style={st.typing}>{[0, 1, 2].map((i) => <View key={i} style={[st.typeDot, { opacity: 0.35 + i * 0.25 }]} />)}</View>
-          </Press>
-        </Reveal>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 10, paddingHorizontal: 20 }}>
-            {['What should I eat tonight?', 'Swap an exercise for me', 'Is creatine worth it?', 'I missed a workout. Now what?'].map((q) => (
-              <Pressable key={q} accessibilityRole="button" onPress={() => { track('today_tap', { to: 'stack_prompt' }); router.push({ pathname: '/stack', params: { q } }); }} style={st.prompt}>
-                <Text style={st.promptT}>{q}</Text>
-              </Pressable>
-            ))}
-        </ScrollView>
-
         {/* ---------- Everything else ---------- */}
         <Section label="Your tools" />
         <Reveal style={st.gutter}>

@@ -234,7 +234,7 @@ export default function TrialOffer() {
             body="Type it the way you'd say it, like 6 oz chicken and a cup of rice, and the calories and protein fill in. Or snap your plate, or scan a barcode. Your meals are already planned from foods you like."
             chips={[{ t: 'Snap a meal' }, { t: '+52 g protein', tone: 'green' }]} />
           <Feature title="Know what's" accent="worth buying" img={IMG.stack}
-            body="All 47 products I investigated, each with a verdict. Scan a barcode or snap a label in the store and see mine. Ask Stack, the AI coach built on my plans, any time."
+            body="All 47 products I investigated, each with a verdict. Scan a barcode or snap a label in the store and see mine."
             chips={[{ t: 'Skip it: fat burners', tone: 'red' }, { t: 'Worth it: creatine', tone: 'green' }]} />
           <Feature title="See it" accent="working" img={IMG.progress} flip
             body="Weigh in each morning and see your real trend and the date you'll hit your goal. Calories adjust every week, photos compare side by side, and Apple Health syncs your steps."
@@ -284,7 +284,7 @@ export default function TrialOffer() {
               {t ? `${cap(t)} free, then ${price(pick)} ${pick === 'yearly' ? "a year. That's $1.90 a week." : 'a month. Cancel anytime.'}` : `${price(pick)} ${pick === 'yearly' ? 'a year' : 'a month'}. Cancel anytime.`}
             </Text>
             <View style={{ alignSelf: 'stretch', gap: 10 }}>
-              {['All 12 weeks of training and meals', 'Calories that adjust to your trend every week', 'Log food by typing it, snapping it or scanning it', 'Stack, your AI coach, plus all 47 verdicts', 'Trend weight, goal date and photo compare'].map((t) => (
+              {['All 12 weeks of training and meals', 'Calories that adjust to your trend every week', 'Log food by typing it, snapping it or scanning it', 'All 47 product verdicts', 'Trend weight, goal date and photo compare'].map((t) => (
                 <View key={t} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
                   <View style={s.tick}><Text style={s.tickMark}>✓</Text></View>
                   <Text style={[s.small, { color: '#fff', fontFamily: F.semi, flex: 1 }]}>{t}</Text>

@@ -161,8 +161,7 @@ export default function Corner() {
                 <MiniRing pct={day.steps / sg} color={C.green} size={36} stroke={4} />
                 <View><Text style={st.stepsV}>{fmt(day.steps)}</Text><Text style={st.stepsK}>of {fmt(sg)} steps</Text></View>
               </Pressable>
-              <Quick label="Weigh in" onPress={() => router.push('/weigh-in')} />
-              <Quick label="Ask Stack" onPress={() => router.push('/stack')} last />
+              <Quick label="Weigh in" onPress={() => router.push('/weigh-in')} last />
             </View>
           </View>
 

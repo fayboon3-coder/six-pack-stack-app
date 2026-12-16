@@ -113,7 +113,7 @@ export function SubscriptionCard({ source = 'other' }: { source?: string }) {
         <Tick>Weeks 3–12: the Stack and Six-Pack phases, where your body changes</Tick>
         <Tick>Calories that adjust to your trend weight every week</Tick>
         <Tick>Your meal plan, eating-out orders and grocery list, plus snap-a-meal and barcode logging</Tick>
-        <Tick>Stack Check: all 47 product verdicts, and Stack, your AI coach (40 questions a day)</Tick>
+        <Tick>Stack Check: all 47 product verdicts</Tick>
         <Tick>Trend weight, goal date, photo compare and a weekly recap you can share</Tick>
       </View>
       <Text style={[st.small, { fontFamily: F.black }]}>Less than one tub of pre-workout a month.</Text>

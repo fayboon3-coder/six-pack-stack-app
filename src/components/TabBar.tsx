@@ -17,7 +17,6 @@ const TABS = [
   { key: 'food', path: '/food', also: [], label: 'Food', d: 'M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M16 3c-1.7 0-3 2.2-3 5s1.3 4 3 4v9M16 3v18' },
   { key: 'train', path: '/train', also: ['plan'], label: 'Programs', d: 'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12' },
   { key: 'progress', path: '/progress', also: [], label: 'Progress', d: 'M4 19h16M6 15l4-4 3 3 5-6' },
-  { key: 'stack', path: '/stack', also: [], label: 'Stack', d: 'M4 5h16v11H9l-5 4z' },
   { key: 'you', path: '/you', also: [], label: 'You', d: '' },
 ];
 

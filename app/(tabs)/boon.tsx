@@ -43,7 +43,6 @@ export default function Boon() {
     <Screen header={
       <View style={{ gap: 18 }}>
         <PageHeader kicker="Your coach" title="Meet| Boon" subtitle="I went from 225 to 175 lbs after wasting years on supplements that did nothing. Now I do for you what I wish someone did for me." right={<View />} />
-        <AskBoonCard title="Ask Stack anything, any time." sub="Stack, our AI, knows your plan, your numbers and every product I've investigated. Answers in seconds." />
         {free || sub ? (
           <HeroCard image={COACH_COVER} imageRatio={935 / 1210} title="Want me in your corner?"
             subtitle={sub
