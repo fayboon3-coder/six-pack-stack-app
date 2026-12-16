@@ -100,6 +100,8 @@ function Gate() {
       <Stack.Screen name="log-food" />
       <Stack.Screen name="scan" options={{ animation: "fade" }} />
       <Stack.Screen name="add-food" />
+      <Stack.Screen name="exercise" />
+      <Stack.Screen name="measure" />
     </Stack>
     </DesktopFrame>
   );

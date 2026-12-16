@@ -74,6 +74,9 @@ export default function Train() {
   const inPhase = ((week - 1) % 4) + 1;
   const order = [1, 2, 3, 4, 5, 6, 0];
   const doneToday = isToday && done.has(days[index].t);
+  // Missed earlier this week (Mon-first week): offer to do it today instead of losing it.
+  const monIdx = (todayDow + 6) % 7;
+  const missed = locked ? -1 : days.findIndex((d) => { const di = (dowOf(d.t) + 6) % 7; return di < monIdx && !done.has(d.t); });
 
   return (
     <View style={{ flex: 1, backgroundColor: E.paper }}>
@@ -103,6 +106,19 @@ export default function Train() {
             })}
           </View>
         </Reveal>
+
+        {missed >= 0 && (!isToday || doneToday || missed !== index) && (
+          <Reveal style={[st.gutter, { marginTop: 18 }]}>
+            <Press accessibilityRole="button" onPress={() => open(missed)} scale={0.985} style={st.missed}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={st.missedK}>MISSED {SHORT[dowOf(days[missed].t)].toUpperCase()}</Text>
+                <Text style={st.missedT}>{metas[missed].type}</Text>
+                <Text style={st.missedS}>Do it today. Your week stays on track and nothing shifts.</Text>
+              </View>
+              <View style={st.missedBtn}><Text style={st.missedBtnT}>Do it now</Text></View>
+            </Press>
+          </Reveal>
+        )}
 
         {/* Today */}
         <View style={[st.gutter, st.head]}>
@@ -218,6 +234,12 @@ export default function Train() {
 const Arrow = () => <Svg width={14} height={14} viewBox="0 0 24 24"><Path d="M9 5.5l6.5 6.5L9 18.5" stroke={E.ink} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>;
 
 const st = StyleSheet.create({
+  missed: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: E.surface, borderWidth: 1.5, borderColor: '#f1c7c3' },
+  missedK: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.2, color: E.red },
+  missedT: { fontFamily: F.black, fontSize: 18, color: E.ink },
+  missedS: { fontFamily: F.medium, fontSize: 13, lineHeight: 18, color: E.sub },
+  missedBtn: { height: 42, paddingHorizontal: 16, borderRadius: 21, backgroundColor: E.red, justifyContent: 'center' },
+  missedBtnT: { fontFamily: F.bold, fontSize: 14, color: '#fff' },
   fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   gutter: { paddingHorizontal: 20 },
   k: { fontFamily: F.bold, fontSize: 10.5, letterSpacing: 1.4, color: E.sub },

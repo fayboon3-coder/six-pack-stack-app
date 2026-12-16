@@ -1,72 +1,92 @@
 import { track } from '../src/lib/track';
 import { askForRatingAfterWin } from '../src/lib/rating';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, InputAccessoryView, Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { InputAccessoryView, Keyboard, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import Svg, { Path } from 'react-native-svg';
+import * as Haptics from 'expo-haptics';
+import * as Notifications from 'expo-notifications';
 import { useAuth } from '../src/lib/auth';
-import { thumb } from '../src/lib/workoutMeta';
 import { C, F } from '../src/lib/theme';
-import { Button, s as ui } from '../src/components/ui';
-import { BackIcon, CheckIcon, PlayIcon } from '../src/components/icons';
+import { Button } from '../src/components/ui';
+import { CheckIcon, FlameIcon, TrophyIcon, SwapIcon } from '../src/components/icons';
 import { exercises, repsOf, setsFor, weekOf } from '../src/lib/program';
 import { isoDate, lastSession, saveSet } from '../src/lib/logs';
 import { isLocked } from '../src/lib/access';
 import { getStreak } from '../src/lib/streak';
 import RemindersCard from '../src/components/RemindersCard';
-import { ClockIcon, FlameIcon, TrophyIcon } from '../src/components/icons';
 import { RoundBtn } from '../src/components/PageTitle';
 import { CoachCard } from '../src/components/Coach';
-import Backdrop from '../src/components/Backdrop';
 import SwapSheet from '../src/components/SwapSheet';
-import { SwapIcon } from '../src/components/icons';
 import { exName } from '../src/lib/workoutMeta';
 import FormVideo from '../src/components/FormVideo';
 import { applySwap, resetSwap, type TrainCfg } from '../src/lib/training';
 import { canEditTraining, saveTraining } from '../src/lib/trainingSave';
 import { suggestFromLift, suggestNext, type SetRec } from '../src/lib/trend';
+import { bestOf, isBarbell, platesLabel, prFor, restFor, smartTarget, volumeOf, warmups, type Feedback, type Feel, type Session } from '../src/lib/lifts';
+import { history, readFeedback, readNotes, readSupersets, saveFeedback, saveNote, toggleSuperset } from '../src/lib/liftStore';
+import { hasPermission } from '../src/lib/reminders';
 import { health } from '../src/lib/health';
 import { goBack } from '../src/lib/nav';
 
-type Entry = { w: string; r: string; done: boolean };
+type Entry = { w: string; r: string; done: boolean; pr?: string };
 
 const LOWER = /squat|deadlift|rdl|leg_press|lunge|hip_thrust|split/;
+const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 /** Today's target: from their last session, or (first time) from the weight they told us they lift now. */
 function targetFor(id: string, target: string, last: (SetRec | undefined)[], week: number, lifts?: TrainCfg['lifts']) {
   const lower = LOWER.test(id);
   const hasLog = last.some((s) => s && s.reps != null);
   return (!hasLog && suggestFromLift(target, lifts?.[id], lower)) || suggestNext(target, last, week, lower);
 }
-/** Fill reps in too when the target is a real number (not just "pick a weight"). */
 const hasReps = (s: { tag: string; weight: number | null } | null) => !!s && (s.tag !== 'start' || s.weight != null);
-const REST = 90;
 const ACC = 'setInputs';
+const REST_ID = 'sps:rest';
+const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.max(0, t) % 60).padStart(2, '0')}`;
+const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+const FEELS: { k: Feel; label: string; sub: string }[] = [
+  { k: 'easy', label: 'Easy', sub: '3+ reps left' },
+  { k: 'right', label: 'Just right', sub: '1–2 left' },
+  { k: 'hard', label: 'Hard', sub: 'Nothing left' },
+  { k: 'fail', label: 'Too much', sub: 'Missed reps' },
+];
 
 export default function Workout() {
   const { d, i: i0 } = useLocalSearchParams<{ d: string; i?: string }>();
   const { plan, session, profile, refresh } = useAuth();
-  const [swapOpen, setSwapOpen] = useState(false);
   const router = useRouter();
   const dayIdx = Number(d || 0);
   const day = plan?.train.d[dayIdx];
   const week = weekOf(plan?.train.s);
   const [i, setI] = useState(Math.max(0, Number(i0 || 0)));
   const [entries, setEntries] = useState<Record<string, Entry[]>>({});
-  const [prev, setPrev] = useState<Record<string, { weight: number | null; reps: number | null }[]>>({});
-  const [rest, setRest] = useState(0);
+  const [extra, setExtra] = useState<Record<string, number>>({});
+  const [warm, setWarm] = useState<Record<string, boolean[]>>({});
+  const [warmOpen, setWarmOpen] = useState<Record<string, boolean>>({});
+  const [prev, setPrev] = useState<Record<string, SetRec[]>>({});
+  const [hist, setHist] = useState<Record<string, Session[]>>({});
+  const [fb, setFb] = useState<Record<string, Feedback>>({});
+  const [felt, setFelt] = useState<Record<string, { feel?: Feel; joints?: boolean }>>({});
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [supers, setSupers] = useState<[number, number][]>([]);
+  const [restUntil, setRestUntil] = useState(0);
+  const [restTotal, setRestTotal] = useState(0);
   const [startedAt] = useState(Date.now());
   const [now, setNow] = useState(Date.now());
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const [kb, setKb] = useState(false);
-  const [pr, setPr] = useState<string>('');
-  const [prs, setPrs] = useState<string[]>([]);
+  const [pr, setPr] = useState('');
+  const [prs, setPrs] = useState<{ id: string; label: string }[]>([]);
   const [finished, setFinished] = useState(false);
   const [streak, setStreak] = useState<{ weeks: number; workouts: number } | null>(null);
+  const [swapOpen, setSwapOpen] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [noteText, setNoteText] = useState('');
+  const buzzed = useRef(false);
+  const scroll = useRef<any>(null);
 
-  // Free plan past week 2: send them to the offers instead of the workout.
   useEffect(() => { if (isLocked(profile, week)) router.replace('/unlock'); }, [profile, week]);
-
-  // Hide the bottom buttons while typing so they never jump up over the keyboard.
   useEffect(() => {
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKb(true));
     const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKb(false));
@@ -74,67 +94,137 @@ export default function Workout() {
   }, []);
 
   useEffect(() => {
-    if (!day || !session) return;
-    if (process.env.EXPO_PUBLIC_DEMO === '1') { // design previews only
-      setPrev(Object.fromEntries(day.x.map((x, k) => [x[0], k % 2 ? [{ weight: 50, reps: 10 }, { weight: 50, reps: 9 }, { weight: 50, reps: 8 }] : [{ weight: 135, reps: 10 }, { weight: 135, reps: 10 }, { weight: 135, reps: 10 }]])));
+    if (!day) return;
+    const ids = day.x.map((x) => x[0]);
+    readFeedback().then(setFb);
+    readNotes().then(setNotes);
+    readSupersets().then((s) => setSupers(s[day.t] || []));
+    history(session?.user.id, ids).then(setHist).catch(() => {});
+    if (DEMO) {
+      setPrev(Object.fromEntries(ids.map((id, k) => [id, k % 2 ? [{ weight: 50, reps: 10 }, { weight: 50, reps: 9 }, { weight: 50, reps: 8 }] : [{ weight: 135, reps: 10 }, { weight: 135, reps: 10 }, { weight: 135, reps: 10 }]])));
       return;
     }
-    lastSession(session.user.id, day.x.map((x) => x[0]), isoDate()).then(setPrev);
+    if (session) lastSession(session.user.id, ids, isoDate()).then(setPrev);
   }, [day, session]);
 
+  // One clock for the workout time and the rest timer (from timestamps, so it's right after the phone sleeps).
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
+  const restLeft = restUntil ? Math.ceil((restUntil - now) / 1000) : 0;
   useEffect(() => {
-    timer.current = setInterval(() => { setNow(Date.now()); setRest((r) => (r > 0 ? r - 1 : 0)); }, 1000);
-    return () => { if (timer.current) clearInterval(timer.current); };
-  }, []);
+    if (restUntil && restLeft <= 0 && !buzzed.current) {
+      buzzed.current = true;
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setRestUntil(0);
+    }
+  }, [restLeft, restUntil]);
+
+  const startRest = async (secs: number) => {
+    buzzed.current = false;
+    setRestTotal(secs);
+    setRestUntil(Date.now() + secs * 1000);
+    if (Platform.OS === 'web') return;
+    try {
+      await Notifications.cancelScheduledNotificationAsync(REST_ID).catch(() => {});
+      if (await hasPermission()) {
+        await Notifications.scheduleNotificationAsync({
+          identifier: REST_ID,
+          content: { title: 'Rest is up', body: 'Next set. Let\'s go.', sound: true },
+          trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: Math.max(1, secs), repeats: false },
+        });
+      }
+    } catch {}
+  };
+  const changeRest = (delta: number) => {
+    if (!restUntil) return;
+    const left = Math.max(1, restLeft + delta);
+    setRestTotal((t) => Math.max(left, t + delta));
+    startRest(left);
+  };
+  const skipRest = () => { setRestUntil(0); Notifications.cancelScheduledNotificationAsync(REST_ID).catch(() => {}); };
 
   const ex = day?.x[i];
-  const info = ex ? exercises[ex[0]] : undefined;
-  const nSets = ex && plan ? setsFor(ex[1], i, plan, week) : 0;
+  const id = ex?.[0] || '';
+  const info = ex ? exercises[id] : undefined;
+  const lower = LOWER.test(id);
+  const p0 = prev[id] || [];
+  const myFb = fb[id] && fb[id].date < isoDate() ? fb[id] : null;
+  const base = ex && plan ? targetFor(id, ex[1], p0, week, plan.train.cfg?.lifts) : null;
+  const sug = ex ? smartTarget(base, { target: ex[1], fb: myFb, hist: hist[id], week, lower }) : null;
+  const baseSets = ex && plan ? setsFor(ex[1], i, plan, week) + (sug?.extraSet ? 1 : 0) : 0;
+  const nSets = Math.max(1, baseSets + (extra[id] || 0));
   const list = useMemo(() => {
-    if (!ex) return [];
-    const cur = entries[ex[0]] || [];
+    const cur = entries[id] || [];
     return Array.from({ length: nSets }, (_, k) => cur[k] || { w: '', r: '', done: false });
-  }, [entries, ex, nSets]);
+  }, [entries, id, nSets]);
+  const best = useMemo(() => bestOf((hist[id] || []).flatMap((s) => s.sets)), [hist, id]);
 
   if (!plan || !day || !ex) return null;
 
-  const update = (k: number, patch: Partial<Entry>) => {
-    const next = [...list];
-    next[k] = { ...next[k], ...patch };
-    setEntries({ ...entries, [ex[0]]: next });
+  const pairOf = (k: number) => supers.find((p) => p[0] === k || p[1] === k);
+  const pair = pairOf(i);
+  const partner = pair ? (pair[0] === i ? pair[1] : pair[0]) : null;
+
+  const setEntry = (exId: string, k: number, patch: Partial<Entry>, len = nSets) => {
+    setEntries((all) => {
+      const cur = Array.from({ length: Math.max(len, (all[exId] || []).length) }, (_, j) => (all[exId] || [])[j] || { w: '', r: '', done: false });
+      cur[k] = { ...cur[k], ...patch };
+      return { ...all, [exId]: cur };
+    });
   };
 
   const tick = async (k: number) => {
     const e = list[k];
-    if (e.done) return update(k, { done: false });
-    const p = prev[ex[0]]?.[k];
-    const sg = targetFor(ex[0], ex[1], prev[ex[0]] || [], week, plan.train.cfg?.lifts);
-    const w = e.w || (sg?.weight != null ? String(sg.weight) : p?.weight != null ? String(p.weight) : '');
-    const r = e.r || (sg && hasReps(sg) ? String(sg.reps) : p?.reps != null ? String(p.reps) : '');
-    update(k, { done: true, w, r });
-    setRest(REST);
-    // Personal record: more weight than any set last time, or same top weight for more reps
-    const past = (prev[ex[0]] || []).filter(Boolean) as { weight: number | null; reps: number | null }[];
-    const topW = Math.max(0, ...past.map((x) => Number(x.weight) || 0));
-    const topR = Math.max(0, ...past.filter((x) => Number(x.weight) === topW).map((x) => Number(x.reps) || 0));
-    const nw = Number(w), nr = Number(r);
-    if (past.length && nw > 0 && (nw > topW || (nw === topW && nr > topR)) && !prs.includes(ex[0])) {
-      const name = exName(ex[0], plan);
-      setPr(`${name}: ${nw} lbs × ${nr || '?'}`);
-      setPrs([...prs, ex[0]]);
-      setTimeout(() => setPr(''), 4500);
+    Keyboard.dismiss();
+    if (e.done) return setEntry(id, k, { done: false, pr: undefined });
+    const p = p0[k];
+    const w = e.w || (sug?.weight != null ? String(sug.weight) : p?.weight != null ? String(p.weight) : '');
+    const r = e.r || (sug && hasReps(sug) ? String(sug.reps) : p?.reps != null ? String(p.reps) : '');
+    // Personal record against every set ever, including earlier sets today.
+    const todaySets = list.filter((x, j) => x.done && j !== k).map((x) => ({ weight: Number(x.w) || 0, reps: Number(x.r) || 0 }));
+    const b = bestOf([...(hist[id] || []).flatMap((s) => s.sets), ...todaySets]);
+    const got = (hist[id] || []).length ? prFor(b, Number(w) || 0, Number(r) || 0) : null;
+    setEntry(id, k, { done: true, w, r, pr: got?.label });
+    Haptics.impactAsync(got ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    if (got) {
+      setPr(`${exName(id, plan)} · ${got.label}`);
+      setPrs((all) => [...all.filter((x) => x.id !== id), { id, label: got.label }]);
+      setTimeout(() => setPr(''), 4000);
     }
-    if (session) {
-      await saveSet({
-        user_id: session.user.id, logged_on: isoDate(), day_label: day.t, exercise_id: ex[0], set_no: k + 1,
-        weight: w ? Number(w) : null, reps: r ? Number(r) : null,
-      });
+    // Supersets: go straight to the partner's next set; rest only after both.
+    const allDone = list.every((x, j) => j === k || x.done);
+    if (partner != null && pair && i === pair[0]) {
+      const pid = day.x[partner][0];
+      const pList = entries[pid] || [];
+      if (!pList[k]?.done) { setI(partner); scroll.current?.scrollTo({ y: 0, animated: false }); }
+    } else if (partner != null && pair && i === pair[1]) {
+      const aid = day.x[pair[0]][0];
+      const aList = entries[aid] || [];
+      startRest(restFor(ex[1]));
+      if (k + 1 < (aList.length || nSets) && !aList[k + 1]?.done) setI(pair[0]);
+    } else if (!allDone || i < day.x.length - 1) {
+      startRest(restFor(ex[1]));
+    }
+    if (session && !DEMO) {
+      await saveSet({ user_id: session.user.id, logged_on: isoDate(), day_label: day.t, exercise_id: id, set_no: k + 1, weight: w ? Number(w) : null, reps: r ? Number(r) : null });
     }
   };
 
-  // Swaps work on plans the app built (the person's own training choices).
+  const tickWarm = (k: number) => {
+    const cur = [...(warm[id] || [])];
+    cur[k] = !cur[k];
+    setWarm({ ...warm, [id]: cur });
+    if (cur[k]) { Haptics.selectionAsync().catch(() => {}); startRest(60); }
+  };
+
+  const setFeel = async (patch: { feel?: Feel; joints?: boolean }) => {
+    const next = { ...felt[id], ...patch };
+    setFelt({ ...felt, [id]: next });
+    if (next.feel) await saveFeedback(id, { feel: next.feel, joints: !!next.joints });
+    track('lift_feel', { feel: next.feel, joints: !!next.joints });
+  };
+
   const cfg = plan.train.cfg as TrainCfg | undefined;
-  const canSwap = !!cfg && canEditTraining(profile) && !(entries[ex[0]] || []).some((e) => e.done);
+  const canSwap = !!cfg && canEditTraining(profile) && !(entries[id] || []).some((e) => e.done);
   const doSwap = async (next: TrainCfg) => {
     setSwapOpen(false);
     if (!session) return;
@@ -143,235 +233,467 @@ export default function Workout() {
   };
 
   const nextUndone = list.findIndex((e) => !e.done);
+  const allDone = nextUndone < 0;
   const elapsed = Math.floor((now - startedAt) / 1000);
-  const mmss = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
   const last = i === day.x.length - 1;
-  const p0 = prev[ex[0]] || [];
-  // Auto progression: today's target from last time (double progression, holds on re-set weeks).
-  const sug = targetFor(ex[0], ex[1], p0, week, plan.train.cfg?.lifts);
-  const beat = list.some((e, k) => e.done && p0[k]?.weight != null && Number(e.w) > Number(p0[k]!.weight));
+  const workW = sug?.weight ?? Math.max(0, ...p0.map((s) => Number(s?.weight) || 0));
+  const bar = isBarbell(id);
+  const ups = warmups(workW, bar);
+  const showWarm = i === 0 || (i === 1 && !lower && LOWER.test(day.x[0][0])) || bar;
+  const warmShown = ups.length > 0 && showWarm && (warmOpen[id] ?? !list.some((e) => e.done));
+  const doneAll = Object.values(entries).flat().filter((e) => e.done);
+  const volume = volumeOf(doneAll.map((e) => ({ w: Number(e.w) || 0, r: Number(e.r) || 0 })));
 
   const finish = async () => {
+    skipRest();
     setFinished(true);
     health.saveWorkout(new Date(startedAt), new Date()).catch(() => {});
-    track('workout_done', { prs: prs.length });
+    track('workout_done', { prs: prs.length, sets: doneAll.length });
     if (prs.length) askForRatingAfterWin('pr');
     if (session) setStreak(await getStreak(session.user.id, plan.train.d.length));
   };
-  const setsDone = Object.values(entries).flat().filter((e) => e.done).length;
+
+  const dayName = (day.t.split('·')[1] || day.t).trim();
 
   if (finished) {
+    const rows = day.x.map((x) => {
+      const done = (entries[x[0]] || []).filter((e) => e.done);
+      if (!done.length) return null;
+      const top = done.reduce((a, b) => (Number(b.w) > Number(a.w) || (Number(b.w) === Number(a.w) && Number(b.r) > Number(a.r)) ? b : a));
+      const was = Math.max(0, ...(prev[x[0]] || []).map((s) => Number(s?.weight) || 0));
+      return { id: x[0], top, sets: done.length, up: was && Number(top.w) > was ? Number(top.w) - was : 0 };
+    }).filter(Boolean) as { id: string; top: Entry; sets: number; up: number }[];
+    const share = () => {
+      const lines = [`${dayName} done in ${mmss(elapsed)}`, `${doneAll.length} sets · ${fmt(volume)} lbs moved`, ...prs.map((p) => `🏆 ${exName(p.id, plan)}: ${p.label}`), ...rows.map((r) => `${exName(r.id, plan)}: ${r.top.w || 'BW'} × ${r.top.r}`), '', 'Six-Pack Stack · boonfay.com'];
+      Share.share({ message: lines.join('\n') }).catch(() => {});
+      track('workout_share', { prs: prs.length });
+    };
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <Backdrop />
-        <ScrollView contentContainerStyle={{ padding: 24, gap: 16, paddingBottom: 48 }}>
-          <View style={st.doneBadge}><CheckIcon color={C.bg} size={30} /></View>
-          <Text style={st.doneK}>{(day.t.split('·')[1] || day.t).trim()} done</Text>
-          <Text style={st.doneH}>{prs.length ? `${prs.length} new personal record${prs.length > 1 ? 's' : ''}.` : 'Another one in the bank.'}</Text>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={st.doneTile}><Text style={st.doneV}>{mmss(elapsed)}</Text><Text style={st.doneL}>Time</Text></View>
-            <View style={st.doneTile}><Text style={st.doneV}>{setsDone}</Text><Text style={st.doneL}>Sets</Text></View>
-            <View style={st.doneTile}><Text style={st.doneV}>{streak ? streak.workouts : '–'}</Text><Text style={st.doneL}>Workouts</Text></View>
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: 48 }}>
+          <View style={st.doneHero}>
+            <View style={st.doneBadge}><CheckIcon color="#fff" size={28} /></View>
+            <Text style={st.doneK}>{dayName} · done</Text>
+            <Text style={st.doneH}>{prs.length ? `${prs.length} new personal record${prs.length > 1 ? 's' : ''}.` : 'Another one in the bank.'}</Text>
+            <View style={st.doneGrid}>
+              {[[mmss(elapsed), 'Time'], [String(doneAll.length), 'Sets'], [volume >= 10000 ? `${(volume / 1000).toFixed(1)}k` : fmt(volume), 'Lbs moved'], [String(prs.length), 'PRs']].map(([v, l]) => (
+                <View key={l} style={st.doneTile}><Text style={st.doneV}>{v}</Text><Text style={st.doneL}>{l}</Text></View>
+              ))}
+            </View>
           </View>
           {!!streak && streak.weeks > 0 && (
             <View style={st.streak}><FlameIcon size={22} /><Text style={st.streakT}>{streak.weeks}-week streak. Don't break it.</Text></View>
           )}
-          {prs.map((id) => (
-            <View key={id} style={st.prRow}><TrophyIcon color={C.green} /><Text style={st.prT}>{exName(id, plan)}</Text></View>
-          ))}
-          <Text style={st.doneSub}>Want a nudge on your next training day?</Text>
+          {prs.length > 0 && (
+            <View style={st.card}>
+              {prs.map((p, k) => (
+                <View key={p.id} style={[st.prRow, k > 0 && st.hair]}>
+                  <View style={st.prIco}><TrophyIcon color="#a86400" size={18} /></View>
+                  <View style={{ flex: 1 }}><Text style={st.prT}>{exName(p.id, plan)}</Text><Text style={st.prS}>{p.label}</Text></View>
+                </View>
+              ))}
+            </View>
+          )}
+          <View style={st.card}>
+            <Text style={st.cardK}>EVERY EXERCISE</Text>
+            {rows.map((r, k) => (
+              <Pressable key={r.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/exercise', params: { id: r.id } })} style={[st.sumRow, k > 0 && st.hair]}>
+                <Text style={st.sumT} numberOfLines={1}>{exName(r.id, plan)}</Text>
+                <Text style={st.sumS}>{r.sets} × · best {r.top.w || 'BW'} × {r.top.r}</Text>
+                {r.up > 0 && <Text style={st.up}>+{r.up}</Text>}
+              </Pressable>
+            ))}
+          </View>
+          <Pressable accessibilityRole="button" onPress={share} style={st.shareBtn}>
+            <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" stroke={C.ink} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+            <Text style={st.shareT}>Share this workout</Text>
+          </Pressable>
           <RemindersCard compact />
           <CoachCard where="workout_done" title="Want me in your corner for the next 12 weeks?"
             body="Your plan in 48 hours, Sunday check-ins with me, and you can text me anytime on WhatsApp." />
-          <Button title="Back to my plan" onPress={() => goBack(router, '/')} />
+          <Button title="Done" onPress={() => goBack(router, '/')} />
         </ScrollView>
       </SafeAreaView>
     );
   }
 
-  const nextName = !last ? exName(day.x[i + 1][0], plan) : '';
-  const go = (n: number) => { Keyboard.dismiss(); setI(n); };
+  const go = (n: number) => { Keyboard.dismiss(); setI(n); scroll.current?.scrollTo({ y: 0, animated: false }); };
   const exit = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const nextName = !last ? exName(day.x[i + 1][0], plan) : '';
+  const f = felt[id] || {};
+  const tag = sug?.tag === 'up' ? '▲' : sug?.tag === 'hold' ? '=' : sug?.tag === 'start' ? '1' : '+1';
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: C.bg }}>
       {!!pr && (
         <View style={st.prBanner} accessibilityLiveRegion="polite">
-          <TrophyIcon color={C.onAccent} size={22} />
+          <TrophyIcon color="#fff" size={22} />
           <View style={{ flex: 1 }}><Text style={st.prK}>New personal record</Text><Text style={st.prV}>{pr}</Text></View>
         </View>
       )}
-      <View style={{ flex: 1 }}>
-        <View style={st.top}>
-          <RoundBtn kind="close" label="Close workout" onPress={exit} />
-          <View style={st.progress}>
-            {day.x.map((_, k) => (
-              <Pressable key={k} onPress={() => go(k)} accessibilityLabel={`Exercise ${k + 1}`} hitSlop={{ top: 12, bottom: 12 }} style={{ flex: 1 }}>
-                <View style={[st.seg, { backgroundColor: k === i ? '#e2433b' : k < i ? C.navy : '#e8eaf0' }]} />
-              </Pressable>
-            ))}
+      {/* Top bar: close, workout clock, progress, exercise list */}
+      <View style={st.top}>
+        <RoundBtn kind="close" label="Close workout" onPress={exit} />
+        <View style={{ flex: 1, gap: 6 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Text style={st.topT} numberOfLines={1}>{dayName}</Text>
+            <Text style={st.clock}>{mmss(elapsed)}</Text>
           </View>
-          <Text style={st.count}>{i + 1} / {day.x.length}</Text>
+          <View style={st.progress}>
+            {day.x.map((x, k) => {
+              const n = (entries[x[0]] || []).filter((e) => e.done).length;
+              return <View key={k} style={[st.seg, { backgroundColor: k === i ? C.red : n > 0 ? C.navy : '#e3e6ee' }]} />;
+            })}
+          </View>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="All exercises" onPress={() => setListOpen(true)} hitSlop={6} style={st.listBtn}>
+          <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" stroke={C.ink} strokeWidth={2.6} strokeLinecap="round" /></Svg>
+        </Pressable>
+      </View>
+
+      <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28, gap: 14 }} keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets>
+        <FormVideo id={info?.video} name={exName(id, plan)} target={`${nSets} sets · ${repsOf(ex[1])} reps`} cues={(info?.cues || []).slice(0, 3)} height={196} />
+
+        {/* Name and actions */}
+        <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+            <Text style={st.exNum}>{i + 1}/{day.x.length}</Text>
+            <Text style={st.exName} accessibilityRole="header">{exName(id, plan)}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Chip label="History" onPress={() => router.push({ pathname: '/exercise', params: { id } })} />
+            <Chip label={notes[id] ? 'Edit note' : 'Add note'} onPress={() => { setNoteText(notes[id] || ''); setNoteOpen(true); }} />
+            {canSwap && <Chip label="Swap" icon={<SwapIcon size={14} />} onPress={() => setSwapOpen(true)} />}
+            {!last && <Chip label={pair && pair[0] === i ? 'Unlink superset' : pair ? 'In a superset' : 'Superset with next'} on={!!pair} onPress={async () => { if (pair && pair[1] === i) return; setSupers(await toggleSuperset(day.t, i)); }} />}
+          </View>
         </View>
 
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets>
-          <FormVideo id={info?.video} name={exName(ex[0], plan)} target={`${nSets} sets · ${repsOf(ex[1])} reps`} cues={(info?.cues || []).slice(0, 3)} />
-
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
-            <Text style={st.exName} accessibilityRole="header">{exName(ex[0], plan)}</Text>
-            {canSwap && (
-              <Pressable accessibilityRole="button" accessibilityLabel={`Swap ${exName(ex[0], plan)}`} onPress={() => setSwapOpen(true)} hitSlop={6} style={st.swapBtn}>
-                <SwapIcon size={15} /><Text style={st.swapT}>Swap</Text>
-              </Pressable>
-            )}
+        {partner != null && (
+          <View style={st.superBand}>
+            <Text style={st.superK}>SUPERSET</Text>
+            <Text style={st.superT}>Alternate with {exName(day.x[partner][0], plan)}. Rest after both.</Text>
           </View>
-          <Text style={st.target}>{nSets} sets · {repsOf(ex[1])} reps</Text>
-          {!!sug && (
-            <View style={[st.sug, sug.tag === 'up' && st.sugUp]} accessibilityLabel={`Today's target: ${sug.note}`}>
-              <View style={[st.sugBadge, sug.tag === 'up' && { backgroundColor: C.green }]}>
-                <Text style={st.sugBadgeT}>{sug.tag === 'up' ? '▲' : sug.tag === 'hold' ? '=' : sug.tag === 'start' ? '1' : '+1'}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={st.sugK}>TODAY'S TARGET</Text>
-                <Text style={st.sugV}>{sug.weight != null ? `${sug.weight} lbs × ${sug.reps}` : `${sug.reps} reps`}</Text>
-                <Text style={st.sugN}>{sug.note}</Text>
-              </View>
+        )}
+
+        {/* Today's target */}
+        {!!sug && (
+          <View style={[st.target, sug.tag === 'up' && st.targetUp, (sug as any).swap && st.targetWarn]}>
+            <View style={[st.tagDot, sug.tag === 'up' && { backgroundColor: C.green }]}><Text style={st.tagT}>{tag}</Text></View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={st.targetK}>TODAY'S TARGET</Text>
+              <Text style={st.targetV}>{sug.weight != null ? `${sug.weight} lbs × ${sug.reps}` : `${sug.reps} reps`}{sug.extraSet ? '  · +1 set' : ''}</Text>
+              <Text style={st.targetN}>{sug.note}</Text>
+              {bar && sug.weight != null && sug.weight > 45 && <Text style={st.plates}>Plates: {platesLabel(sug.weight)}</Text>}
             </View>
-          )}
-          {!!ex[2] && <Text style={st.note}>{ex[2]}</Text>}
-          <View style={{ gap: 6, marginTop: 10 }}>
-            {(info?.cues || []).slice(0, 3).map((c, k) => (
-              <View key={k} style={{ flexDirection: 'row', gap: 10 }}><Text style={st.cueN}>{k + 1}</Text><Text style={st.cue}>{c}</Text></View>
-            ))}
           </View>
+        )}
+        {!!notes[id] && (
+          <Pressable onPress={() => { setNoteText(notes[id]); setNoteOpen(true); }} style={st.noteCard}>
+            <Text style={st.noteK}>YOUR NOTE</Text>
+            <Text style={st.noteT}>{notes[id]}</Text>
+          </Pressable>
+        )}
+        {!!ex[2] && <Text style={st.coachNote}>{ex[2]}</Text>}
 
+        {/* Warm-up */}
+        {ups.length > 0 && showWarm && (
           <View style={st.table}>
-            <View style={[st.grid, st.head]}>
-              <Text style={[st.h, { width: 34 }]}>SET</Text>
-              <Text style={[st.h, { flex: 1 }]}>LAST WEEK</Text>
-              <Text style={[st.h, { width: 74 }]}>LBS</Text>
-              <Text style={[st.h, { width: 64 }]}>REPS</Text>
-              <View style={{ width: 44 }} />
-            </View>
-            {list.map((e, k) => {
-              const p = p0[k];
+            <Pressable accessibilityRole="button" onPress={() => setWarmOpen({ ...warmOpen, [id]: !warmShown })} style={st.warmHead}>
+              <Text style={st.warmK}>Warm-up sets</Text>
+              <Text style={st.warmS}>{(warm[id] || []).filter(Boolean).length}/{ups.length} · {warmShown ? 'Hide' : 'Show'}</Text>
+            </Pressable>
+            {warmShown && ups.map((u, k) => {
+              const on = !!(warm[id] || [])[k];
               return (
-                <View key={k} style={[st.grid, st.setRow, e.done && { backgroundColor: '#e7f6ee' }]}>
-                  <Text style={[st.setNo, { width: 34 }]}>{k + 1}</Text>
-                  <Text style={st.last} numberOfLines={1}>{p ? `${p.weight ?? '–'} × ${p.reps ?? '–'}` : '—'}</Text>
-                  <TextInput value={e.w} onChangeText={(t) => update(k, { w: t.replace(/[^\d.]/g, '') })} keyboardType="decimal-pad"
-                    placeholder={sug?.weight != null ? String(sug.weight) : p?.weight != null ? String(p.weight) : ''} placeholderTextColor="#1b244066" returnKeyType="done"
-                    inputAccessoryViewID={ACC} accessibilityLabel={`Set ${k + 1} weight in pounds`} style={[st.input, { width: 74 }, k === nextUndone && { borderColor: '#e2433b' }]} />
-                  <TextInput value={e.r} onChangeText={(t) => update(k, { r: t.replace(/\D/g, '') })} keyboardType="number-pad"
-                    placeholder={sug && hasReps(sug) ? String(sug.reps) : p?.reps != null ? String(p.reps) : ''} placeholderTextColor="#1b244066" returnKeyType="done"
-                    inputAccessoryViewID={ACC} accessibilityLabel={`Set ${k + 1} reps`} style={[st.input, { width: 64 }]} />
-                  <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: e.done }} accessibilityLabel={`Complete set ${k + 1}`} hitSlop={6}
-                    onPress={() => { Keyboard.dismiss(); tick(k); }} style={[st.tick, e.done && { backgroundColor: C.red, borderWidth: 0 }]}>
-                    <CheckIcon color={e.done ? '#fff' : C.muted} size={16} />
-                  </Pressable>
+                <View key={k} style={[st.row, st.hair, on && st.rowDone]}>
+                  <Text style={[st.setNo, { color: '#a86400' }]}>W</Text>
+                  <Text style={[st.prevT, { flex: 1 }]}>{bar && u.weight > 45 ? platesLabel(u.weight) : u.weight === 45 && bar ? 'Empty bar' : ''}</Text>
+                  <Text style={st.warmV}>{u.weight} × {u.reps}</Text>
+                  <Tick on={on} onPress={() => tickWarm(k)} label={`Warm-up set ${k + 1}`} />
                 </View>
               );
             })}
           </View>
-          {beat && <Text style={st.beat}>More weight than last week. That's progress.</Text>}
-        </ScrollView>
-
-        {Platform.OS === 'ios' && (
-          <InputAccessoryView nativeID={ACC}>
-            <View style={st.acc}>
-              <Text style={st.accText}>{exName(ex[0], plan)}</Text>
-              <Pressable accessibilityRole="button" onPress={() => Keyboard.dismiss()} hitSlop={10} style={st.accBtn}><Text style={st.accBtnText}>Done</Text></Pressable>
-            </View>
-          </InputAccessoryView>
         )}
 
-        {swapOpen && cfg && (
-          <SwapSheet cfg={cfg} day={dayIdx} ex={i} onClose={() => setSwapOpen(false)}
-            onPick={(to, hurts) => { track('exercise_swap', { to, hurts, where: 'workout' }); doSwap(applySwap(cfg, dayIdx, i, to, hurts)); }}
-            onReset={() => doSwap(resetSwap(cfg, dayIdx, i))} />
-        )}
-
-        {!kb && <View style={st.footer}>
-          <View style={[st.timer, rest > 0 ? { backgroundColor: '#e8eaf0' } : { backgroundColor: '#e7f6ee' }]} accessibilityLabel={rest > 0 ? `Rest ${mmss(rest)}` : 'Go'}>
-            <ClockIcon color={rest > 0 ? C.ink : C.green} size={18} />
-            <Text style={[st.timerT, { color: rest > 0 ? C.ink : C.green }]}>{rest > 0 ? `Rest ${mmss(rest)}` : 'Go'}</Text>
+        {/* Working sets */}
+        <View style={st.table}>
+          <View style={[st.row, st.headRow]}>
+            <Text style={[st.h, { width: 30 }]}>SET</Text>
+            <Text style={[st.h, { flex: 1 }]}>PREVIOUS</Text>
+            <Text style={[st.h, { width: 76, textAlign: 'center' }]}>LBS</Text>
+            <Text style={[st.h, { width: 62, textAlign: 'center' }]}>REPS</Text>
+            <View style={{ width: 48 }} />
           </View>
-          <Pressable accessibilityRole="button" onPress={() => (last ? finish() : go(i + 1))} style={({ pressed }) => [st.next, pressed && { opacity: 0.88 }]}>
-            <Text style={st.nextT} numberOfLines={1}>{last ? 'Finish workout' : `Next: ${nextName}`}</Text>
+          {list.map((e, k) => {
+            const p = p0[k];
+            const active = k === nextUndone;
+            const wPh = sug?.weight != null ? String(sug.weight) : p?.weight != null ? String(p.weight) : '–';
+            const rPh = sug && hasReps(sug) ? String(sug.reps) : p?.reps != null ? String(p.reps) : '–';
+            return (
+              <View key={k} style={[st.row, st.hair, e.done && st.rowDone, active && st.rowActive]}>
+                <Text style={[st.setNo, { width: 30 }]}>{k + 1}</Text>
+                <Pressable style={{ flex: 1, minWidth: 0 }} disabled={!p || e.done} onPress={() => setEntry(id, k, { w: p?.weight != null ? String(p.weight) : '', r: p?.reps != null ? String(p.reps) : '' })} accessibilityLabel="Use last time's numbers">
+                  <Text style={st.prevT} numberOfLines={1}>{p ? `${p.weight ?? 'BW'} × ${p.reps ?? '–'}` : '—'}</Text>
+                  {!!e.pr && <Text style={st.prTag} numberOfLines={1}>🏆 PR</Text>}
+                </Pressable>
+                <TextInput value={e.w} editable={!e.done} onChangeText={(t) => setEntry(id, k, { w: t.replace(/[^\d.]/g, '') })} keyboardType="decimal-pad"
+                  placeholder={wPh} placeholderTextColor="#141c3359" returnKeyType="done" inputAccessoryViewID={ACC} selectTextOnFocus
+                  accessibilityLabel={`Set ${k + 1} weight in pounds`} style={[st.input, { width: 76 }, e.done && st.inputDone]} />
+                <TextInput value={e.r} editable={!e.done} onChangeText={(t) => setEntry(id, k, { r: t.replace(/\D/g, '') })} keyboardType="number-pad"
+                  placeholder={rPh} placeholderTextColor="#141c3359" returnKeyType="done" inputAccessoryViewID={ACC} selectTextOnFocus
+                  accessibilityLabel={`Set ${k + 1} reps`} style={[st.input, { width: 62 }, e.done && st.inputDone]} />
+                <Tick on={e.done} onPress={() => tick(k)} label={`Complete set ${k + 1}`} big />
+              </View>
+            );
+          })}
+          <View style={[st.row, st.hair, { justifyContent: 'center', gap: 10 }]}>
+            <Pressable accessibilityRole="button" onPress={() => setExtra({ ...extra, [id]: (extra[id] || 0) + 1 })} style={st.addSet}><Text style={st.addSetT}>+ Add set</Text></Pressable>
+            {nSets > 1 && !list[nSets - 1]?.done && (
+              <Pressable accessibilityRole="button" onPress={() => setExtra({ ...extra, [id]: (extra[id] || 0) - 1 })} style={st.addSet}><Text style={[st.addSetT, { color: C.muted }]}>Remove set</Text></Pressable>
+            )}
+          </View>
+        </View>
+        {best.w > 0 && <Text style={st.bestLine}>Your best: {best.w} × {best.r} · est. max {best.e} lbs</Text>}
+
+        {/* How it felt: drives next time's target */}
+        {allDone && (
+          <View style={st.feel}>
+            <Text style={st.feelH}>How did that feel?</Text>
+            <Text style={st.feelS}>Sets next time's weight for you.</Text>
+            <View style={st.feelGrid}>
+              {FEELS.map((x) => (
+                <Pressable key={x.k} accessibilityRole="radio" accessibilityState={{ selected: f.feel === x.k }} onPress={() => setFeel({ feel: x.k })} style={[st.feelB, f.feel === x.k && st.feelOn]}>
+                  <Text style={[st.feelT, f.feel === x.k && { color: '#fff' }]}>{x.label}</Text>
+                  <Text style={[st.feelSub, f.feel === x.k && { color: 'rgba(255,255,255,0.75)' }]}>{x.sub}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+              <Text style={[st.feelS, { flex: 1 }]}>Joints feel OK?</Text>
+              {[[false, 'Yes'], [true, 'Some pain']].map(([v, l]) => (
+                <Pressable key={String(l)} accessibilityRole="radio" accessibilityState={{ selected: !!f.joints === v }} onPress={() => setFeel({ joints: v as boolean, feel: f.feel || 'right' })} style={[st.pill, !!f.joints === v && f.feel && st.pillOn]}>
+                  <Text style={[st.pillT, !!f.joints === v && f.feel && { color: '#fff' }]}>{l as string}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+      </ScrollView>
+
+      {Platform.OS === 'ios' && (
+        <InputAccessoryView nativeID={ACC}>
+          <View style={st.acc}>
+            <Text style={st.accText} numberOfLines={1}>{exName(id, plan)}</Text>
+            <Pressable accessibilityRole="button" onPress={() => Keyboard.dismiss()} hitSlop={10} style={st.accBtn}><Text style={st.accBtnText}>Done</Text></Pressable>
+          </View>
+        </InputAccessoryView>
+      )}
+
+      {/* Footer: rest timer while resting, otherwise next exercise */}
+      {!kb && (
+        <View style={st.footer}>
+          {restUntil ? (
+            <View style={st.restBar}>
+              <View style={[st.restFill, { width: `${Math.max(0, Math.min(100, (restLeft / Math.max(1, restTotal)) * 100))}%` }]} />
+              <Pressable accessibilityRole="button" accessibilityLabel="15 seconds less" onPress={() => changeRest(-15)} style={st.restBtn}><Text style={st.restBtnT}>−15</Text></Pressable>
+              <View style={{ flex: 1, alignItems: 'center' }}>
+                <Text style={st.restK}>REST</Text>
+                <Text style={st.restV}>{mmss(restLeft)}</Text>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel="15 seconds more" onPress={() => changeRest(15)} style={st.restBtn}><Text style={st.restBtnT}>+15</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={skipRest} style={[st.restBtn, { backgroundColor: '#fff' }]}><Text style={[st.restBtnT, { color: C.ink }]}>Skip</Text></Pressable>
+            </View>
+          ) : (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {i > 0 && (
+                <Pressable accessibilityRole="button" accessibilityLabel="Previous exercise" onPress={() => go(i - 1)} style={st.prevBtn}>
+                  <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke={C.ink} strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+                </Pressable>
+              )}
+              <Pressable accessibilityRole="button" onPress={() => (last ? finish() : go(i + 1))} style={({ pressed }) => [st.next, allDone && st.nextReady, pressed && { opacity: 0.9 }]}>
+                <Text style={st.nextT} numberOfLines={1}>{last ? 'Finish workout' : `Next: ${nextName}`}</Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
+      )}
+
+      {swapOpen && cfg && (
+        <SwapSheet cfg={cfg} day={dayIdx} ex={i} onClose={() => setSwapOpen(false)}
+          onPick={(to, hurts) => { track('exercise_swap', { to, hurts, where: 'workout' }); doSwap(applySwap(cfg, dayIdx, i, to, hurts)); }}
+          onReset={() => doSwap(resetSwap(cfg, dayIdx, i))} />
+      )}
+
+      {/* Every exercise at a glance */}
+      <Modal visible={listOpen} transparent animationType="slide" onRequestClose={() => setListOpen(false)}>
+        <Pressable style={st.scrim} onPress={() => setListOpen(false)} />
+        <View style={st.sheet}>
+          <View style={st.grab} />
+          <Text style={st.sheetH}>{dayName}</Text>
+          <ScrollView style={{ maxHeight: 460 }}>
+            {day.x.map((x, k) => {
+              const n = (entries[x[0]] || []).filter((e) => e.done).length;
+              const total = Math.max(1, setsFor(x[1], k, plan, week) + (extra[x[0]] || 0));
+              const linked = supers.some((p) => p[0] === k);
+              return (
+                <View key={k}>
+                  <Pressable accessibilityRole="button" onPress={() => { setListOpen(false); go(k); }} style={[st.sheetRow, k === i && { backgroundColor: '#f1f3f7' }]}>
+                    <View style={[st.sheetNum, n >= total && { backgroundColor: C.green }]}>
+                      {n >= total ? <CheckIcon color="#fff" size={14} /> : <Text style={st.sheetNumT}>{k + 1}</Text>}
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={st.sumT} numberOfLines={1}>{exName(x[0], plan)}</Text>
+                      <Text style={st.sumS}>{n}/{total} sets · {repsOf(x[1])} reps</Text>
+                    </View>
+                  </Pressable>
+                  {linked && <Text style={st.linkT}>⇅ superset</Text>}
+                </View>
+              );
+            })}
+          </ScrollView>
+          <Pressable accessibilityRole="button" onPress={() => { setListOpen(false); finish(); }} style={[st.next, { marginTop: 12 }]}><Text style={st.nextT}>Finish workout</Text></Pressable>
+        </View>
+      </Modal>
+
+      {/* Note */}
+      <Modal visible={noteOpen} transparent animationType="fade" onRequestClose={() => setNoteOpen(false)}>
+        <Pressable style={st.scrim} onPress={() => setNoteOpen(false)} />
+        <View style={[st.sheet, { paddingBottom: 30 }]}>
+          <Text style={st.sheetH}>Note for {exName(id, plan)}</Text>
+          <TextInput value={noteText} onChangeText={setNoteText} autoFocus multiline placeholder="Seat on 4, grip just outside the rings…" placeholderTextColor={C.muted} style={st.noteIn} />
+          <Pressable accessibilityRole="button" onPress={async () => { await saveNote(id, noteText); setNotes({ ...notes, [id]: noteText.trim() }); setNoteOpen(false); }} style={[st.next, { marginTop: 12 }]}>
+            <Text style={st.nextT}>Save note</Text>
           </Pressable>
-        </View>}
-      </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
+function Chip({ label, onPress, icon, on }: { label: string; onPress: () => void; icon?: React.ReactNode; on?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={4} style={[st.chip, on && { backgroundColor: C.navy, borderColor: C.navy }]}>
+      {icon}<Text style={[st.chipT, on && { color: '#fff' }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Tick({ on, onPress, label, big }: { on: boolean; onPress: () => void; label: string; big?: boolean }) {
+  return (
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} hitSlop={6} onPress={onPress}
+      style={[st.tick, big && { width: 48, height: 44 }, on && { backgroundColor: C.green, borderColor: C.green }]}>
+      <CheckIcon color={on ? '#fff' : '#9aa1b5'} size={big ? 18 : 15} />
+    </Pressable>
+  );
+}
+
 const st = StyleSheet.create({
-  count: { fontFamily: F.bold, fontSize: 14, color: C.ink },
-  vTag: { position: 'absolute', bottom: 10, fontFamily: F.semi, fontSize: 13, color: C.ink, backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, overflow: 'hidden' },
-  cueN: { fontFamily: F.xbold, fontSize: 14, color: C.ink, width: 10 },
-  grid: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
-  beat: { fontFamily: F.bold, fontSize: 14, color: C.green, marginTop: 12 },
-  timer: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 54, paddingHorizontal: 16, borderRadius: 27 },
-  timerT: { fontFamily: F.xbold, fontSize: 17, fontVariant: ['tabular-nums'] },
-  next: { flex: 1, height: 54, borderRadius: 27, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  nextT: { fontFamily: F.bold, fontSize: 17, color: C.onAccent },
-  prBanner: { position: 'absolute', zIndex: 10, top: 60, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.green, borderRadius: 18, padding: 14 },
-  prK: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.4, textTransform: 'uppercase', color: C.onAccent },
-  prV: { fontFamily: F.black, fontSize: 17, color: C.onAccent },
-  doneBadge: { width: 64, height: 64, borderRadius: 32, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', marginTop: 20 },
-  doneK: { fontFamily: F.xbold, fontSize: 12, letterSpacing: 1.6, textTransform: 'uppercase', color: C.green },
-  doneH: { fontFamily: F.black, fontSize: 32, lineHeight: 36, color: C.ink, letterSpacing: -0.5 },
-  doneTile: { flex: 1, backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 12, gap: 2 },
-  doneV: { fontFamily: F.black, fontSize: 22, color: C.ink },
-  doneL: { fontFamily: F.xbold, fontSize: 10, letterSpacing: 1.2, textTransform: 'uppercase', color: C.ink },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderColor: C.red, borderRadius: 16, padding: 14 },
-  streakT: { fontFamily: F.black, fontSize: 16, color: C.ink, flex: 1 },
-  prRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  prT: { fontFamily: F.bold, fontSize: 15, color: C.ink },
-  doneSub: { fontFamily: F.bold, fontSize: 15, color: C.ink, marginTop: 8 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12 },
-  icon: { width: 44, height: 44, justifyContent: 'center' },
-  title: { fontFamily: F.black, fontSize: 15, color: C.ink, textTransform: 'uppercase', letterSpacing: 0.6 },
-  time: { fontFamily: F.bold, fontSize: 13, color: C.ink },
-  progress: { flex: 1, flexDirection: 'row', gap: 4 },
-  seg: { height: 5, borderRadius: 3 },
-  video: { height: 190, borderRadius: 20, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(13,27,51,0.35)' },
-  videoLabel: { position: 'absolute', left: 14, bottom: 12, backgroundColor: 'rgba(13,27,51,0.85)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, overflow: 'hidden' },
-  play: { width: 60, height: 60, borderRadius: 30, backgroundColor: 'rgba(217,58,49,0.95)', alignItems: 'center', justifyContent: 'center' },
-  exName: { flex: 1, fontFamily: F.black, fontSize: 24, letterSpacing: -0.4, color: C.ink },
-  target: { fontFamily: F.semi, fontSize: 13, color: C.red, marginTop: 4 },
-  note: { fontFamily: F.medium, fontSize: 13, lineHeight: 18, color: C.ink, marginTop: 2 },
-  cue: { flex: 1, fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.ink },
-  table: { marginTop: 14, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 18, overflow: 'hidden' },
-  head: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line },
-  h: { fontFamily: F.bold, fontSize: 12, letterSpacing: 0.5, color: C.ink },
-  setRow: { paddingVertical: 8 },
-  setRowActive: { borderColor: C.red },
-  setRowDone: { borderColor: 'rgba(63,191,127,0.6)', backgroundColor: 'rgba(63,191,127,0.08)' },
-  setNo: { fontFamily: F.xbold, fontSize: 16, color: C.ink },
-  setNoText: { fontFamily: F.black, fontSize: 14, color: C.ink },
-  last: { flex: 1, minWidth: 0, fontFamily: F.medium, fontSize: 14, color: C.ink },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
-  rowLine: { borderTopWidth: 1, borderTopColor: C.line, paddingVertical: 10 },
-  cell: { fontFamily: F.xbold, fontSize: 15, color: C.ink },
-  input: { height: 40, borderRadius: 10, borderWidth: 1.5, borderColor: '#d5d9e3', backgroundColor: C.bg, color: C.ink, fontFamily: F.bold, fontSize: 16, textAlign: 'center', paddingHorizontal: 4 },
-  tick: { width: 44, height: 40, borderRadius: 10, borderWidth: 1.5, borderColor: '#c3c8d4', alignItems: 'center', justifyContent: 'center' },
-  rest: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'rgba(63,191,127,0.12)', borderWidth: 1, borderColor: 'rgba(63,191,127,0.4)', borderRadius: 14, padding: 14 },
-  footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, flexDirection: 'row', gap: 10, alignItems: 'center', borderTopWidth: 1, borderTopColor: '#e6e8ef', backgroundColor: C.bg },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 },
+  topT: { fontFamily: F.xbold, fontSize: 15, color: C.ink, flex: 1 },
+  clock: { fontFamily: F.bold, fontSize: 14, color: C.muted, fontVariant: ['tabular-nums'] },
+  progress: { flexDirection: 'row', gap: 4 },
+  seg: { flex: 1, height: 5, borderRadius: 3 },
+  listBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  exNum: { fontFamily: F.bold, fontSize: 14, color: C.red },
+  exName: { flex: 1, fontFamily: F.black, fontSize: 26, letterSpacing: -0.6, color: C.ink },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1.5, borderColor: '#dfe2ea', backgroundColor: C.bg },
+  chipT: { fontFamily: F.bold, fontSize: 14, color: C.ink },
+  superBand: { borderRadius: 14, backgroundColor: '#eef1f8', paddingVertical: 10, paddingHorizontal: 14, gap: 2 },
+  superK: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.2, color: C.red },
+  superT: { fontFamily: F.semi, fontSize: 14, color: C.ink },
+  target: { flexDirection: 'row', gap: 14, padding: 16, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.line },
+  targetUp: { backgroundColor: '#e9f6ef', borderColor: 'rgba(18,128,79,0.25)' },
+  targetWarn: { backgroundColor: '#fff6e8', borderColor: 'rgba(168,100,0,0.3)' },
+  tagDot: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  tagT: { fontFamily: F.black, fontSize: 14, color: '#fff' },
+  targetK: { fontFamily: F.bold, fontSize: 11, letterSpacing: 1.2, color: C.muted },
+  targetV: { fontFamily: F.black, fontSize: 22, letterSpacing: -0.4, color: C.ink },
+  targetN: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.ink },
+  plates: { fontFamily: F.semi, fontSize: 13, color: C.muted, marginTop: 4 },
+  noteCard: { borderRadius: 16, backgroundColor: '#fff8e6', borderWidth: 1, borderColor: '#f0deb0', padding: 14, gap: 2 },
+  noteK: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.2, color: '#a86400' },
+  noteT: { fontFamily: F.medium, fontSize: 15, lineHeight: 21, color: C.ink },
+  coachNote: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.muted },
+  table: { backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, borderRadius: 20, overflow: 'hidden' },
+  warmHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, backgroundColor: '#fbf7ee' },
+  warmK: { fontFamily: F.xbold, fontSize: 14, color: '#a86400' },
+  warmS: { fontFamily: F.semi, fontSize: 13, color: '#a86400' },
+  warmV: { fontFamily: F.bold, fontSize: 16, color: C.ink, fontVariant: ['tabular-nums'], marginRight: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 60 },
+  headRow: { minHeight: 40, backgroundColor: C.card },
+  hair: { borderTopWidth: 1, borderTopColor: '#eceef3' },
+  rowDone: { backgroundColor: '#eef8f2' },
+  rowActive: { backgroundColor: '#fbfbfd' },
+  h: { fontFamily: F.bold, fontSize: 11, letterSpacing: 0.8, color: C.muted },
+  setNo: { fontFamily: F.black, fontSize: 17, color: C.ink, textAlign: 'center', width: 30 },
+  prevT: { fontFamily: F.semi, fontSize: 14, color: C.muted, fontVariant: ['tabular-nums'] },
+  prTag: { fontFamily: F.bold, fontSize: 11, color: '#a86400', marginTop: 2 },
+  input: { height: 44, borderRadius: 12, backgroundColor: C.card, color: C.ink, fontFamily: F.black, fontSize: 18, textAlign: 'center', paddingHorizontal: 4, fontVariant: ['tabular-nums'] },
+  inputDone: { backgroundColor: 'transparent' },
+  tick: { width: 40, height: 38, borderRadius: 12, borderWidth: 1.5, borderColor: '#d5d9e3', alignItems: 'center', justifyContent: 'center' },
+  addSet: { paddingVertical: 12, paddingHorizontal: 12 },
+  addSetT: { fontFamily: F.bold, fontSize: 14, color: C.ink },
+  bestLine: { fontFamily: F.semi, fontSize: 13, color: C.muted, textAlign: 'center' },
+  feel: { borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, padding: 16, gap: 8 },
+  feelH: { fontFamily: F.black, fontSize: 19, color: C.ink },
+  feelS: { fontFamily: F.medium, fontSize: 14, color: C.muted },
+  feelGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  feelB: { width: '48%', flexGrow: 1, borderRadius: 14, borderWidth: 1.5, borderColor: '#dfe2ea', backgroundColor: C.bg, paddingVertical: 12, paddingHorizontal: 12 },
+  feelOn: { backgroundColor: C.navy, borderColor: C.navy },
+  feelT: { fontFamily: F.bold, fontSize: 15, color: C.ink },
+  feelSub: { fontFamily: F.medium, fontSize: 12, color: C.muted, marginTop: 2 },
+  pill: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1.5, borderColor: '#dfe2ea', justifyContent: 'center', backgroundColor: C.bg },
+  pillOn: { backgroundColor: C.navy, borderColor: C.navy },
+  pillT: { fontFamily: F.bold, fontSize: 14, color: C.ink },
+  footer: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, borderTopWidth: 1, borderTopColor: '#e6e8ef', backgroundColor: C.bg },
+  next: { flex: 1, height: 56, borderRadius: 28, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  nextReady: { backgroundColor: C.red },
+  nextT: { fontFamily: F.bold, fontSize: 17, color: '#fff' },
+  prevBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  restBar: { height: 64, borderRadius: 32, backgroundColor: C.navy, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 6 },
+  restFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: 'rgba(255,255,255,0.12)' },
+  restBtn: { height: 44, minWidth: 52, paddingHorizontal: 12, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  restBtnT: { fontFamily: F.bold, fontSize: 15, color: '#fff' },
+  restK: { fontFamily: F.bold, fontSize: 10, letterSpacing: 1.4, color: 'rgba(255,255,255,0.65)' },
+  restV: { fontFamily: F.black, fontSize: 24, color: '#fff', fontVariant: ['tabular-nums'] },
+  prBanner: { position: 'absolute', zIndex: 10, top: 56, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#a86400', borderRadius: 18, padding: 14, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  prK: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.4, textTransform: 'uppercase', color: 'rgba(255,255,255,0.85)' },
+  prV: { fontFamily: F.black, fontSize: 16, color: '#fff' },
   acc: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line, paddingHorizontal: 16, paddingVertical: 8 },
   accText: { fontFamily: F.xbold, fontSize: 13, color: C.ink, flex: 1 },
-  accBtn: { backgroundColor: C.red, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8 },
-  accBtnText: { fontFamily: F.black, fontSize: 14, color: C.onAccent },
-  swapBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, borderColor: '#d9dde7', backgroundColor: C.bg },
-  swapT: { fontFamily: F.bold, fontSize: 15, color: C.ink },
-  restTime: { fontFamily: F.black, fontSize: 22, color: C.ink },
-  sug: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, padding: 12, borderRadius: 16, backgroundColor: C.card, borderWidth: 1, borderColor: C.line },
-  sugUp: { backgroundColor: '#e7f6ee', borderColor: 'rgba(18,128,79,0.25)' },
-  sugBadge: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center' },
-  sugBadgeT: { fontFamily: F.black, fontSize: 13, color: '#fff' },
-  sugK: { fontFamily: F.bold, fontSize: 10, letterSpacing: 1, color: C.ink },
-  sugV: { fontFamily: F.black, fontSize: 18, color: C.ink },
-  sugN: { fontFamily: F.medium, fontSize: 13, color: C.ink },
+  accBtn: { backgroundColor: C.navy, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8 },
+  accBtnText: { fontFamily: F.black, fontSize: 14, color: '#fff' },
+  scrim: { flex: 1, backgroundColor: 'rgba(10,14,30,0.45)' },
+  sheet: { backgroundColor: C.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 34 },
+  grab: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#d5d9e3', marginBottom: 12 },
+  sheetH: { fontFamily: F.black, fontSize: 22, color: C.ink, marginBottom: 10 },
+  sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 14 },
+  sheetNum: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  sheetNumT: { fontFamily: F.xbold, fontSize: 14, color: C.ink },
+  linkT: { fontFamily: F.bold, fontSize: 12, color: C.red, marginLeft: 52, marginTop: -6, marginBottom: 2 },
+  noteIn: { minHeight: 110, borderRadius: 16, backgroundColor: C.card, padding: 14, fontFamily: F.medium, fontSize: 16, color: C.ink, textAlignVertical: 'top' },
+  doneHero: { borderRadius: 26, backgroundColor: C.navy, padding: 22, gap: 8 },
+  doneBadge: { width: 56, height: 56, borderRadius: 28, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  doneK: { fontFamily: F.xbold, fontSize: 12, letterSpacing: 1.6, textTransform: 'uppercase', color: '#7fe0ac' },
+  doneH: { fontFamily: F.black, fontSize: 30, lineHeight: 34, color: '#fff', letterSpacing: -0.5 },
+  doneGrid: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  doneTile: { flex: 1, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 14, paddingVertical: 12, paddingHorizontal: 8, alignItems: 'center', gap: 2 },
+  doneV: { fontFamily: F.black, fontSize: 19, color: '#fff', fontVariant: ['tabular-nums'] },
+  doneL: { fontFamily: F.bold, fontSize: 10, letterSpacing: 0.8, textTransform: 'uppercase', color: 'rgba(255,255,255,0.65)' },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderColor: C.red, borderRadius: 16, padding: 14 },
+  streakT: { fontFamily: F.black, fontSize: 16, color: C.ink, flex: 1 },
+  card: { borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, paddingHorizontal: 16, paddingVertical: 6 },
+  cardK: { fontFamily: F.bold, fontSize: 11, letterSpacing: 1.2, color: C.muted, paddingTop: 10, paddingBottom: 4 },
+  prRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  prIco: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#fff3da', alignItems: 'center', justifyContent: 'center' },
+  prT: { fontFamily: F.bold, fontSize: 15, color: C.ink },
+  prS: { fontFamily: F.medium, fontSize: 13, color: C.muted, marginTop: 2 },
+  sumRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
+  sumT: { flex: 1, fontFamily: F.bold, fontSize: 15, color: C.ink },
+  sumS: { fontFamily: F.medium, fontSize: 13, color: C.muted },
+  up: { fontFamily: F.bold, fontSize: 12, color: C.green, backgroundColor: '#e7f6ee', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, overflow: 'hidden' },
+  shareBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: '#dfe2ea' },
+  shareT: { fontFamily: F.bold, fontSize: 16, color: C.ink },
 });

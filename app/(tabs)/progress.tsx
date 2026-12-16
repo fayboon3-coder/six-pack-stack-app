@@ -24,6 +24,9 @@ import { demoHistory, mondayOf } from '../../src/lib/recap';
 import { isCoached } from '../../src/lib/access';
 import { track } from '../../src/lib/track';
 import { DotTrack, DrawSpark, GoalPath, PhotoSlots, TrendExplainer, WeekBars } from '../../src/components/charts';
+import { maintenance, strengthChange } from '../../src/lib/lifts';
+import { readMeasures, type Measure } from '../../src/lib/liftStore';
+import { readFood, totals } from '../../src/lib/food';
 
 type Log = { exercise_id: string; weight: number | null; reps: number | null; logged_on: string };
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -43,10 +46,20 @@ export default function Progress() {
   const [range, setRange] = useState<number>(90);
   const [busy, setBusy] = useState(false);
   const [kept, setKept] = useState(false);
+  const [measures, setMeasures] = useState<Measure[]>([]);
+  const [intake, setIntake] = useState<{ date: string; kcal: number }[]>([]);
 
   useFocusEffect(useCallback(() => {
     const uid = session?.user.id;
     allWeighIns(DEMO ? undefined : uid).then((w) => setSeries(trendSeries(w))).catch(() => {});
+    readMeasures().then(setMeasures).catch(() => {});
+    // Logged calories for the last 21 days (yesterday back), for real maintenance.
+    (async () => {
+      if (DEMO) { setIntake(Array.from({ length: 14 }, (_, k) => ({ date: String(k), kcal: 2250 + ((k * 37) % 120) }))); return; }
+      const out: { date: string; kcal: number }[] = [];
+      for (let k = 1; k <= 21; k++) { const d = new Date(); d.setDate(d.getDate() - k); const iso = isoDate(d); out.push({ date: iso, kcal: totals(await readFood(iso)).kcal }); }
+      setIntake(out);
+    })().catch(() => {});
     if (DEMO) { setLogs(process.env.EXPO_PUBLIC_DEMO_FRESH === '1' ? [] : demoHistory()); listPhotos('demo', plan?.train.s).then(setPhotos); return; }
     if (!uid) return;
     withTimeout(supabase.from('checkins').select('id,week,checkin_date,weight,workouts,nutrition_days,energy,win').eq('user_id', uid).order('checkin_date', { ascending: true }), 5000, { data: [] } as any)
@@ -96,6 +109,11 @@ export default function Progress() {
   }
   const lifts = Object.entries(byEx).filter(([, v]) => v.length > 0).map(([id, v]) => ({ id, pts: v, first: v[0].e, last: v[v.length - 1].e, gain: v[v.length - 1].e - v[0].e }))
     .sort((a, b) => b.gain - a.gain || b.last - a.last).slice(0, 4);
+  const strength = strengthChange(Object.fromEntries(Object.entries(byEx).map(([k, v]) => [k, v.map((p) => p.e)])));
+  const maint = maintenance(intake, ratePerWeek(series, 21));
+  const logDays = intake.filter((d) => d.kcal >= 800).length;
+  const mFirst = measures[0], mLast = measures[measures.length - 1];
+  const waistCh = mFirst?.waist != null && mLast?.waist != null && measures.length > 1 ? Math.round((mLast.waist - mFirst.waist) * 100) / 100 : null;
   const start = plan.train.s ? new Date(plan.train.s + 'T00:00:00').getTime() : 0;
   const vol: Record<number, number> = {};
   for (const l of logs) {
@@ -143,6 +161,25 @@ export default function Progress() {
           </Pressable>
         </View>
       </LinearGradient>
+
+      {/* At a glance: strength, real maintenance, waist */}
+      <View style={st.tiles}>
+        <Pressable accessibilityRole="button" onPress={() => lifts[0] && router.push({ pathname: '/exercise', params: { id: lifts[0].id } })} style={st.tile}>
+          <Text style={st.tileK}>STRENGTH</Text>
+          <Text style={[st.tileV, strength && strength.pct > 0 && { color: C.green }]}>{strength ? `${strength.pct > 0 ? '+' : ''}${strength.pct}%` : '–'}</Text>
+          <Text style={st.tileS} numberOfLines={2}>{strength ? `across ${strength.lifts} lift${strength.lifts > 1 ? 's' : ''}` : 'after 2 sessions'}</Text>
+        </Pressable>
+        <View style={st.tile}>
+          <Text style={st.tileK}>YOU BURN</Text>
+          <Text style={st.tileV}>{maint ? fmt(maint.kcal) : '–'}</Text>
+          <Text style={st.tileS} numberOfLines={2}>{maint ? 'cal a day (your real maintenance)' : `log food ${Math.max(0, 10 - logDays)} more days`}</Text>
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/measure')} style={st.tile}>
+          <Text style={st.tileK}>WAIST</Text>
+          <Text style={[st.tileV, waistCh != null && waistCh < 0 && { color: C.green }]}>{waistCh != null ? `${waistCh > 0 ? '+' : ''}${waistCh}"` : mLast?.waist != null ? `${mLast.waist}"` : '–'}</Text>
+          <Text style={st.tileS} numberOfLines={2}>{waistCh != null ? 'since start' : 'tap to measure'}</Text>
+        </Pressable>
+      </View>
 
       {/* Chart */}
       <Panel title="Weight trend" right={
@@ -240,6 +277,33 @@ export default function Progress() {
         )}
       </Panel>
 
+      {/* Measurements */}
+      <Panel title="Measurements" onMore={() => router.push('/measure')}>
+        {measures.length ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/measure')} style={{ gap: 4 }}>
+            {(['waist', 'chest', 'arms', 'hips', 'thighs'] as const).filter((k) => mLast?.[k] != null).map((k, j) => {
+              const pts = measures.map((m) => m[k]).filter((n): n is number => n != null);
+              const ch = pts.length > 1 ? Math.round((pts[pts.length - 1] - pts[0]) * 100) / 100 : 0;
+              const good = k === 'waist' || k === 'hips' ? ch < 0 : ch > 0;
+              return (
+                <View key={k} style={[st.lift, j > 0 && st.line0]}>
+                  <Text style={[st.liftT, { flex: 1, textTransform: 'capitalize' }]}>{k}</Text>
+                  {pts.length > 1 && <DrawSpark pts={pts} color={good ? C.green : C.muted} />}
+                  <Text style={[st.liftT, { width: 54, textAlign: 'right' }]}>{pts[pts.length - 1]}"</Text>
+                  {ch !== 0 ? <Text style={[st.pr, !good && { color: C.muted, backgroundColor: '#eef0f4' }]}>{ch > 0 ? '+' : ''}{ch}</Text> : <View style={{ width: 46 }} />}
+                </View>
+              );
+            })}
+            <Text style={st.small}>Last measured {new Date(mLast.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. Every 2 weeks is plenty.</Text>
+          </Pressable>
+        ) : (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/measure')} style={{ gap: 10 }}>
+            <Text style={st.body}>The scale can stall while your waist keeps shrinking. A tape measure every 2 weeks shows the fat loss the scale hides.</Text>
+            <View style={st.btnNavy}><Text style={st.btnNavyT}>Add measurements</Text></View>
+          </Pressable>
+        )}
+      </Panel>
+
       {/* Weekly recap */}
       <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/recap', params: { m: isoDate(recapMonday) } })} style={st.recap}>
         <LinearGradient colors={['#e2433b', '#b32a33']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.recapIco}>
@@ -263,14 +327,14 @@ export default function Progress() {
         {lifts.map((l, k) => {
           const pctUp = l.first ? Math.round((l.gain / l.first) * 100) : 0;
           return (
-            <View key={l.id} style={[st.lift, k < lifts.length - 1 && st.line]}>
+            <Pressable key={l.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/exercise', params: { id: l.id } })} style={[st.lift, k < lifts.length - 1 && st.line]}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={st.liftT} numberOfLines={1}>{exName(l.id, plan)}</Text>
                 <Text style={st.small}>{l.gain > 0 ? `${fmt(l.first)} → ${fmt(l.last)} lbs` : `${fmt(l.last)} lbs`}</Text>
               </View>
               <DrawSpark pts={l.pts.map((p) => p.e)} color={C.green} />
               {pctUp > 0 ? <Text style={st.pr}>+{pctUp}%</Text> : <View style={{ width: 46 }} />}
-            </View>
+            </Pressable>
           );
         })}
         {logs.length > 0 && (
@@ -305,6 +369,11 @@ export default function Progress() {
 const FILL = { position: 'absolute' as const, top: 0, left: 0, width: '100%' as const, height: '100%' as const };
 
 const st = StyleSheet.create({
+  tiles: { flexDirection: 'row', gap: 10 },
+  tile: { flex: 1, minWidth: 0, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, paddingVertical: 14, paddingHorizontal: 12, gap: 3 },
+  tileK: { fontFamily: F.bold, fontSize: 10.5, letterSpacing: 1, color: C.muted },
+  tileV: { fontFamily: F.black, fontSize: 22, letterSpacing: -0.5, color: C.ink, fontVariant: ['tabular-nums'] },
+  tileS: { fontFamily: F.medium, fontSize: 12, lineHeight: 16, color: C.muted },
   weighBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 42, paddingHorizontal: 16, borderRadius: 21, backgroundColor: C.red },
   weighBtnT: { fontFamily: F.bold, fontSize: 15, color: '#fff' },
   hero: { borderRadius: 24, padding: 20 },
