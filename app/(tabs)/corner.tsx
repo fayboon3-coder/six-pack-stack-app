@@ -18,7 +18,7 @@ import { afterProtein } from '../../src/lib/reminders';
 import { kcalToday } from '../../src/lib/food';
 import { track } from '../../src/lib/track';
 import { GoalPath, MiniRing, WeekLine } from '../../src/components/charts';
-import { FuelCard } from '../../src/components/Fuel';
+import { FoodDay, ScanFab } from '../log-food';
 
 const BOON = require('../../assets/hero/boon_avatar.jpg');
 const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
@@ -96,6 +96,9 @@ export default function Corner() {
         </LinearGradient>
 
         <View style={st.body}>
+          {/* Food: the day's calories, macros and meals (same as the Food tab) */}
+          <FoodDay embed />
+
           {/* Boon's note */}
           <View style={st.note}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -163,10 +166,6 @@ export default function Corner() {
             </View>
           </View>
 
-          <Text style={st.sec}>YOUR NUMBERS TODAY</Text>
-          <FuelCard kcal={kcal} kGoal={kg} protein={day.protein} pGoal={pg} where="corner"
-            onProtein={async () => { const d = await addProtein(25); setDay(d); afterProtein(d.protein, pg).catch(() => {}); track('protein_add', { where: 'corner', g: 25 }); }}
-            onLogged={async () => { const [k, d] = await Promise.all([kcalToday(plan), readDay()]); setKcal(k); setDay(d); afterProtein(d.protein, pg).catch(() => {}); }} />
 
           {/* Guarantee */}
           <Text style={st.sec}>YOUR GOAL AND MY GUARANTEE</Text>
@@ -217,6 +216,7 @@ export default function Corner() {
           </Pressable>
         </View>
       </ScrollView>
+      <ScanFab />
     </View>
   );
 }

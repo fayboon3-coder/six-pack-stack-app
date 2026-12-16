@@ -33,7 +33,7 @@ import MealCard from '../../src/components/MealCard';
 import Pic from '../../src/components/Pic';
 import { CountUp, Drift, MotionScroll, Ping, Press, Reveal } from '../../src/components/motion';
 import { DotTrack, GoalPath, MiniRing, WeekLine } from '../../src/components/charts';
-import { FuelCard } from '../../src/components/Fuel';
+import { FoodDay, ScanFab } from '../log-food';
 import { plain } from '../../src/lib/program';
 
 const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
@@ -201,6 +201,14 @@ export default function Today() {
               <Text style={st.meT}>{(name || 'Y').slice(0, 1).toUpperCase()}</Text>
             </Pressable>
           </View>
+        </Reveal>
+
+        {/* ---------- Food: the day's calories, macros and meals (same as the Food tab) ---------- */}
+        <View style={{ paddingHorizontal: 16, marginTop: 14 }}>
+          <FoodDay embed />
+        </View>
+
+        <Reveal style={[st.gutter, { marginTop: 22 }]} y={10}>
           <Text style={st.display} accessibilityRole="header">{greet()}{name ? `,\n${name}.` : '.'}</Text>
           <View style={st.weekBar} accessibilityLabel={`Week ${week} of 12, ${phase.name}`}>
             {Array.from({ length: 12 }, (_, k) => <View key={k} style={[st.seg, k + 1 < week && { backgroundColor: E.ink }, k + 1 === week && { backgroundColor: E.red }]} />)}
@@ -325,11 +333,9 @@ export default function Today() {
         </Reveal>
 
         {/* ---------- Numbers ---------- */}
-        <Section label="Your numbers today" right="Food log" onRight={go('/food', 'food_list')} />
+        <Section label="This week" />
         <Reveal style={st.gutter}>
-          <FuelCard kcal={kcal} kGoal={kGoal} protein={day.protein} pGoal={pGoal} onProtein={quickProtein}
-            onLogged={refreshFuel} where="today" parts={mealParts} onParts={go('/plan', 'day_plan')}>
-            <View style={st.hHair} />
+          <View style={st.weekCard}>
             <View style={st.gridRow}>
               <Pressable accessibilityRole="button" onPress={go('/train', 'week')} style={st.mini}>
                 <MiniRing pct={doneN / Math.max(1, planned)} color={doneN >= planned ? E.green : E.ink} size={48} stroke={5}>
@@ -371,7 +377,7 @@ export default function Today() {
                 </Pressable>
               )}
             </View>
-          </FuelCard>
+          </View>
         </Reveal>
 
         {/* ---------- Food ---------- */}
@@ -537,6 +543,7 @@ export default function Today() {
 
         <Text style={st.colophon}>SIX-PACK STACK · BY BOON FAY</Text>
       </MotionScroll>
+      <ScanFab />
     </View>
   );
 }
@@ -592,6 +599,7 @@ function Arrow({ color = E.ink, size = 14 }: { color?: string; size?: number }) 
 }
 
 const st = StyleSheet.create({
+  weekCard: { backgroundColor: E.surface, borderRadius: 22, borderWidth: 1, borderColor: E.hair, overflow: 'hidden' },
   gutter: { paddingHorizontal: 20 },
   fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
 

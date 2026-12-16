@@ -29,8 +29,22 @@ const dateOf = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); 
  */
 export default function Food() { return <FoodDay />; }
 
+/** The floating "+ Scan" button, for screens that sit above the tab bar (Today). */
+export function ScanFab() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  return (
+    <View pointerEvents="box-none" style={[st.fabWrap, { bottom: 66 + Math.max(insets.bottom, 12) + 16 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Scan food" onPress={() => { track('scan_open', { where: 'today' }); router.push({ pathname: '/scan', params: { meal: slotNow() } }); }} style={st.fab}>
+        <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M12 5v14M5 12h14" stroke="#fff" strokeWidth={3} strokeLinecap="round" /></Svg>
+        <Text style={st.fabT}>Scan</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /** The Food screen. As a tab it has no back arrow and its Scan button sits above the tab bar. */
-export function FoodDay({ tab = false }: { tab?: boolean }) {
+export function FoodDay({ tab = false, embed = false }: { tab?: boolean; embed?: boolean }) {
   const { plan } = useAuth();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -88,21 +102,8 @@ export function FoodDay({ tab = false }: { tab?: boolean }) {
   const scan = (meal?: MealSlot) => router.push({ pathname: '/scan', params: { meal: meal || (day === today ? slotNow() : 'lunch'), d: day } });
   const add = (meal: MealSlot) => router.push({ pathname: '/add-food', params: { meal, d: day } });
 
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: E.paper }} edges={['top']}>
-      <View style={st.bar}>
-        {tab ? <View style={{ width: 36 }} /> : (
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={() => goBack(router, '/')} style={st.back}>
-            <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke={E.ink} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-          </Pressable>
-        )}
-        <Text style={st.h1}>Food</Text>
-        {day !== today ? (
-          <Pressable accessibilityRole="button" onPress={() => setDay(today)} style={st.todayB}><Text style={st.todayT}>Today</Text></Pressable>
-        ) : <View style={{ width: 60 }} />}
-      </View>
-
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tab ? 210 : 130, gap: 12 }}>
+  const body = (
+      <>
         {/* Week strip */}
         <View style={st.card}>
           <View style={st.week}>
@@ -182,15 +183,18 @@ export function FoodDay({ tab = false }: { tab?: boolean }) {
             </View>
           );
         })}
-      </ScrollView>
-
-      <View pointerEvents="box-none" style={[st.fabWrap, tab && { bottom: 66 + Math.max(insets.bottom, 12) + 16 }]}>
+      </>
+  );
+  const scanPill = (
+    <View pointerEvents="box-none" style={[st.fabWrap, tab && { bottom: 66 + Math.max(insets.bottom, 12) + 16 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Scan food" onPress={() => { track('scan_open', { where: 'food' }); scan(); }} style={st.fab}>
           <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M12 5v14M5 12h14" stroke="#fff" strokeWidth={3} strokeLinecap="round" /></Svg>
           <Text style={st.fabT}>Scan</Text>
         </Pressable>
       </View>
 
+  );
+  const sheet = (
       <FoodSheet open={!!edit} mode="edit" meal={edit ? slotOf(edit) : 'lunch'}
         food={edit ? { name: edit.name, brand: edit.brand, serving: edit.serving, img: edit.img, note: edit.note, qty: edit.qty || 1,
           per: edit.per || { kcal: edit.kcal, protein: edit.protein, carbs: edit.carbs, fat: edit.fat, fiber: edit.fiber, sugar: edit.sugar, sodium: edit.sodium } } : null}
@@ -204,6 +208,31 @@ export function FoodDay({ tab = false }: { tab?: boolean }) {
           await updateFood(edit.id, { ...sized(per, qty), qty, per, meal }, day);
           setEdit(null); load();
         }} />
+  );
+
+  // On Today the food day sits inside Today's own scroll, with the Scan button floating above the tab bar.
+  if (embed) return <View style={{ gap: 12 }}>{body}{sheet}</View>;
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: E.paper }} edges={['top']}>
+      <View style={st.bar}>
+        {tab ? <View style={{ width: 36 }} /> : (
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={() => goBack(router, '/')} style={st.back}>
+            <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke={E.ink} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+          </Pressable>
+        )}
+        <Text style={st.h1}>Food</Text>
+        {day !== today ? (
+          <Pressable accessibilityRole="button" onPress={() => setDay(today)} style={st.todayB}><Text style={st.todayT}>Today</Text></Pressable>
+        ) : <View style={{ width: 60 }} />}
+      </View>
+
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tab ? 210 : 130, gap: 12 }}>
+        {body}
+      </ScrollView>
+
+      {scanPill}
+      {sheet}
     </SafeAreaView>
   );
 }
