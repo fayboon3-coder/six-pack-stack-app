@@ -134,85 +134,65 @@ export default function Progress() {
         <Text style={st.weighBtnT}>Weigh in</Text>
       </Pressable>} />}>
 
-      {/* Trend hero */}
-      <LinearGradient colors={['#141c33', '#141c33']} style={st.hero}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={st.heroK}>TREND WEIGHT</Text>
-          {since != null && since !== 0 && <Text style={[st.heroChip, since > 0 && !((profile?.quiz as any)?.goal || '').startsWith('Build') && { backgroundColor: 'rgba(226,67,59,0.25)' }]}>{since > 0 ? '+' : '−'}{Math.abs(since).toFixed(1)} since start</Text>}
-        </View>
-        {last ? <Text style={st.heroV}>{last.t.toFixed(1)}<Text style={st.heroU}> lbs</Text></Text>
-          : startW && goalW ? <Text style={st.heroV}>{Math.round(startW)}<Text style={st.heroArrow}>  →  </Text><Text style={{ color: '#5fd39a' }}>{Math.round(goalW)}</Text><Text style={st.heroU}> lbs</Text></Text>
-            : <Text style={st.heroV}>––<Text style={st.heroU}> lbs</Text></Text>}
-        <Text style={st.heroPace}>{last ? paceLine : 'Your 12-week path. ' + paceLine}</Text>
-        {goalW != null && startW != null && (
-          <View style={{ marginTop: 16, marginHorizontal: -6 }}>
-            <GoalPath dark startW={startW} goalW={goalW} startDate={plan.train.s} series={series} height={176} />
+      {/* Trend weight: the number, the pace, the chart */}
+      <View style={st.dash}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+          <View style={{ gap: 2 }}>
+            <Text style={st.dashK}>Trend weight</Text>
+            <Text style={st.dashV}>{last ? last.t.toFixed(1) : '––'}<Text style={st.dashU}> lbs</Text></Text>
           </View>
-        )}
-        {goalW != null && pct > 0 && <Text style={[st.heroSm, { marginTop: 4 }]}>{pct}% of the way to {goalW} lbs</Text>}
-        <View style={st.heroRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={st.heroSmK}>{eta ? 'ON PACE FOR YOUR GOAL' : 'YOUR GOAL DATE'}</Text>
-            <Text style={st.heroEta}>{eta ? eta.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : goalW && last && Math.abs(last.t - goalW) < 0.3 ? 'You made it' : 'Shows after 2 weeks'}</Text>
-            {!!eta && !!end12 && <Text style={st.heroSm}>{eta <= end12 ? `${Math.round((end12.getTime() - eta.getTime()) / 864e5 / 7)} weeks before week 12 ends` : `Week 12 ends ${short(end12)}`}</Text>}
-          </View>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/weigh-in')} style={[st.heroCta, !!todayW && st.heroCtaDone]}>
-            <Text style={[st.heroCtaT, !!todayW && { color: '#fff' }]}>{todayW ? `Today ${todayW.w.toFixed(1)} ✓` : 'Weigh in'}</Text>
-          </Pressable>
+          {rate != null && (
+            <View style={[st.rateChip, rate > 0.05 && !((profile?.quiz as any)?.goal || '').startsWith('Build') && { backgroundColor: '#fdecea' }]}>
+              <Text style={[st.rateT, rate > 0.05 && !((profile?.quiz as any)?.goal || '').startsWith('Build') && { color: C.red }]}>{rate > 0 ? '+' : '−'}{Math.abs(rate).toFixed(1)} lbs/wk</Text>
+            </View>
+          )}
         </View>
-      </LinearGradient>
-
-      {/* At a glance: strength, real maintenance, waist */}
-      <View style={st.tiles}>
-        <Pressable accessibilityRole="button" onPress={() => lifts[0] && router.push({ pathname: '/exercise', params: { id: lifts[0].id } })} style={st.tile}>
-          <Text style={st.tileK}>STRENGTH</Text>
-          <Text style={[st.tileV, strength && strength.pct > 0 && { color: C.green }]}>{strength ? `${strength.pct > 0 ? '+' : ''}${strength.pct}%` : '–'}</Text>
-          <Text style={st.tileS} numberOfLines={2}>{strength ? 'stronger' : 'after 2 workouts'}</Text>
-        </Pressable>
-        <View style={st.tile}>
-          <Text style={st.tileK}>YOU BURN</Text>
-          <Text style={st.tileV}>{maint ? fmt(maint.kcal) : '–'}</Text>
-          <Text style={st.tileS} numberOfLines={2}>{maint ? 'cal a day' : `${Math.max(0, 10 - logDays)} more food days`}</Text>
-        </View>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/measure')} style={st.tile}>
-          <Text style={st.tileK}>INCHES</Text>
-          <Text style={[st.tileV, waistCh != null && waistCh < 0 && { color: C.green }]}>{waistCh != null ? `${waistCh > 0 ? '+' : ''}${waistCh}"` : mLast?.waist != null ? `${mLast.waist}"` : '–'}</Text>
-          <Text style={st.tileS} numberOfLines={2}>{waistCh != null ? 'waist' : 'tap to add'}</Text>
-        </Pressable>
-      </View>
-
-      {/* Chart */}
-      <Panel title="Weight trend" right={
-        <View style={st.seg}>
+        <Text style={st.dashS}>{eta ? `On pace for ${goalW} lbs by ${eta.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : last ? paceLine : 'Weigh in most mornings to see your trend.'}</Text>
+        <View style={[st.seg, { alignSelf: 'flex-start', marginTop: 14 }]}>
           {RANGES.map(([l, d]) => (
             <Pressable key={l} accessibilityRole="tab" accessibilityState={{ selected: range === d }} onPress={() => setRange(d)} style={[st.segB, range === d && st.segOn]}>
               <Text style={[st.segT, range === d && { color: '#fff' }]}>{l}</Text>
             </Pressable>
           ))}
-        </View>}>
-        {series.length ? <TrendChart series={series} days={range} goal={goalW} rate={rate} /> : (
-          <Pressable onPress={() => router.push('/weigh-in')} style={st.empty}>
-            <TrendExplainer height={140} />
-            <View style={st.legend}>
-              <Text style={st.leg}><Text style={{ color: '#b9b4a8' }}>●</Text> Your scale, day to day</Text>
-              <Text style={st.leg}><Text style={{ color: '#e2433b' }}>━</Text> Your trend</Text>
-            </View>
-            <Text style={st.emptyT}>The scale jumps. The trend tells the truth.</Text>
-            <Text style={st.small}>Weigh in most mornings. Water and salt move the scale every day, so the app smooths it into one honest line.</Text>
-          </Pressable>
-        )}
-        {series.length > 0 && (
-          <View style={st.legend}>
-            <Text style={st.leg}><Text style={{ color: '#b9bfcd' }}>●</Text> Scale</Text>
-            <Text style={st.leg}><Text style={{ color: '#e2433b' }}>━</Text> Trend</Text>
-            {rate != null && <Text style={st.leg}><Text style={{ color: '#e2433b' }}>┅</Text> Where you're heading</Text>}
-          </View>
-        )}
-      </Panel>
+        </View>
+        <View style={{ marginTop: 8 }}>
+          {series.length ? <TrendChart series={series} days={range} goal={goalW} rate={rate} height={180} /> : (
+            <Pressable onPress={() => router.push('/weigh-in')} style={{ gap: 8 }}>
+              <TrendExplainer height={130} />
+              <Text style={st.small}>The scale jumps day to day. The trend line smooths it into the truth.</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+
+      {/* Four numbers that matter */}
+      <View style={st.grid}>
+        <Pressable accessibilityRole="button" onPress={() => lifts[0] && router.push({ pathname: '/exercise', params: { id: lifts[0].id } })} style={st.tile}>
+          <Text style={st.tileK}>Strength</Text>
+          <Text style={[st.tileV, strength && strength.pct > 0 && { color: C.green }]}>{strength ? `${strength.pct > 0 ? '+' : ''}${strength.pct}%` : '–'}</Text>
+          <Text style={st.tileS}>{strength ? 'since you started' : 'after 2 workouts'}</Text>
+        </Pressable>
+        <View style={st.tile}>
+          <Text style={st.tileK}>Maintenance</Text>
+          <Text style={st.tileV}>{maint ? fmt(maint.kcal) : '–'}</Text>
+          <Text style={st.tileS}>{maint ? 'calories a day' : `${Math.max(0, 10 - logDays)} more days of food`}</Text>
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/measure')} style={st.tile}>
+          <Text style={st.tileK}>Waist</Text>
+          <Text style={[st.tileV, waistCh != null && waistCh < 0 && { color: C.green }]}>{waistCh != null ? `${waistCh > 0 ? '+' : '−'}${Math.abs(waistCh)}"` : mLast?.waist != null ? `${mLast.waist}"` : '–'}</Text>
+          <Text style={st.tileS}>{waistCh != null ? 'since you started' : 'tap to measure'}</Text>
+        </Pressable>
+        <View style={st.tile}>
+          <Text style={st.tileK}>Goal</Text>
+          <Text style={st.tileV}>{goalW ? `${pct}%` : '–'}</Text>
+          <Text style={st.tileS}>{goalW ? `of the way to ${goalW}` : 'set in your plan'}</Text>
+        </View>
+      </View>
 
       {/* Weekly calorie check */}
+      {adapt.who !== 'coached' && (
       <Panel title="Weekly calorie check" right={`${fmt(Number(String(plan.kcal).replace(/\D/g, '')) || 0)} cal`}>
-        {adapt.who === 'coached' ? (
+        {(adapt.who as string) === 'coached' ? (
           <Text style={st.body}>I set your calories myself. I look at this trend with your check-in every Sunday and tell you if anything changes.</Text>
         ) : adapt.kind === 'adjust' && !kept && adapt.who === 'self' ? (
           <View style={{ gap: 12 }}>
@@ -250,6 +230,7 @@ export default function Progress() {
           <Pressable accessibilityRole="button" onPress={() => router.push('/unlock')} style={[st.btnGhost, { marginTop: 12 }]}><Text style={st.btnGhostT}>See The Full Stack</Text></Pressable>
         )}
       </Panel>
+      )}
 
       {/* Photos */}
       <Panel title="Progress photos" onMore={() => router.push('/photos')}>
@@ -369,11 +350,19 @@ export default function Progress() {
 const FILL = { position: 'absolute' as const, top: 0, left: 0, width: '100%' as const, height: '100%' as const };
 
 const st = StyleSheet.create({
+  dash: { borderRadius: 22, backgroundColor: C.card, padding: 20 },
+  dashK: { fontFamily: F.semi, fontSize: 14, color: C.muted },
+  dashV: { fontFamily: F.black, fontSize: 40, letterSpacing: -1.2, color: C.ink, fontVariant: ['tabular-nums'] },
+  dashU: { fontFamily: F.semi, fontSize: 17, letterSpacing: 0, color: C.muted },
+  dashS: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.ink, marginTop: 2 },
+  rateChip: { paddingHorizontal: 10, height: 28, borderRadius: 14, backgroundColor: '#e7f6ee', justifyContent: 'center', marginTop: 4 },
+  rateT: { fontFamily: F.bold, fontSize: 13, color: C.green },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tiles: { flexDirection: 'row', gap: 10 },
-  tile: { flex: 1, minWidth: 0, borderRadius: 20, backgroundColor: C.card, paddingVertical: 16, paddingHorizontal: 14, gap: 4 },
-  tileK: { fontFamily: F.bold, fontSize: 10.5, letterSpacing: 1, color: C.muted },
-  tileV: { fontFamily: F.black, fontSize: 22, letterSpacing: -0.5, color: C.ink, fontVariant: ['tabular-nums'] },
-  tileS: { fontFamily: F.medium, fontSize: 12, lineHeight: 16, color: C.muted },
+  tile: { width: '47%', flexGrow: 1, borderRadius: 20, backgroundColor: C.card, paddingVertical: 18, paddingHorizontal: 18, gap: 4 },
+  tileK: { fontFamily: F.semi, fontSize: 13, color: C.muted },
+  tileV: { fontFamily: F.black, fontSize: 28, letterSpacing: -0.8, color: C.ink, fontVariant: ['tabular-nums'] },
+  tileS: { fontFamily: F.medium, fontSize: 13, lineHeight: 17, color: C.muted },
   weighBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 42, paddingHorizontal: 16, borderRadius: 21, backgroundColor: C.red },
   weighBtnT: { fontFamily: F.bold, fontSize: 15, color: '#fff' },
   hero: { borderRadius: 24, padding: 20 },
