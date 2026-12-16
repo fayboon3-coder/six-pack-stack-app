@@ -325,7 +325,7 @@ export default function Today() {
         </Reveal>
 
         {/* ---------- Numbers ---------- */}
-        <Section label="Your numbers today" right="Food log" onRight={go('/log-food', 'food_list')} />
+        <Section label="Your numbers today" right="Food log" onRight={go('/food', 'food_list')} />
         <Reveal style={st.gutter}>
           <FuelCard kcal={kcal} kGoal={kGoal} protein={day.protein} pGoal={pGoal} onProtein={quickProtein}
             onLogged={refreshFuel} where="today" parts={mealParts} onParts={go('/plan', 'day_plan')}>

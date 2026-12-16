@@ -128,7 +128,7 @@ export default function Meals() {
 
         {/* Log anything else */}
         <Reveal style={[st.gutter, { marginTop: 22 }]}>
-          <Press accessibilityRole="button" onPress={() => router.push('/log-food')} style={st.log}>
+          <Press accessibilityRole="button" onPress={() => router.push('/food')} style={st.log}>
             <View style={st.logPic}>
               <Drift source={mealImage('chicken rice bowl')!} style={StyleSheet.absoluteFill} />
               <LinearGradient colors={['rgba(16,23,42,0.1)', 'rgba(16,23,42,0.85)']} style={StyleSheet.absoluteFill} />

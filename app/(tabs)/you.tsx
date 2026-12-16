@@ -138,7 +138,7 @@ export default function You() {
 
         <Section title="Nutrition" onPress={() => router.push('/plan')}>
           <View style={{ flexDirection: 'row', gap: 18 }}>
-            <Target label="Calories" value={fmt(kcalGoal)} left={`${fmt(Math.max(0, kcalGoal - kcal))} left`} pct={kcal / kcalGoal} color={C.red} onAdd={() => router.push('/log-food')} addLabel="Log food" />
+            <Target label="Calories" value={fmt(kcalGoal)} left={`${fmt(Math.max(0, kcalGoal - kcal))} left`} pct={kcal / kcalGoal} color={C.red} onAdd={() => router.push('/food')} addLabel="Log food" />
             <Target label="Protein" value={`${fmt(pg)} g`} left={`${fmt(Math.max(0, pg - protein))} g left`} pct={protein / pg} color={C.ink} onAdd={() => setAdding(!adding)} addLabel="Add protein" />
           </View>
           {adding && (

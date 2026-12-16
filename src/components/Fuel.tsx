@@ -168,7 +168,7 @@ export function FuelCard({ kcal, kGoal, protein, pGoal, onProtein, onLogged, whe
     <View style={[fc.card, style]}>
       <View style={{ paddingTop: 20, paddingHorizontal: 18 }}><CalorieGauge kcal={kcal} goal={kGoal} /></View>
       <View style={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 18 }}><ProteinBar protein={protein} goal={pGoal} onAdd={onProtein} /></View>
-      {!!onLogged && <View style={fc.sec}><LogBox onLogged={onLogged} where={where} /></View>}
+      {!!onLogged && <View style={fc.sec}><FoodButtons where={where} /></View>}
       {!!parts && parts.length > 1 && (
         <Pressable accessibilityRole="button" disabled={!onParts} onPress={onParts} style={fc.sec}>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 9 }}>
@@ -193,6 +193,33 @@ const fc = StyleSheet.create({
 /* ================================================================
  * Type it, log it
  * ================================================================ */
+
+/** Same entry points as the Food tab: Scan opens the camera, Log opens search / describe. */
+export function FoodButtons({ where }: { where: string }) {
+  const router = useRouter();
+  const b = (label: string, sub: string, dark: boolean, go: () => void) => (
+    <Pressable accessibilityRole="button" onPress={() => { Haptics.selectionAsync().catch(() => {}); track('food_entry', { where, to: label }); go(); }}
+      style={({ pressed }) => [fb.btn, dark ? { backgroundColor: E.ink } : { backgroundColor: E.surface, borderWidth: 1, borderColor: E.hair }, pressed && { opacity: 0.85 }]}>
+      <Text style={[fb.t, { color: dark ? '#fff' : E.ink }]}>{label}</Text>
+      <Text style={[fb.s, { color: dark ? 'rgba(255,255,255,0.7)' : E.sub }]}>{sub}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {b('+ Scan', 'Photo, barcode or label', true, () => router.push('/scan'))}
+        {b('+ Log food', 'Search or describe it', false, () => router.push('/add-food'))}
+      </View>
+      <Pressable accessibilityRole="link" onPress={() => router.push('/food')}><Text style={fb.link}>See today's food →</Text></Pressable>
+    </View>
+  );
+}
+const fb = StyleSheet.create({
+  btn: { flex: 1, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 14, gap: 2 },
+  t: { fontFamily: F.bold, fontSize: 16 },
+  s: { fontFamily: F.medium, fontSize: 12 },
+  link: { fontFamily: F.semi, fontSize: 13, color: E.sub, textAlign: 'center', paddingVertical: 4 },
+});
 
 type Chip = { name: string; kcal: number; protein: number; carbs?: number | null; fat?: number | null };
 

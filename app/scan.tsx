@@ -42,7 +42,7 @@ export default function Scan() {
 
   useEffect(() => { AsyncStorage.getItem(AI_CONSENT_KEY).then((v) => setConsent(v === 'yes' || process.env.EXPO_PUBLIC_DEMO === '1')).catch(() => setConsent(false)); }, []);
 
-  const backToDay = () => router.dismissTo({ pathname: '/log-food', params: { d: day } });
+  const backToDay = () => router.dismissTo({ pathname: '/food', params: { d: day } });
 
   /** Photos are read by Stack (an AI): ask once before the first one. */
   const withConsent = (go: () => void) => { if (consent) go(); else setAsk(() => go); };

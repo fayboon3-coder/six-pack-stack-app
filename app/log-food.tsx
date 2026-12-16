@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { E, F } from '../src/lib/theme';
@@ -27,12 +27,17 @@ const dateOf = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); 
  * Food: one screen for the day. Calories left, macros, and every meal with what's in it.
  * Tap "+ Scan" to snap, scan a barcode or a label; "+ Log" on a meal to search, describe or add your own.
  */
-export default function Food() {
+export default function Food() { return <FoodDay />; }
+
+/** The Food screen. As a tab it has no back arrow and its Scan button sits above the tab bar. */
+export function FoodDay({ tab = false }: { tab?: boolean }) {
   const { plan } = useAuth();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const p = useLocalSearchParams<{ go?: string; d?: string }>();
   const today = isoDate();
   const [day, setDay] = useState(p.d || today);
+  useEffect(() => { if (p.d) setDay(p.d); }, [p.d]);
   const [list, setList] = useState<FoodEntry[]>([]);
   const [planRows, setPlanRows] = useState<PlanRow[]>([]);
   const [edit, setEdit] = useState<FoodEntry | null>(null);
@@ -86,16 +91,18 @@ export default function Food() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: E.paper }} edges={['top']}>
       <View style={st.bar}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={() => goBack(router, '/')} style={st.back}>
-          <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke={E.ink} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-        </Pressable>
+        {tab ? <View style={{ width: 36 }} /> : (
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={() => goBack(router, '/')} style={st.back}>
+            <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke={E.ink} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+          </Pressable>
+        )}
         <Text style={st.h1}>Food</Text>
         {day !== today ? (
           <Pressable accessibilityRole="button" onPress={() => setDay(today)} style={st.todayB}><Text style={st.todayT}>Today</Text></Pressable>
         ) : <View style={{ width: 60 }} />}
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 130, gap: 12 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tab ? 210 : 130, gap: 12 }}>
         {/* Week strip */}
         <View style={st.card}>
           <View style={st.week}>
@@ -177,7 +184,7 @@ export default function Food() {
         })}
       </ScrollView>
 
-      <View pointerEvents="box-none" style={st.fabWrap}>
+      <View pointerEvents="box-none" style={[st.fabWrap, tab && { bottom: 66 + Math.max(insets.bottom, 12) + 16 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Scan food" onPress={() => { track('scan_open', { where: 'food' }); scan(); }} style={st.fab}>
           <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M12 5v14M5 12h14" stroke="#fff" strokeWidth={3} strokeLinecap="round" /></Svg>
           <Text style={st.fabT}>Scan</Text>

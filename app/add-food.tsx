@@ -62,7 +62,7 @@ export default function AddFood() {
   }, [recent, q]);
   const sugg = useMemo(() => suggestions(40), []);
 
-  const toDay = () => router.dismissTo({ pathname: '/log-food', params: { d: day } });
+  const toDay = () => router.dismissTo({ pathname: '/food', params: { d: day } });
   const flash = (m: string) => { setToast(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(''), 1800); };
 
   const log = async (h: SheetFood, qty: number, slot: MealSlot) => {
@@ -116,7 +116,7 @@ export default function AddFood() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: E.surface }} edges={['top', 'bottom']}>
       <View style={st.bar}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={() => (mode !== 'search' && !p.mode ? setMode('search') : goBack(router, '/log-food'))} style={st.back}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={() => (mode !== 'search' && !p.mode ? setMode('search') : goBack(router, '/food'))} style={st.back}>
           <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke={E.ink} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`Logging to ${SLOT_NAME[meal]}. Change meal`} onPress={() => setPicker(!picker)} style={st.title}>
