@@ -128,7 +128,7 @@ export default function Progress() {
   const recapMonday = new Date().getDay() >= 1 && new Date().getDay() <= 2 ? (() => { const m = mondayOf(); m.setDate(m.getDate() - 7); return m; })() : mondayOf();
 
   return (
-    <Page header={<PageTitle title="Progress" right={
+    <Page style={{ gap: 20, paddingHorizontal: 20 }} header={<PageTitle title="Progress" right={
       <Pressable accessibilityRole="button" onPress={() => router.push('/weigh-in')} style={st.weighBtn} hitSlop={6}>
         <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M12 5v14M5 12h14" stroke="#fff" strokeWidth={2.8} strokeLinecap="round" /></Svg>
         <Text style={st.weighBtnT}>Weigh in</Text>
@@ -167,17 +167,17 @@ export default function Progress() {
         <Pressable accessibilityRole="button" onPress={() => lifts[0] && router.push({ pathname: '/exercise', params: { id: lifts[0].id } })} style={st.tile}>
           <Text style={st.tileK}>STRENGTH</Text>
           <Text style={[st.tileV, strength && strength.pct > 0 && { color: C.green }]}>{strength ? `${strength.pct > 0 ? '+' : ''}${strength.pct}%` : '–'}</Text>
-          <Text style={st.tileS} numberOfLines={2}>{strength ? `across ${strength.lifts} lift${strength.lifts > 1 ? 's' : ''}` : 'after 2 sessions'}</Text>
+          <Text style={st.tileS} numberOfLines={2}>{strength ? 'stronger' : 'after 2 workouts'}</Text>
         </Pressable>
         <View style={st.tile}>
           <Text style={st.tileK}>YOU BURN</Text>
           <Text style={st.tileV}>{maint ? fmt(maint.kcal) : '–'}</Text>
-          <Text style={st.tileS} numberOfLines={2}>{maint ? 'cal a day (your real maintenance)' : `log food ${Math.max(0, 10 - logDays)} more days`}</Text>
+          <Text style={st.tileS} numberOfLines={2}>{maint ? 'cal a day' : `${Math.max(0, 10 - logDays)} more food days`}</Text>
         </View>
         <Pressable accessibilityRole="button" onPress={() => router.push('/measure')} style={st.tile}>
-          <Text style={st.tileK}>WAIST</Text>
+          <Text style={st.tileK}>INCHES</Text>
           <Text style={[st.tileV, waistCh != null && waistCh < 0 && { color: C.green }]}>{waistCh != null ? `${waistCh > 0 ? '+' : ''}${waistCh}"` : mLast?.waist != null ? `${mLast.waist}"` : '–'}</Text>
-          <Text style={st.tileS} numberOfLines={2}>{waistCh != null ? 'since start' : 'tap to measure'}</Text>
+          <Text style={st.tileS} numberOfLines={2}>{waistCh != null ? 'waist' : 'tap to add'}</Text>
         </Pressable>
       </View>
 
@@ -370,7 +370,7 @@ const FILL = { position: 'absolute' as const, top: 0, left: 0, width: '100%' as 
 
 const st = StyleSheet.create({
   tiles: { flexDirection: 'row', gap: 10 },
-  tile: { flex: 1, minWidth: 0, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, paddingVertical: 14, paddingHorizontal: 12, gap: 3 },
+  tile: { flex: 1, minWidth: 0, borderRadius: 20, backgroundColor: C.card, paddingVertical: 16, paddingHorizontal: 14, gap: 4 },
   tileK: { fontFamily: F.bold, fontSize: 10.5, letterSpacing: 1, color: C.muted },
   tileV: { fontFamily: F.black, fontSize: 22, letterSpacing: -0.5, color: C.ink, fontVariant: ['tabular-nums'] },
   tileS: { fontFamily: F.medium, fontSize: 12, lineHeight: 16, color: C.muted },

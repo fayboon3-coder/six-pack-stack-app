@@ -47,17 +47,16 @@ export default function Exercise() {
   );
 
   return (
-    <Page header={header} tabs={false} style={{ gap: 14 }}>
+    <Page header={header} tabs={false} style={{ gap: 20, paddingHorizontal: 20 }}>
       <Text style={st.title} accessibilityRole="header">{name}</Text>
-      {!!exercises[id || '']?.cues?.length && <Text style={st.cue}>{exercises[id!].cues[0]}</Text>}
-
+      
       <View style={st.tiles}>
         <Tile v={best.w ? `${best.w}×${best.r}` : best.r ? `BW×${best.r}` : '–'} l="Best set" />
         <Tile v={best.e ? `${fmt(best.e)}` : '–'} l="Est. max (lbs)" />
         <Tile v={gain ? `${gain > 0 ? '+' : ''}${gain}%` : '–'} l="Since start" green={gain > 0} />
       </View>
 
-      <View style={st.card} onLayout={(e) => setW(e.nativeEvent.layout.width - 32)}>
+      <View style={st.card} onLayout={(e) => setW(e.nativeEvent.layout.width - 40)}>
         <Text style={st.cardK}>ESTIMATED MAX, EACH SESSION</Text>
         {maxes.filter((n) => n > 0).length >= 2 && w > 0 ? <Chart pts={(hist || []).map((s, k) => ({ d: s.date, v: maxes[k] })).filter((p) => p.v > 0)} width={w} /> : (
           <Text style={st.empty}>{hist == null ? 'Loading…' : 'Log this exercise twice and your strength line shows up here.'}</Text>
@@ -135,12 +134,12 @@ const st = StyleSheet.create({
   tile: { flex: 1, borderRadius: 18, backgroundColor: C.card, paddingVertical: 14, paddingHorizontal: 12, gap: 4 },
   tileV: { fontFamily: F.black, fontSize: 19, color: C.ink, fontVariant: ['tabular-nums'] },
   tileL: { fontFamily: F.semi, fontSize: 12, color: C.muted },
-  card: { borderRadius: 20, borderWidth: 1, borderColor: C.line, padding: 16, gap: 8 },
+  card: { borderRadius: 22, backgroundColor: C.card, padding: 20, gap: 10 },
   cardK: { fontFamily: F.bold, fontSize: 11, letterSpacing: 1.2, color: C.muted },
   meta: { fontFamily: F.medium, fontSize: 12.5, color: C.muted },
   empty: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.muted, paddingVertical: 8 },
-  sRow: { flexDirection: 'row', gap: 14, paddingVertical: 12 },
-  hair: { borderTopWidth: 1, borderTopColor: '#eceef3' },
+  sRow: { flexDirection: 'row', gap: 16, paddingVertical: 16 },
+  hair: { borderTopWidth: 1, borderTopColor: '#e3e6ee' },
   sDate: { width: 56, fontFamily: F.bold, fontSize: 14, color: C.ink },
   sSets: { fontFamily: F.semi, fontSize: 14, color: C.ink, fontVariant: ['tabular-nums'] },
   noteCard: { borderRadius: 16, backgroundColor: '#fff8e6', borderWidth: 1, borderColor: '#f0deb0', padding: 14, gap: 2 },

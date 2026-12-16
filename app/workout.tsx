@@ -83,6 +83,7 @@ export default function Workout() {
   const [listOpen, setListOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteText, setNoteText] = useState('');
+  const [moreOpen, setMoreOpen] = useState(false);
   const buzzed = useRef(false);
   const scroll = useRef<any>(null);
 
@@ -240,7 +241,7 @@ export default function Workout() {
   const bar = isBarbell(id);
   const ups = warmups(workW, bar);
   const showWarm = i === 0 || (i === 1 && !lower && LOWER.test(day.x[0][0])) || bar;
-  const warmShown = ups.length > 0 && showWarm && (warmOpen[id] ?? !list.some((e) => e.done));
+  const warmShown = ups.length > 0 && showWarm && !!warmOpen[id];
   const doneAll = Object.values(entries).flat().filter((e) => e.done);
   const volume = volumeOf(doneAll.map((e) => ({ w: Number(e.w) || 0, r: Number(e.r) || 0 })));
 
@@ -308,7 +309,6 @@ export default function Workout() {
             <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" stroke={C.ink} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
             <Text style={st.shareT}>Share this workout</Text>
           </Pressable>
-          <RemindersCard compact />
           <CoachCard where="workout_done" title="Want me in your corner for the next 12 weeks?"
             body="Your plan in 48 hours, Sunday check-ins with me, and you can text me anytime on WhatsApp." />
           <Button title="Done" onPress={() => goBack(router, '/')} />
@@ -351,21 +351,20 @@ export default function Workout() {
         </Pressable>
       </View>
 
-      <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28, gap: 14 }} keyboardShouldPersistTaps="handled"
+      <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 36, gap: 22 }} keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets>
         <FormVideo id={info?.video} name={exName(id, plan)} target={`${nSets} sets · ${repsOf(ex[1])} reps`} cues={(info?.cues || []).slice(0, 3)} height={196} />
 
         {/* Name and actions */}
-        <View style={{ gap: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-            <Text style={st.exNum}>{i + 1}/{day.x.length}</Text>
-            <Text style={st.exName} accessibilityRole="header">{exName(id, plan)}</Text>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            <Chip label="History" onPress={() => router.push({ pathname: '/exercise', params: { id } })} />
-            <Chip label={notes[id] ? 'Edit note' : 'Add note'} onPress={() => { setNoteText(notes[id] || ''); setNoteOpen(true); }} />
-            {canSwap && <Chip label="Swap" icon={<SwapIcon size={14} />} onPress={() => setSwapOpen(true)} />}
-            {!last && <Chip label={pair && pair[0] === i ? 'Unlink superset' : pair ? 'In a superset' : 'Superset with next'} on={!!pair} onPress={async () => { if (pair && pair[1] === i) return; setSupers(await toggleSuperset(day.t, i)); }} />}
+        <View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={st.exNum}>Exercise {i + 1} of {day.x.length}</Text>
+              <Text style={st.exName} accessibilityRole="header">{exName(id, plan)}</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="More options" onPress={() => setMoreOpen(true)} hitSlop={8} style={st.more}>
+              <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M5 12h.01M12 12h.01M19 12h.01" stroke={C.ink} strokeWidth={3.6} strokeLinecap="round" /></Svg>
+            </Pressable>
           </View>
         </View>
 
@@ -379,9 +378,8 @@ export default function Workout() {
         {/* Today's target */}
         {!!sug && (
           <View style={[st.target, sug.tag === 'up' && st.targetUp, (sug as any).swap && st.targetWarn]}>
-            <View style={[st.tagDot, sug.tag === 'up' && { backgroundColor: C.green }]}><Text style={st.tagT}>{tag}</Text></View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={st.targetK}>TODAY'S TARGET</Text>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={st.targetK}>{sug.tag === 'up' ? 'GO UP TODAY' : "TODAY'S TARGET"}</Text>
               <Text style={st.targetV}>{sug.weight != null ? `${sug.weight} lbs × ${sug.reps}` : `${sug.reps} reps`}{sug.extraSet ? '  · +1 set' : ''}</Text>
               <Text style={st.targetN}>{sug.note}</Text>
               {bar && sug.weight != null && sug.weight > 45 && <Text style={st.plates}>Plates: {platesLabel(sug.weight)}</Text>}
@@ -394,14 +392,13 @@ export default function Workout() {
             <Text style={st.noteT}>{notes[id]}</Text>
           </Pressable>
         )}
-        {!!ex[2] && <Text style={st.coachNote}>{ex[2]}</Text>}
 
         {/* Warm-up */}
         {ups.length > 0 && showWarm && (
           <View style={st.table}>
             <Pressable accessibilityRole="button" onPress={() => setWarmOpen({ ...warmOpen, [id]: !warmShown })} style={st.warmHead}>
-              <Text style={st.warmK}>Warm-up sets</Text>
-              <Text style={st.warmS}>{(warm[id] || []).filter(Boolean).length}/{ups.length} · {warmShown ? 'Hide' : 'Show'}</Text>
+              <Text style={st.warmK}>Warm-up · {ups.length} sets</Text>
+              <Text style={st.warmS}>{warmShown ? 'Hide' : 'Show'}</Text>
             </Pressable>
             {warmShown && ups.map((u, k) => {
               const on = !!(warm[id] || [])[k];
@@ -450,18 +447,14 @@ export default function Workout() {
           })}
           <View style={[st.row, st.hair, { justifyContent: 'center', gap: 10 }]}>
             <Pressable accessibilityRole="button" onPress={() => setExtra({ ...extra, [id]: (extra[id] || 0) + 1 })} style={st.addSet}><Text style={st.addSetT}>+ Add set</Text></Pressable>
-            {nSets > 1 && !list[nSets - 1]?.done && (
-              <Pressable accessibilityRole="button" onPress={() => setExtra({ ...extra, [id]: (extra[id] || 0) - 1 })} style={st.addSet}><Text style={[st.addSetT, { color: C.muted }]}>Remove set</Text></Pressable>
-            )}
           </View>
         </View>
-        {best.w > 0 && <Text style={st.bestLine}>Your best: {best.w} × {best.r} · est. max {best.e} lbs</Text>}
 
         {/* How it felt: drives next time's target */}
         {allDone && (
           <View style={st.feel}>
             <Text style={st.feelH}>How did that feel?</Text>
-            <Text style={st.feelS}>Sets next time's weight for you.</Text>
+            <Text style={st.feelS}>One tap. It sets next time's weight.</Text>
             <View style={st.feelGrid}>
               {FEELS.map((x) => (
                 <Pressable key={x.k} accessibilityRole="radio" accessibilityState={{ selected: f.feel === x.k }} onPress={() => setFeel({ feel: x.k })} style={[st.feelB, f.feel === x.k && st.feelOn]}>
@@ -470,14 +463,10 @@ export default function Workout() {
                 </Pressable>
               ))}
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-              <Text style={[st.feelS, { flex: 1 }]}>Joints feel OK?</Text>
-              {[[false, 'Yes'], [true, 'Some pain']].map(([v, l]) => (
-                <Pressable key={String(l)} accessibilityRole="radio" accessibilityState={{ selected: !!f.joints === v }} onPress={() => setFeel({ joints: v as boolean, feel: f.feel || 'right' })} style={[st.pill, !!f.joints === v && f.feel && st.pillOn]}>
-                  <Text style={[st.pillT, !!f.joints === v && f.feel && { color: '#fff' }]}>{l as string}</Text>
-                </Pressable>
-              ))}
-            </View>
+            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!f.joints }} onPress={() => setFeel({ joints: !f.joints, feel: f.feel || 'right' })} style={st.jointRow}>
+              <View style={[st.box, f.joints && { backgroundColor: C.red, borderColor: C.red }]}>{f.joints && <CheckIcon color="#fff" size={13} />}</View>
+              <Text style={st.jointT}>My joints hurt</Text>
+            </Pressable>
           </View>
         )}
       </ScrollView>
@@ -557,6 +546,27 @@ export default function Workout() {
         </View>
       </Modal>
 
+      {/* More: everything that isn't needed every set */}
+      <Modal visible={moreOpen} transparent animationType="slide" onRequestClose={() => setMoreOpen(false)}>
+        <Pressable style={st.scrim} onPress={() => setMoreOpen(false)} />
+        <View style={st.sheet}>
+          <View style={st.grab} />
+          <Text style={st.sheetH}>{exName(id, plan)}</Text>
+          {[
+            { show: true, label: 'History and best sets', on: () => router.push({ pathname: '/exercise', params: { id } }) },
+            { show: true, label: notes[id] ? 'Edit note' : 'Add a note', on: () => { setNoteText(notes[id] || ''); setNoteOpen(true); } },
+            { show: canSwap, label: 'Swap exercise', on: () => setSwapOpen(true) },
+            { show: !last && !(pair && pair[1] === i), label: pair ? 'Stop superset' : `Superset with ${!last ? exName(day.x[i + 1][0], plan) : ''}`, on: async () => setSupers(await toggleSuperset(day.t, i)) },
+            { show: nSets > 1 && !list[nSets - 1]?.done, label: 'Remove last set', on: () => setExtra({ ...extra, [id]: (extra[id] || 0) - 1 }) },
+          ].filter((o) => o.show).map((o, k) => (
+            <Pressable key={o.label} accessibilityRole="button" onPress={() => { setMoreOpen(false); o.on(); }} style={[st.optRow, k > 0 && st.hair]}>
+              <Text style={st.optT}>{o.label}</Text>
+              <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M9 5l7 7-7 7" stroke={C.muted} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+            </Pressable>
+          ))}
+        </View>
+      </Modal>
+
       {/* Note */}
       <Modal visible={noteOpen} transparent animationType="fade" onRequestClose={() => setNoteOpen(false)}>
         <Pressable style={st.scrim} onPress={() => setNoteOpen(false)} />
@@ -590,39 +600,45 @@ function Tick({ on, onPress, label, big }: { on: boolean; onPress: () => void; l
 }
 
 const st = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 16 },
   topT: { fontFamily: F.xbold, fontSize: 15, color: C.ink, flex: 1 },
   clock: { fontFamily: F.bold, fontSize: 14, color: C.muted, fontVariant: ['tabular-nums'] },
   progress: { flexDirection: 'row', gap: 4 },
   seg: { flex: 1, height: 5, borderRadius: 3 },
   listBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
-  exNum: { fontFamily: F.bold, fontSize: 14, color: C.red },
-  exName: { flex: 1, fontFamily: F.black, fontSize: 26, letterSpacing: -0.6, color: C.ink },
+  exNum: { fontFamily: F.semi, fontSize: 13, color: C.muted, marginBottom: 4 },
+  more: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  optRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 18, paddingHorizontal: 4 },
+  optT: { fontFamily: F.semi, fontSize: 17, color: C.ink },
+  jointRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 8 },
+  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: '#c9ced9', alignItems: 'center', justifyContent: 'center' },
+  jointT: { fontFamily: F.semi, fontSize: 15, color: C.ink },
+  exName: { fontFamily: F.black, fontSize: 24, lineHeight: 29, letterSpacing: -0.6, color: C.ink },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1.5, borderColor: '#dfe2ea', backgroundColor: C.bg },
   chipT: { fontFamily: F.bold, fontSize: 14, color: C.ink },
   superBand: { borderRadius: 14, backgroundColor: '#eef1f8', paddingVertical: 10, paddingHorizontal: 14, gap: 2 },
   superK: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.2, color: C.red },
   superT: { fontFamily: F.semi, fontSize: 14, color: C.ink },
-  target: { flexDirection: 'row', gap: 14, padding: 16, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.line },
-  targetUp: { backgroundColor: '#e9f6ef', borderColor: 'rgba(18,128,79,0.25)' },
-  targetWarn: { backgroundColor: '#fff6e8', borderColor: 'rgba(168,100,0,0.3)' },
+  target: { flexDirection: 'row', paddingVertical: 18, paddingHorizontal: 20, borderRadius: 22, backgroundColor: C.card },
+  targetUp: { backgroundColor: '#e9f6ef' },
+  targetWarn: { backgroundColor: '#fff6e8' },
   tagDot: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   tagT: { fontFamily: F.black, fontSize: 14, color: '#fff' },
-  targetK: { fontFamily: F.bold, fontSize: 11, letterSpacing: 1.2, color: C.muted },
-  targetV: { fontFamily: F.black, fontSize: 22, letterSpacing: -0.4, color: C.ink },
-  targetN: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.ink },
+  targetK: { fontFamily: F.bold, fontSize: 11, letterSpacing: 1.3, color: C.muted },
+  targetV: { fontFamily: F.black, fontSize: 26, letterSpacing: -0.6, color: C.ink },
+  targetN: { fontFamily: F.medium, fontSize: 15, lineHeight: 21, color: C.muted },
   plates: { fontFamily: F.semi, fontSize: 13, color: C.muted, marginTop: 4 },
   noteCard: { borderRadius: 16, backgroundColor: '#fff8e6', borderWidth: 1, borderColor: '#f0deb0', padding: 14, gap: 2 },
   noteK: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.2, color: '#a86400' },
   noteT: { fontFamily: F.medium, fontSize: 15, lineHeight: 21, color: C.ink },
   coachNote: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.muted },
-  table: { backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, borderRadius: 20, overflow: 'hidden' },
-  warmHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, backgroundColor: '#fbf7ee' },
-  warmK: { fontFamily: F.xbold, fontSize: 14, color: '#a86400' },
-  warmS: { fontFamily: F.semi, fontSize: 13, color: '#a86400' },
+  table: { backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, borderRadius: 22, overflow: 'hidden' },
+  warmHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 16 },
+  warmK: { fontFamily: F.bold, fontSize: 15, color: C.ink },
+  warmS: { fontFamily: F.semi, fontSize: 14, color: C.muted },
   warmV: { fontFamily: F.bold, fontSize: 16, color: C.ink, fontVariant: ['tabular-nums'], marginRight: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 60 },
-  headRow: { minHeight: 40, backgroundColor: C.card },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, minHeight: 68 },
+  headRow: { minHeight: 44 },
   hair: { borderTopWidth: 1, borderTopColor: '#eceef3' },
   rowDone: { backgroundColor: '#eef8f2' },
   rowActive: { backgroundColor: '#fbfbfd' },
@@ -636,18 +652,18 @@ const st = StyleSheet.create({
   addSet: { paddingVertical: 12, paddingHorizontal: 12 },
   addSetT: { fontFamily: F.bold, fontSize: 14, color: C.ink },
   bestLine: { fontFamily: F.semi, fontSize: 13, color: C.muted, textAlign: 'center' },
-  feel: { borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, padding: 16, gap: 8 },
-  feelH: { fontFamily: F.black, fontSize: 19, color: C.ink },
+  feel: { borderRadius: 22, backgroundColor: C.card, padding: 20, gap: 10 },
+  feelH: { fontFamily: F.black, fontSize: 21, color: C.ink },
   feelS: { fontFamily: F.medium, fontSize: 14, color: C.muted },
-  feelGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  feelB: { width: '48%', flexGrow: 1, borderRadius: 14, borderWidth: 1.5, borderColor: '#dfe2ea', backgroundColor: C.bg, paddingVertical: 12, paddingHorizontal: 12 },
+  feelGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 },
+  feelB: { width: '46%', flexGrow: 1, borderRadius: 16, backgroundColor: C.bg, paddingVertical: 16, paddingHorizontal: 16 },
   feelOn: { backgroundColor: C.navy, borderColor: C.navy },
   feelT: { fontFamily: F.bold, fontSize: 15, color: C.ink },
   feelSub: { fontFamily: F.medium, fontSize: 12, color: C.muted, marginTop: 2 },
   pill: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1.5, borderColor: '#dfe2ea', justifyContent: 'center', backgroundColor: C.bg },
   pillOn: { backgroundColor: C.navy, borderColor: C.navy },
   pillT: { fontFamily: F.bold, fontSize: 14, color: C.ink },
-  footer: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, borderTopWidth: 1, borderTopColor: '#e6e8ef', backgroundColor: C.bg },
+  footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10, backgroundColor: C.bg },
   next: { flex: 1, height: 56, borderRadius: 28, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   nextReady: { backgroundColor: C.red },
   nextT: { fontFamily: F.bold, fontSize: 17, color: '#fff' },
@@ -666,7 +682,7 @@ const st = StyleSheet.create({
   accBtn: { backgroundColor: C.navy, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8 },
   accBtnText: { fontFamily: F.black, fontSize: 14, color: '#fff' },
   scrim: { flex: 1, backgroundColor: 'rgba(10,14,30,0.45)' },
-  sheet: { backgroundColor: C.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 34 },
+  sheet: { backgroundColor: C.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 24, paddingTop: 14, paddingBottom: 40 },
   grab: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#d5d9e3', marginBottom: 12 },
   sheetH: { fontFamily: F.black, fontSize: 22, color: C.ink, marginBottom: 10 },
   sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 14 },

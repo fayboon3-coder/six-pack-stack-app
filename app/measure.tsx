@@ -48,7 +48,7 @@ export default function MeasureScreen() {
   );
 
   return (
-    <Page header={header} footer={footer} tabs={false} style={{ gap: 12 }}>
+    <Page header={header} footer={footer} tabs={false} style={{ gap: 16, paddingHorizontal: 20 }}>
       <Text style={st.title}>Inches, every 2 weeks</Text>
       <Text style={st.sub}>Same time of day, tape snug but not tight. Your waist shrinking while the scale stalls means you're still losing fat.</Text>
       {MEASURES.map(({ k, label, how }) => {
@@ -77,7 +77,7 @@ const st = StyleSheet.create({
   headT: { fontFamily: F.bold, fontSize: 16, color: C.ink },
   title: { fontFamily: F.black, fontSize: 28, letterSpacing: -0.6, color: C.ink },
   sub: { fontFamily: F.medium, fontSize: 15, lineHeight: 22, color: C.muted, marginBottom: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: 20, backgroundColor: C.card },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 18, paddingHorizontal: 18, borderRadius: 22, backgroundColor: C.card },
   label: { fontFamily: F.xbold, fontSize: 17, color: C.ink },
   how: { fontFamily: F.medium, fontSize: 13, color: C.muted },
   was: { fontFamily: F.semi, fontSize: 12.5, color: C.green, marginTop: 2 },
