@@ -197,7 +197,10 @@ export async function describeMeal(text: string): Promise<{ ok: true; meal: Meal
       const sum = (k: string) => items.reduce((n: number, x: any) => n + (x[k] || 0), 0);
       return { ok: true, meal: { items, total: { name: m.title ? String(m.title) : cap(t), kcal: sum('kcal'), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat'), fiber: sum('fiber'), sugar: sum('sugar'), sodium: sum('sodium') } as any, note: m.note, confidence: m.confidence } };
     }
-    if (!r.ok && r.reason === 'limit') return local() || r;
+    // The AI couldn't answer: fall back to the phone's food list, but say it's a rough guess so the numbers get checked.
+    const l = local();
+    if (l) return { ok: true, meal: { ...l.meal, confidence: 'low', note: "Rough guess from the built-in food list (Stack couldn't be reached). Tap it to check the numbers." } };
+    return r.ok ? { ok: false, reason: 'unclear', msg: "I couldn't match that to foods. Try naming each food, like \"6 oz steak, 1 cup rice\"." } : r;
   }
   return local() || { ok: false, reason: 'unclear', msg: "I couldn't match that to foods. Try naming each food, like \"6 oz steak, 1 cup rice\"." };
 }

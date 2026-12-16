@@ -129,24 +129,29 @@ export function FoodDay({ tab = false, embed = false }: { tab?: boolean; embed?:
         </View>
 
         {/* Calories */}
-        <View style={st.card}>
+        <View style={[st.card, st.calCard]}>
           <View style={st.calHead}>
             <Text style={st.cardT}>Calories</Text>
-            <Text style={st.goal}>Goal {fmt(kGoal)}</Text>
+            <Text style={st.formula}>Goal − Food = Left</Text>
           </View>
-          <Text style={st.formula}>Calories left = Goal − Food</Text>
-          <View style={st.calRow}>
-            <Stat v={fmt(eaten)} l="Food" />
+          <View style={st.ringWrap}>
             <Ring pct={eaten / kGoal} over={left < 0}>
               <Text style={[st.ringN, left < 0 && { color: E.red }]}>{fmt(Math.abs(left))}</Text>
-              <Text style={st.ringL}>{left < 0 ? 'Calories over' : 'Calories left'}</Text>
+              <Text style={st.ringL}>{left < 0 ? 'calories over' : 'calories left'}</Text>
             </Ring>
+          </View>
+          <View style={st.calRow}>
+            <Stat v={fmt(eaten)} l="Food" />
+            <View style={st.vRule} />
             <Stat v={fmt(kGoal)} l="Goal" />
           </View>
+          <View style={st.hRule} />
           <View style={st.grid}>
-            <Macro label="Protein" v={protein} goal={pGoal} unit="g" color={E.red} />
-            <Macro label="Carbs" v={t.carbs} goal={cGoal} unit="g" color="#d79a2b" />
-            <Macro label="Fat" v={t.fat} goal={fGoal} unit="g" color="#6b7ae0" />
+            <Macro label="Protein" v={protein} goal={pGoal} unit="g" color={E.red} big />
+            <Macro label="Carbs" v={t.carbs} goal={cGoal} unit="g" color="#d79a2b" big />
+            <Macro label="Fat" v={t.fat} goal={fGoal} unit="g" color="#6b7ae0" big />
+          </View>
+          <View style={[st.grid, { marginTop: 22 }]}>
             <Macro label="Fiber" v={t.fiber} goal={30} unit="g" color="#3f9b6c" />
             <Macro label="Sugar" v={t.sugar} goal={50} unit="g" color="#c46aa0" limit />
             <Macro label="Sodium" v={t.sodium} goal={2300} unit="mg" color="#5d8fb8" limit />
@@ -211,7 +216,7 @@ export function FoodDay({ tab = false, embed = false }: { tab?: boolean; embed?:
   );
 
   // On Today the food day sits inside Today's own scroll, with the Scan button floating above the tab bar.
-  if (embed) return <View style={{ gap: 12 }}>{body}{sheet}</View>;
+  if (embed) return <View style={{ gap: 16 }}>{body}{sheet}</View>;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: E.paper }} edges={['top']}>
@@ -227,7 +232,7 @@ export function FoodDay({ tab = false, embed = false }: { tab?: boolean; embed?:
         ) : <View style={{ width: 60 }} />}
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tab ? 210 : 130, gap: 12 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tab ? 210 : 130, gap: 16 }}>
         {body}
       </ScrollView>
 
@@ -292,7 +297,7 @@ function Progress({ id, at }: { id: string; at?: number }) {
 }
 
 function Ring({ pct, over, children }: { pct: number; over?: boolean; children: React.ReactNode }) {
-  const size = 132, sw = 10, r = (size - sw) / 2, c = 2 * Math.PI * r;
+  const size = 184, sw = 12, r = (size - sw) / 2, c = 2 * Math.PI * r;
   const a = useRef(new Animated.Value(0)).current;
   const [v, setV] = useState(0);
   useEffect(() => {
@@ -314,14 +319,13 @@ function Ring({ pct, over, children }: { pct: number; over?: boolean; children: 
 const Stat = ({ v, l }: { v: string; l: string }) => (
   <View style={{ alignItems: 'center', width: 80 }}><Text style={st.statV}>{v}</Text><Text style={st.statL}>{l}</Text></View>
 );
-function Macro({ label, v, goal, unit, color, limit }: { label: string; v: number; goal: number; unit: string; color: string; limit?: boolean }) {
+function Macro({ label, v, goal, unit, color, limit, big }: { label: string; v: number; goal: number; unit: string; color: string; limit?: boolean; big?: boolean }) {
   const over = limit && v > goal;
   return (
     <View style={st.macro}>
-      <View style={st.macroTop}>
-        <Text style={st.macroL}>{label}</Text>
-        <Text style={st.macroV}><Text style={over ? { color: E.red } : undefined}>{fmt(v)}</Text><Text style={st.macroG}>/{fmt(goal)}{unit}</Text></Text>
-      </View>
+      <Text style={st.macroL}>{label}</Text>
+      <Text style={[big ? st.macroVBig : st.macroV, over && { color: E.red }]} numberOfLines={1} adjustsFontSizeToFit>{fmt(v)}</Text>
+      <Text style={st.macroG} numberOfLines={1}>of {fmt(goal)} {unit}</Text>
       <View style={st.track}><View style={[st.barIn, { width: `${Math.min(100, (v / Math.max(1, goal)) * 100)}%`, backgroundColor: over ? E.red : color }]} /></View>
     </View>
   );
@@ -333,11 +337,15 @@ const st = StyleSheet.create({
   h1: { fontFamily: F.black, fontSize: 22, letterSpacing: -0.6, color: E.ink },
   todayB: { height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: E.ink, justifyContent: 'center' },
   todayT: { fontFamily: F.bold, fontSize: 13, color: '#fff' },
-  card: { backgroundColor: E.surface, borderRadius: 22, borderWidth: 1, borderColor: E.hair, padding: 16 },
+  card: { backgroundColor: E.surface, borderRadius: 24, borderWidth: 1, borderColor: E.hair, paddingVertical: 18, paddingHorizontal: 20 },
+  calCard: { paddingTop: 22, paddingBottom: 24 },
+  ringWrap: { alignItems: 'center', marginTop: 22, marginBottom: 18 },
+  vRule: { width: 1, height: 36, backgroundColor: E.hair },
+  hRule: { height: 1, backgroundColor: E.hair, marginTop: 22, marginBottom: 20 },
   cardT: { fontFamily: F.xbold, fontSize: 19, letterSpacing: -0.4, color: E.ink },
   week: { flexDirection: 'row', alignItems: 'center' },
   arrow: { width: 18, alignItems: 'center' },
-  dayCol: { flex: 1, alignItems: 'center', gap: 6 },
+  dayCol: { flex: 1, alignItems: 'center', gap: 8 },
   dow: { fontFamily: F.semi, fontSize: 12, color: E.faint },
   dayNum: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   dayOn: { backgroundColor: E.ink },
@@ -346,26 +354,27 @@ const st = StyleSheet.create({
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: E.red },
   calHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   goal: { fontFamily: F.semi, fontSize: 14, color: E.ink },
-  formula: { fontFamily: F.medium, fontSize: 12, color: E.faint, marginTop: 2 },
-  calRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 14 },
-  ringN: { fontFamily: F.black, fontSize: 30, letterSpacing: -1, color: E.ink, fontVariant: ['tabular-nums'] },
-  ringL: { fontFamily: F.semi, fontSize: 12, color: E.sub },
-  statV: { fontFamily: F.xbold, fontSize: 20, color: E.ink, fontVariant: ['tabular-nums'] },
-  statL: { fontFamily: F.semi, fontSize: 12, color: E.sub, marginTop: 2 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, columnGap: 16 },
-  macro: { width: '46%', flexGrow: 1, gap: 6 },
+  formula: { fontFamily: F.medium, fontSize: 12.5, color: E.faint },
+  calRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
+  ringN: { fontFamily: F.black, fontSize: 40, letterSpacing: -1.4, color: E.ink, fontVariant: ['tabular-nums'] },
+  ringL: { fontFamily: F.semi, fontSize: 13, color: E.sub, marginTop: 2 },
+  statV: { fontFamily: F.xbold, fontSize: 22, color: E.ink, fontVariant: ['tabular-nums'], textAlign: 'center' },
+  statL: { fontFamily: F.semi, fontSize: 12.5, color: E.sub, marginTop: 4, textAlign: 'center' },
+  grid: { flexDirection: 'row', columnGap: 18 },
+  macro: { flex: 1, minWidth: 0 },
   macroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  macroL: { fontFamily: F.semi, fontSize: 13, color: E.ink },
-  macroV: { fontFamily: F.bold, fontSize: 13, color: E.ink, fontVariant: ['tabular-nums'] },
-  macroG: { fontFamily: F.medium, fontSize: 11.5, color: E.faint },
-  track: { height: 4, borderRadius: 2, backgroundColor: E.soft, overflow: 'hidden' },
-  barIn: { height: 4, borderRadius: 2 },
+  macroL: { fontFamily: F.semi, fontSize: 12.5, color: E.sub },
+  macroV: { fontFamily: F.xbold, fontSize: 17, color: E.ink, fontVariant: ['tabular-nums'], marginTop: 4 },
+  macroVBig: { fontFamily: F.black, fontSize: 24, letterSpacing: -0.6, color: E.ink, fontVariant: ['tabular-nums'], marginTop: 4 },
+  macroG: { fontFamily: F.medium, fontSize: 11.5, color: E.faint, marginTop: 1, marginBottom: 8 },
+  track: { height: 5, borderRadius: 3, backgroundColor: E.soft, overflow: 'hidden' },
+  barIn: { height: 5, borderRadius: 3 },
   mealHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   mealK: { fontFamily: F.semi, fontSize: 12.5, color: E.sub, marginTop: 2 },
   logB: { height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: E.paper, justifyContent: 'center' },
   logBT: { fontFamily: F.bold, fontSize: 14, color: E.ink },
-  rule: { height: 1.5, backgroundColor: E.ink, marginTop: 12, marginBottom: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  rule: { height: 1, backgroundColor: E.hair, marginTop: 14, marginBottom: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
   thumb: { width: 48, height: 48, borderRadius: 12, backgroundColor: E.soft },
   thumbDim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 12, backgroundColor: 'rgba(16,23,42,0.55)', alignItems: 'center', justifyContent: 'center' },
   pct: { fontFamily: F.bold, fontSize: 13, color: '#fff' },
