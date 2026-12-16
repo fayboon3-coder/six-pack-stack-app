@@ -8,7 +8,7 @@ import Svg, { Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import { useAuth } from '../src/lib/auth';
-import { C, F } from '../src/lib/theme';
+import { C, E, F } from '../src/lib/theme';
 import { Button } from '../src/components/ui';
 import { CheckIcon, FlameIcon, TrophyIcon } from '../src/components/icons';
 import { exercises, repsOf, setsFor, weekOf } from '../src/lib/program';
@@ -83,6 +83,7 @@ export default function Workout() {
   const [videoFor, setVideoFor] = useState<number | null>(null);
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const [noteText, setNoteText] = useState('');
+  const [openDone, setOpenDone] = useState<Record<string, boolean>>({});
   const buzzed = useRef(false);
 
   useEffect(() => { if (isLocked(profile, week)) router.replace('/unlock'); }, [profile, week]);
@@ -281,8 +282,9 @@ export default function Workout() {
   const moreEx = moreFor != null ? calc(moreFor) : null;
   const morePair = moreFor != null ? supers.find((p) => p[0] === moreFor || p[1] === moreFor) : undefined;
 
+  const totalSets = day.x.reduce((n, _, k) => n + calc(k).nSets, 0);
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: C.bg }}>
+    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: E.paper }}>
       {!!pr && (
         <View style={st.prBanner} accessibilityLiveRegion="polite">
           <TrophyIcon color="#fff" size={22} />
@@ -303,12 +305,15 @@ export default function Workout() {
 
       {/* Duration · Volume · Sets */}
       <View style={st.stats}>
-        <Stat v={mmss(elapsed)} l="Duration" />
-        <Stat v={`${fmt(volume)} lbs`} l="Volume" />
-        <Stat v={String(doneAll.length)} l="Sets" />
+        <View style={{ flexDirection: 'row' }}>
+          <Stat v={mmss(elapsed)} l="Duration" />
+          <Stat v={`${fmt(volume)} lbs`} l="Volume" />
+          <Stat v={`${doneAll.length}/${totalSets}`} l="Sets" />
+        </View>
+        <View style={st.progTrack}><View style={[st.progFill, { width: `${Math.min(100, (doneAll.length / Math.max(1, totalSets)) * 100)}%` }]} /></View>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: restUntil ? 140 : 60 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: restUntil ? 140 : 60, gap: 14 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets>
         {day.x.map((_, k) => {
           const { ex, id, p0, sug, nSets, list } = calc(k);
           const bar = isBarbell(id);
@@ -319,25 +324,32 @@ export default function Workout() {
           const f = felt[id] || {};
           const pair = supers.find((p) => p[0] === k || p[1] === k);
           const nextUndone = list.findIndex((e) => !e.done);
+          const folded = allDone && !!f.feel && !openDone[id];
           return (
-            <View key={id + k} style={[st.ex, k > 0 && st.exLine]}>
+            <View key={id + k} style={[st.ex, allDone && st.exDone]}>
               {/* Exercise header */}
               <View style={st.exHead}>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Watch ${exName(id, plan)} form`} onPress={() => setVideoFor(k)}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Watch ${exName(id, plan)} form`} onPress={() => setVideoFor(k)} style={st.thumbWrap}>
                   <Thumb video={exercises[id]?.video} style={st.thumb} />
+                  <View style={st.play}><Svg width={10} height={10} viewBox="0 0 24 24"><Path d="M8 5v14l11-7z" fill="#fff" /></Svg></View>
                 </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/exercise', params: { id } })} style={{ flex: 1, minWidth: 0 }}>
+                <Pressable accessibilityRole="button" onPress={() => (folded ? setOpenDone({ ...openDone, [id]: true }) : router.push({ pathname: '/exercise', params: { id } }))} style={{ flex: 1, minWidth: 0 }}>
                   <Text style={st.exName} numberOfLines={2}>{exName(id, plan)}</Text>
-                  {!!pair && <Text style={st.superT}>Superset {pair[0] === k ? '· then next' : '· with above'}</Text>}
+                  <Text style={st.exSub}>{allDone ? `${list.length} sets done` : `${nSets} sets · ${repsOf(ex[1])} reps`}{pair ? ' · Superset' : ''}</Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="More options" onPress={() => setMoreFor(k)} hitSlop={10} style={st.iconBtn}>
-                  <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M5 12h.01M12 12h.01M19 12h.01" stroke={C.ink} strokeWidth={3.6} strokeLinecap="round" /></Svg>
-                </Pressable>
+                {allDone ? (
+                  <View style={st.doneDot}><CheckIcon color="#fff" size={14} /></View>
+                ) : (
+                  <Pressable accessibilityRole="button" accessibilityLabel="More options" onPress={() => setMoreFor(k)} hitSlop={10} style={st.iconBtn}>
+                    <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M5 12h.01M12 12h.01M19 12h.01" stroke={C.ink} strokeWidth={3.6} strokeLinecap="round" /></Svg>
+                  </Pressable>
+                )}
               </View>
+              {!folded && (<>
 
               {/* Target, one line */}
-              {!!sug && (
-                <View style={st.targetRow}>
+              {!!sug && !allDone && (
+                <View style={[st.targetRow, sug.tag === 'up' && { backgroundColor: E.greenTint }]}>
                   <View style={[st.dot, { backgroundColor: sug.tag === 'up' ? C.green : sug.swap ? '#c47a00' : C.navy }]} />
                   <Text style={st.targetT} numberOfLines={2}>
                     <Text style={{ fontFamily: F.bold, color: sug.tag === 'up' ? C.green : C.ink }}>{sug.weight != null ? `${sug.weight} × ${sug.reps}` : `${sug.reps} reps`}</Text>
@@ -407,7 +419,7 @@ export default function Workout() {
                   <Text style={st.feelH}>How did it feel?</Text>
                   <View style={st.feelRow}>
                     {FEELS.map((x) => (
-                      <Pressable key={x.k} accessibilityRole="radio" accessibilityState={{ selected: f.feel === x.k }} onPress={() => setFeel(id, { feel: x.k })} style={[st.feelB, f.feel === x.k && st.feelOn]}>
+                      <Pressable key={x.k} accessibilityRole="radio" accessibilityState={{ selected: f.feel === x.k }} onPress={() => { setOpenDone({ ...openDone, [id]: false }); setFeel(id, { feel: x.k }); }} style={[st.feelB, f.feel === x.k && st.feelOn]}>
                         <Text style={[st.feelT, f.feel === x.k && { color: '#fff' }]}>{x.label}</Text>
                       </Pressable>
                     ))}
@@ -418,15 +430,11 @@ export default function Workout() {
                   </Pressable>
                 </View>
               )}
+              </>)}
             </View>
           );
         })}
 
-        <View style={{ paddingHorizontal: 20, paddingTop: 28 }}>
-          <Pressable accessibilityRole="button" onPress={() => (doneAll.length ? setConfirmEnd(true) : exit())} style={st.bigFinish}>
-            <Text style={st.bigFinishT}>Finish workout</Text>
-          </Pressable>
-        </View>
       </ScrollView>
 
       {Platform.OS === 'ios' && (
@@ -538,45 +546,52 @@ function Tick({ on, onPress, label }: { on: boolean; onPress: () => void; label:
 }
 
 const st = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 10 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 6 },
   iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  topT: { flex: 1, fontFamily: F.bold, fontSize: 17, color: C.ink },
-  finishBtn: { height: 38, paddingHorizontal: 18, borderRadius: 10, backgroundColor: C.green, justifyContent: 'center' },
+  topT: { flex: 1, fontFamily: F.black, fontSize: 20, letterSpacing: -0.4, color: C.ink },
+  finishBtn: { height: 40, paddingHorizontal: 20, borderRadius: 20, backgroundColor: C.green, justifyContent: 'center' },
   finishT: { fontFamily: F.bold, fontSize: 15, color: '#fff' },
-  stats: { flexDirection: 'row', paddingHorizontal: 20, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: '#eceef3' },
-  statL: { fontFamily: F.medium, fontSize: 12, color: C.muted },
-  statV: { fontFamily: F.bold, fontSize: 16, color: C.ink, fontVariant: ['tabular-nums'] },
-  ex: { paddingTop: 22, paddingBottom: 14 },
-  exLine: { borderTopWidth: 8, borderTopColor: '#f3f4f8' },
-  exHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20 },
-  thumb: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.card },
-  exName: { fontFamily: F.bold, fontSize: 17, lineHeight: 22, color: C.navy },
+  stats: { marginHorizontal: 16, marginTop: 6, paddingVertical: 16, paddingHorizontal: 18, borderRadius: 20, backgroundColor: E.surface, borderWidth: 1, borderColor: E.hair, gap: 14 },
+  progTrack: { height: 6, borderRadius: 3, backgroundColor: E.soft, overflow: 'hidden' },
+  progFill: { height: 6, borderRadius: 3, backgroundColor: C.green },
+  statL: { fontFamily: F.semi, fontSize: 12, color: E.faint },
+  statV: { fontFamily: F.xbold, fontSize: 18, color: C.ink, fontVariant: ['tabular-nums'] },
+  ex: { backgroundColor: E.surface, borderRadius: 22, borderWidth: 1, borderColor: E.hair, paddingTop: 16, paddingBottom: 14, overflow: 'hidden' },
+  exDone: { borderColor: '#cfe8da' },
+  exSub: { fontFamily: F.medium, fontSize: 13, color: E.faint, marginTop: 2 },
+  doneDot: { width: 30, height: 30, borderRadius: 15, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', marginRight: 6 },
+  thumbWrap: { width: 52, height: 52, borderRadius: 14, overflow: 'hidden', backgroundColor: E.soft },
+  play: { position: 'absolute', right: 4, bottom: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(20,28,51,0.75)', alignItems: 'center', justifyContent: 'center', paddingLeft: 1 },
+
+  exHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14 },
+  thumb: { width: 52, height: 52 },
+  exName: { fontFamily: F.xbold, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: C.ink },
   superT: { fontFamily: F.semi, fontSize: 12.5, color: C.red, marginTop: 2 },
-  targetRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 20, marginTop: 14 },
+  targetRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginHorizontal: 14, marginTop: 14, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: E.paper },
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
   targetT: { flex: 1, fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.muted },
-  note: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: '#8a5a00', paddingHorizontal: 20, marginTop: 8 },
-  hRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, marginTop: 16, marginBottom: 2, height: 28 },
+  note: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: '#8a5a00', paddingHorizontal: 16, marginTop: 10 },
+  hRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginTop: 14, height: 28 },
   h: { fontFamily: F.semi, fontSize: 11.5, letterSpacing: 0.6, color: C.muted },
-  cSet: { width: 40, textAlign: 'center' },
+  cSet: { width: 34, textAlign: 'center' },
   cPrev: { flex: 1, minWidth: 0, paddingLeft: 6 },
-  cIn: { width: 72, marginHorizontal: 4, textAlign: 'center' },
+  cIn: { width: 66, marginHorizontal: 4, textAlign: 'center' },
   cTick: { width: 40, alignItems: 'center', justifyContent: 'center', marginLeft: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, height: 52 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, height: 54 },
   rowDone: { backgroundColor: '#e9f6ef' },
   setNo: { fontFamily: F.bold, fontSize: 15, color: C.ink },
   prevT: { fontFamily: F.medium, fontSize: 14, color: C.muted, fontVariant: ['tabular-nums'] },
   val: { fontFamily: F.semi, fontSize: 15, color: C.ink, fontVariant: ['tabular-nums'] },
   link: { fontFamily: F.semi, fontSize: 14, color: C.muted, paddingRight: 8 },
-  input: { height: 36, borderRadius: 8, backgroundColor: C.card, color: C.ink, fontFamily: F.semi, fontSize: 16, paddingHorizontal: 4, fontVariant: ['tabular-nums'] },
+  input: { height: 38, borderRadius: 10, backgroundColor: E.paper, color: C.ink, fontFamily: F.bold, fontSize: 16, paddingHorizontal: 4, fontVariant: ['tabular-nums'] },
   inputDone: { backgroundColor: 'transparent', fontFamily: F.bold },
-  tick: { height: 34, borderRadius: 8, backgroundColor: C.card },
-  addSet: { marginHorizontal: 20, marginTop: 10, height: 40, borderRadius: 10, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  tick: { height: 36, borderRadius: 10, backgroundColor: E.paper },
+  addSet: { marginHorizontal: 14, marginTop: 8, height: 40, borderRadius: 12, backgroundColor: E.paper, alignItems: 'center', justifyContent: 'center' },
   addSetT: { fontFamily: F.semi, fontSize: 14, color: C.ink },
-  feel: { marginHorizontal: 20, marginTop: 14, gap: 10 },
+  feel: { marginHorizontal: 14, marginTop: 6, gap: 10 },
   feelH: { fontFamily: F.semi, fontSize: 14, color: C.muted },
   feelRow: { flexDirection: 'row', gap: 8 },
-  feelB: { flex: 1, height: 40, borderRadius: 10, borderWidth: 1.5, borderColor: '#e1e4eb', alignItems: 'center', justifyContent: 'center' },
+  feelB: { flex: 1, height: 42, borderRadius: 12, backgroundColor: E.paper, alignItems: 'center', justifyContent: 'center' },
   feelOn: { backgroundColor: C.navy, borderColor: C.navy },
   feelT: { fontFamily: F.semi, fontSize: 14, color: C.ink },
   jointRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -587,9 +602,9 @@ const st = StyleSheet.create({
   ghost: { height: 48, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   ghostT: { fontFamily: F.semi, fontSize: 15, color: C.muted },
   restWrap: { position: 'absolute', left: 16, right: 16, bottom: 28 },
-  restBar: { height: 60, borderRadius: 18, backgroundColor: C.navy, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 8, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  restBar: { height: 62, borderRadius: 31, backgroundColor: C.navy, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 8, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
   restFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: 'rgba(255,255,255,0.1)' },
-  restBtn: { height: 42, minWidth: 52, paddingHorizontal: 12, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  restBtn: { height: 44, minWidth: 52, paddingHorizontal: 12, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   restBtnT: { fontFamily: F.bold, fontSize: 15, color: '#fff' },
   restV: { flex: 1, textAlign: 'center', fontFamily: F.black, fontSize: 24, color: '#fff', fontVariant: ['tabular-nums'] },
   prBanner: { position: 'absolute', zIndex: 10, top: 56, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#a86400', borderRadius: 16, padding: 14, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
