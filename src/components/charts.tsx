@@ -62,7 +62,7 @@ export function GoalPath({ startW, goalW, startDate, series = [], height = 176, 
   const goalIn = clamp((p - 0.82) / 0.18, 0, 1);
   // "You" lands when the trend line reaches it (or right away on day one, at the start of the path).
   const youIn = pts.length > 1 ? clamp((q - 0.82) / 0.18, 0, 1) : clamp(p * 4, 0, 1);
-  const phases = ['STRIP', 'STACK', 'SIX-PACK'];
+  const phases = ['START', 'STACK', 'SIX-PACK'];
   const curPhase = Math.min(2, Math.floor(today / 28));
 
   return (
@@ -306,7 +306,7 @@ export function WeekLine({ week, photoWeeks = [1, 3, 5, 7, 9, 11, 12], resets = 
         </View>
       </View>
       <View style={{ flexDirection: 'row', marginTop: 8 }}>
-        {['Strip', 'Stack', 'Six-Pack'].map((ph, k) => {
+        {['Start', 'Stack', 'Six-Pack'].map((ph, k) => {
           const on = Math.min(2, Math.floor((week - 1) / 4)) === k;
           return <Text key={ph} style={[wl.ph, { color: on ? (dark ? '#fff' : E.ink) : sub }]}>{ph.toUpperCase()}</Text>;
         })}

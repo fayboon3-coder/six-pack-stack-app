@@ -91,7 +91,7 @@ export default function Corner() {
             ))}
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-            {['Strip', 'Stack', 'Six-Pack'].map((p, k) => <Text key={p} style={[st.ph, phase.n === k + 1 && { color: '#fff', fontFamily: F.bold }]}>{p}</Text>)}
+            {['Start', 'Stack', 'Six-Pack'].map((p, k) => <Text key={p} style={[st.ph, phase.n === k + 1 && { color: '#fff', fontFamily: F.bold }]}>{p}</Text>)}
           </View>
         </LinearGradient>
 

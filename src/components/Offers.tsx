@@ -110,7 +110,7 @@ export function SubscriptionCard({ source = 'other' }: { source?: string }) {
         <Opt id="monthly" title="Monthly" per="/mo" note={trial('monthly') ? `${cap(trial('monthly'))} free · cancel anytime` : 'Cancel anytime'} />
       </View>
       <View style={{ gap: 8 }}>
-        <Tick>All 12 weeks: Strip, Stack and Six-Pack, built around your food and your days</Tick>
+        <Tick>All 12 weeks: Start, Stack and Six-Pack, built around your food and your days</Tick>
         <Tick>Calories that adjust to your trend weight every week</Tick>
         <Tick>Your meal plan, eating-out orders and grocery list, plus snap-a-meal and barcode logging</Tick>
         <Tick>Stack Check: all 47 product verdicts</Tick>

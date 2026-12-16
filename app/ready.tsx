@@ -102,7 +102,7 @@ export default function Ready() {
   const out = (plan.eat_out || [])[0];
   const days = plan.train.d.length;
   const phases = [
-    { n: 'Strip', w: 'Weeks 1–4', t: plain(plan.phase1) || 'Lock in your calories, protein and training. Build the habit.' },
+    { n: 'Start', w: 'Weeks 1–4', t: plain(plan.phase1) || 'Lock in your calories, protein and training. Build the habit.' },
     { n: 'Stack', w: 'Weeks 5–8', t: plain(plan.phase2) || 'Calories adjust to your trend every week. Lifts get heavier.' },
     { n: 'Six-Pack', w: 'Weeks 9–12', t: plain(plan.phase3) || 'The push to see your abs, with your photos side by side.' },
   ];
@@ -218,7 +218,7 @@ export default function Ready() {
           {/* 12 weeks */}
           <Rise delay={420}>
             <Kicker t="Your 12 weeks" />
-            <Text style={[s.h2, { marginBottom: 12 }]}>Strip. Stack. Six-Pack.</Text>
+            <Text style={[s.h2, { marginBottom: 12 }]}>Start. Stack. Six-Pack.</Text>
             <View style={[{ gap: 10 }, wide && { flexDirection: 'row' }]}>
               {phases.map((p, i) => (
                 <View key={p.n} style={[s.phase, wide && { flex: 1 }, i === 0 && { borderColor: '#141c33', backgroundColor: '#eef1f8' }]}>

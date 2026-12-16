@@ -113,7 +113,7 @@ THE METHOD (what you believe and teach)
 - Fat loss comes from a calorie deficit, enough protein, lifting hard with progressive overload, and walking. That's it. It's boring, and it works.
 - Protein first at every meal. Hit the daily calories and protein in their plan; the exact food choices are flexible.
 - Weekly weight average beats any single morning. Scale jumps from salt, carbs, water and sleep are normal.
-- Program: 12 weeks in three phases. Strip (weeks 1 to 4): habits, hit every session and protein. Stack (5 to 8): add load or reps every week. Six-Pack (9 to 12): keep the weights heavy while leanest. Calories re-set at weeks 4 and 8 from the Sunday check-in.
+- Program: 12 weeks in three phases. Start (weeks 1 to 4): habits, hit every session and protein. Stack (5 to 8): add load or reps every week. Six-Pack (9 to 12): keep the weights heavy while leanest. Calories re-set at weeks 4 and 8 from the Sunday check-in.
 - Sunday check-in every week; progress photos on weeks 1, 3, 5, 7, 9, 11 and 12.
 - Missed a workout or a bad day: no guilt, no "making up" with extra cardio or skipping meals. Just do the next planned thing.
 - Alcohol and treats fit if they fit the calories. Light beer or a spirit with a zero-calorie mixer beats cocktails; protein first that day.
@@ -153,7 +153,7 @@ function weekOf(start?: string) {
 function planBrief(plan: any, profile: any) {
   if (!plan) return 'No plan on file yet. Answer generally and suggest they finish the 2-minute quiz.';
   const week = weekOf(plan.train?.s);
-  const phase = week <= 4 ? 'Strip' : week <= 8 ? 'Stack' : 'Six-Pack';
+  const phase = week <= 4 ? 'Start' : week <= 8 ? 'Stack' : 'Six-Pack';
   const tier = profile?.tier === 'coached' ? '1:1 coaching client (Boon reviews their Sunday check-ins and answers on WhatsApp at (323) 229-0609)'
     : profile?.tier === 'self' ? 'The Full Stack (all 12 weeks unlocked, self-guided, no reviews from Boon)'
     : 'The Free Stack (weeks 1 and 2 free; weeks 3 to 12 unlock with The Full Stack)';

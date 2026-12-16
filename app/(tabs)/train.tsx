@@ -89,7 +89,7 @@ export default function Train() {
             <Text style={st.weekN}>Week {week}<Text style={st.weekOf}> of 12</Text></Text>
           </View>
           <View style={st.phases}>
-            {['Strip', 'Stack', 'Six-Pack'].map((name, k) => {
+            {['Start', 'Stack', 'Six-Pack'].map((name, k) => {
               const n = k + 1;
               return (
                 <View key={name} style={{ flex: 1 }}>

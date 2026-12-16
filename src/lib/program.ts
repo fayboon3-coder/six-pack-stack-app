@@ -18,7 +18,7 @@ export function weekOf(start?: string, now = new Date()) {
 }
 
 export const phaseOf = (week: number) =>
-  week <= 4 ? { name: 'Strip', n: 1 } : week <= 8 ? { name: 'Stack', n: 2 } : { name: 'Six-Pack', n: 3 };
+  week <= 4 ? { name: 'Start', n: 1 } : week <= 8 ? { name: 'Stack', n: 2 } : { name: 'Six-Pack', n: 3 };
 
 export const PHOTO_WEEKS = [1, 3, 5, 7, 9, 11, 12];
 

@@ -223,10 +223,10 @@ export default function Coaching() {
           {/* METHOD */}
           <View style={{ gap: 6, marginTop: 8 }}>
             <Text style={s.k}>THE METHOD</Text>
-            <Text style={s.h2}>Strip. Stack. <Text style={{ color: L.red }}>Six-Pack.</Text></Text>
+            <Text style={s.h2}>Start. Stack. <Text style={{ color: L.red }}>Six-Pack.</Text></Text>
           </View>
           {[
-            ['1', 'Week 1', 'Strip', 'I audit every supplement and product you use and tell you what to cut, keep or swap.'],
+            ['1', 'Week 1', 'Start', 'I audit every supplement and product you use and tell you what to cut, keep or swap.'],
             ['2', 'Weeks 1–2', 'Stack', 'Your plan in 48 hours: meals from foods you like and training built for your days, your gym and old injuries.'],
             ['3', 'Weeks 3–12', 'Six-Pack', 'Every Sunday I read your check-in and change one thing, so you keep losing fat until the abs show.'],
           ].map(([n, w, t, d]) => (

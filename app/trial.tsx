@@ -212,7 +212,7 @@ export default function TrialOffer() {
           <Text style={[s.body, { textAlign: 'center' }]}>All 12 weeks open the moment you start your free trial.</Text>
           <View style={[{ gap: 12 }, wide && { flexDirection: 'row' }]}>
             {[
-              { k: 'Weeks 1–2', t: 'Strip', d: 'Strip out the guessing: your calories set, the lifts learned, your first pounds gone.', state: t ? `Free for ${t}` : 'Ready', on: true },
+              { k: 'Weeks 1–2', t: 'Start', d: 'Cut out the guessing: your calories set, the lifts learned, your first pounds gone.', state: t ? `Free for ${t}` : 'Ready', on: true },
               { k: 'Weeks 3–8', t: 'Stack', d: 'Training gets heavier. Your calories adjust to your trend every week, so the scale keeps moving.', state: 'Included' },
               { k: 'Weeks 9–12', t: 'Six-Pack', d: 'The final cut. Your goal date, your photos side by side, your before and after.', state: 'Included' },
             ].map((w, i) => (

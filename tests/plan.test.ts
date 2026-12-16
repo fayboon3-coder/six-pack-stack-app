@@ -94,7 +94,7 @@ describe('program weeks', () => {
     expect(weekOf('2026-11-01', new Date('2027-06-01T12:00:00'))).toBe(12);
   });
   it('names the phases', () => {
-    expect(phaseOf(3).name).toBe('Strip');
+    expect(phaseOf(3).name).toBe('Start');
     expect(phaseOf(6).name).toBe('Stack');
     expect(phaseOf(11).name).toBe('Six-Pack');
   });
