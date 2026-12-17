@@ -7,7 +7,7 @@ import { DumbbellIcon, ForkIcon } from './icons';
 import { track } from '../lib/track';
 
 /** The big, obvious way into advanced customization from the Train and Meals tabs. */
-export default function CustomizeCard({ tab, done, dark }: { tab: 'train' | 'food'; done?: boolean; dark?: boolean }) {
+export default function CustomizeCard({ tab, done, dark = true }: { tab: 'train' | 'food'; done?: boolean; dark?: boolean }) {
   const router = useRouter();
   const train = tab === 'train';
   const title = done ? (train ? 'Your training, tailored to you' : 'Your meals, tailored to you') : (train ? 'Tailor your training exactly to you' : 'Tailor your meals exactly to you');
