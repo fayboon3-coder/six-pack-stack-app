@@ -147,7 +147,7 @@ export default function Progress() {
             </View>
           )}
         </View>
-        <Text style={st.dashS}>{eta ? `On pace for ${goalW} lbs by ${eta.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : last ? paceLine : 'Weigh in most mornings to see your trend.'}</Text>
+        <Text style={st.dashS}>{eta ? `${String((profile?.quiz as any)?.goal || '').startsWith('Build') ? `On pace for ${goalW} lbs` : `On pace for abs by`} ${String((profile?.quiz as any)?.goal || '').startsWith('Build') ? 'by ' : ''}${eta.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}${String((profile?.quiz as any)?.goal || '').startsWith('Build') ? '' : ` (${goalW} lbs)`}` : last ? paceLine : 'Weigh in most mornings to see your trend.'}</Text>
         <View style={[st.seg, { alignSelf: 'flex-start', marginTop: 14 }]}>
           {RANGES.map(([l, d]) => (
             <Pressable key={l} accessibilityRole="tab" accessibilityState={{ selected: range === d }} onPress={() => setRange(d)} style={[st.segB, range === d && st.segOn]}>

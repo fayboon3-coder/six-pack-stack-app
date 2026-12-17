@@ -212,9 +212,9 @@ export default function TrialOffer() {
           <Text style={[s.body, { textAlign: 'center' }]}>All 12 weeks open the moment you start your free trial.</Text>
           <View style={[{ gap: 12 }, wide && { flexDirection: 'row' }]}>
             {[
-              { k: 'Weeks 1–2', t: 'Start', d: 'Cut out the guessing: your calories set, the lifts learned, your first pounds gone.', state: t ? `Free for ${t}` : 'Ready', on: true },
-              { k: 'Weeks 3–8', t: 'Stack', d: 'Training gets heavier. Your calories adjust to your trend every week, so the scale keeps moving.', state: 'Included' },
-              { k: 'Weeks 9–12', t: 'Six-Pack', d: 'The final cut. Your goal date, your photos side by side, your before and after.', state: 'Included' },
+              { k: 'Weeks 1–4', t: 'Start', d: 'Cut out the guessing: your calories set, the lifts learned, your first pounds gone.', state: t ? `First ${t} free` : 'Ready', on: true },
+              { k: 'Weeks 5–8', t: 'Stack', d: 'Training gets heavier. Your calories adjust to your trend every week, so the scale keeps moving.', state: 'Included' },
+              { k: 'Weeks 9–12', t: 'Six-Pack', d: 'The final cut. Your abs date, your photos side by side, your before and after.', state: 'Included' },
             ].map((w, i) => (
               <Rise key={w.t} delay={i * 90} style={[s.week, wide && { flex: 1 }, w.on && { borderColor: '#bfe3cf' }]}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -236,12 +236,9 @@ export default function TrialOffer() {
           <Feature title="Log food in" accent="seconds" img={IMG.food} flip
             body="Type it the way you'd say it, like 6 oz chicken and a cup of rice, and the calories and protein fill in. Or snap your plate, or scan a barcode. Your meals are already planned from foods you like."
             chips={[{ t: 'Snap a meal' }, { t: '+52 g protein', tone: 'green' }]} />
-          <Feature title="Know what's" accent="worth buying" img={IMG.stack}
-            body="All 47 products I investigated, each with a verdict. Scan a barcode or snap a label in the store and see mine."
-            chips={[{ t: 'Skip it: fat burners', tone: 'red' }, { t: 'Worth it: creatine', tone: 'green' }]} />
           <Feature title="See it" accent="working" img={IMG.progress} flip
-            body="Weigh in each morning and see your real trend and the date you'll hit your goal. Calories adjust every week, photos compare side by side, and Apple Health syncs your steps."
-            chips={[{ t: 'On pace for Jan 29' }, { t: '−4.5 lbs', tone: 'green' }]} />
+            body="Weigh in each morning and watch your abs date get closer. Your real trend, calories that adjust every week, photos side by side, and Apple Health syncs your steps."
+            chips={[{ t: 'Abs by Mar 10' }, { t: '−4.5 lbs', tone: 'green' }]} />
         </View>
 
         {/* RESULTS */}
@@ -270,7 +267,7 @@ export default function TrialOffer() {
         <View style={[s.wrap, { paddingVertical: 48, gap: 20 }, wide && { flexDirection: 'row', alignItems: 'center', gap: 48 }]}>
           <View style={[{ gap: 12 }, wide && { flex: 1 }]}>
             <Text style={s.h2}>Built by <Text style={{ color: L.red }}>Boon</Text></Text>
-            <Text style={s.body}>I went from 225 to 175 lbs, and I investigate fitness products with no sponsors and no affiliate links. This app is the exact system that worked for me, built around your food, your schedule and your goal.</Text>
+            <Text style={s.body}>I went from 225 to 175 lbs with nothing but food, lifting and tracking my progress. This app is that exact system, built around your food, your schedule and your abs date.</Text>
           </View>
           <View style={[s.boonCard, wide && { flex: 1, maxWidth: 380 }]}>
             <Image source={IMG.boon} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel="Boon" />
@@ -287,7 +284,7 @@ export default function TrialOffer() {
               {t ? `${cap(t)} free, then ${price(pick)} ${pick === 'yearly' ? "a year. That's $1.90 a week." : 'a month. Cancel anytime.'}` : `${price(pick)} ${pick === 'yearly' ? 'a year' : 'a month'}. Cancel anytime.`}
             </Text>
             <View style={{ alignSelf: 'stretch', gap: 10 }}>
-              {['All 12 weeks of training and meals', 'Calories that adjust to your trend every week', 'Log food by typing it, snapping it or scanning it', 'All 47 product verdicts', 'Trend weight, goal date and photo compare'].map((t) => (
+              {['All 12 weeks of training and meals', 'Calories that adjust to your trend every week', 'Log food by typing it, snapping it or scanning it', 'Your abs date, trend weight and photo compare', 'Form videos for every exercise'].map((t) => (
                 <View key={t} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
                   <View style={s.tick}><Text style={s.tickMark}>✓</Text></View>
                   <Text style={[s.small, { color: '#fff', fontFamily: F.semi, flex: 1 }]}>{t}</Text>

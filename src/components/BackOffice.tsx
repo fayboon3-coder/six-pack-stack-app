@@ -49,18 +49,18 @@ const hello = () => { const h = new Date().getHours(); return h < 12 ? 'Morning'
 const STATUS: Record<string, { label: string; bg: string; fg: string }> = {
   coached: { label: 'Coaching', bg: E.ink, fg: '#fff' },
   trial: { label: 'Trial', bg: '#fff4e0', fg: '#9a6400' },
-  active: { label: 'Full Stack', bg: E.greenTint, fg: E.green },
+  active: { label: 'Six-Pack Stack', bg: E.greenTint, fg: E.green },
   cancelled: { label: 'Cancelled', bg: '#fdeceb', fg: E.red },
   billing_issue: { label: 'Billing issue', bg: '#fdeceb', fg: E.red },
   expired: { label: 'Expired', bg: E.soft, fg: E.sub },
   free: { label: 'Free', bg: E.soft, fg: E.sub },
 };
 const statusOf = (p: Person) => (p.tier === 'coached' ? 'coached' : p.tier === 'self' ? (p.sub_status && p.sub_status !== 'expired' ? p.sub_status : 'active') : p.sub_status === 'expired' ? 'expired' : 'free');
-const FILTERS = [['all', 'All'], ['coached', 'Coaching'], ['active', 'Full Stack'], ['trial', 'Trials'], ['cancelled', 'Cancelled'], ['free', 'Free']] as const;
+const FILTERS = [['all', 'All'], ['coached', 'Coaching'], ['active', 'Six-Pack Stack'], ['trial', 'Trials'], ['cancelled', 'Cancelled'], ['free', 'Free']] as const;
 
 const FUNNEL: [string, string][] = [
   ['ss_visit', 'Stack Score visits'], ['ss_start', 'Started the score'], ['ss_done', 'Leads (finished)'], ['ss_plan_tap', 'Tapped free plan'],
-  ['quiz_done', 'Built a plan in the app'], ['paywall_view', 'Saw the Full Stack offer'], ['purchase_tap', 'Tapped start trial'], ['purchase_done', 'Started trial or paid'],
+  ['quiz_done', 'Built a plan in the app'], ['paywall_view', 'Saw the Six-Pack Stack offer'], ['purchase_tap', 'Tapped start trial'], ['purchase_done', 'Started trial or paid'],
 ];
 const COACH_FUNNEL: [string, string][] = [['coaching_view', 'Saw the coaching page'], ['apply_view', 'Opened the application'], ['apply_start', 'Started it'], ['apply_done', 'Applied']];
 
@@ -154,7 +154,7 @@ export default function BackOffice() {
 
   const kpis: { k: string; v: string; s: string; d?: number | null }[] = [
     { k: 'App revenue', v: n?.revenue != null ? usd(Number(n.revenue)) : '—', s: n?.revenue != null ? `Last ${days} days · about ${usd(Math.round(mrr))}/mo recurring` : 'Turns on with 010', d: delta(n?.revenue, n?.revenue_prev) },
-    { k: 'Full Stack', v: fmt(paying), s: `paying · ${fmt(n?.trials_live || 0)} in trial`, d: null },
+    { k: 'Six-Pack Stack', v: fmt(paying), s: `paying · ${fmt(n?.trials_live || 0)} in trial`, d: null },
     { k: 'Trials started', v: fmt(n?.trials_started ?? tot.purchase_done ?? 0), s: `${fmt(n?.conversions || 0)} converted to paid`, d: delta(n?.trials_started, n?.trials_started_prev) },
     { k: 'New accounts', v: fmt(n?.new_users || 0), s: `${fmt(n?.users_total || 0)} total in the app`, d: delta(n?.new_users, n?.new_users_prev) },
     { k: 'Stack Score leads', v: fmt(n?.ss_leads ?? tot.ss_done ?? 0), s: `${pct(n?.ss_leads ?? tot.ss_done ?? 0, n?.ss_visits ?? tot.ss_visit ?? 0)} of ${fmt(n?.ss_visits ?? tot.ss_visit ?? 0)} visits`, d: delta(n?.ss_leads, n?.ss_leads_prev) },
@@ -253,7 +253,7 @@ export default function BackOffice() {
               </View>
 
               {/* Subscriptions */}
-              <Head label="Subscriptions" sub="The Full Stack, from RevenueCat." />
+              <Head label="Subscriptions" sub="Six-Pack Stack, from RevenueCat." />
               <View style={st.card}>
                 <View style={st.subGrid}>
                   {[
@@ -348,7 +348,7 @@ export default function BackOffice() {
               {/* Payment page */}
               {!!pw.length && (
                 <>
-                  <Head label="Payment page" sub="What people tapped on the Full Stack offer." />
+                  <Head label="Payment page" sub="What people tapped on the Six-Pack Stack offer." />
                   <View style={st.card}>
                     {['plan_pick', 'purchase_tap', 'trial_offer_skip'].map((m) => {
                       const rows = pw.filter((r) => r.metric === m).slice(0, 4);

@@ -109,7 +109,7 @@ export default function Ready() {
   const today = (plan.week1 && plan.week1.length ? plan.week1.map(plain) : [
     `Do ${first?.t || 'your first workout'}. Every move has a form video.`,
     `Hit ${plan.protein}g of protein. Your meals add up to it, and you can snap anything else to log it.`,
-    `Weigh in tomorrow morning. Your trend and goal date start there.`,
+    `Weigh in tomorrow morning. Your trend and your abs date start there.`,
   ]).slice(0, 3);
   const pw = wide ? 230 : Math.min(140, (width - 80) / 2);
 

@@ -113,8 +113,7 @@ export function SubscriptionCard({ source = 'other' }: { source?: string }) {
         <Tick>All 12 weeks: Start, Stack and Six-Pack, built around your food and your days</Tick>
         <Tick>Calories that adjust to your trend weight every week</Tick>
         <Tick>Your meal plan, eating-out orders and grocery list, plus snap-a-meal and barcode logging</Tick>
-        <Tick>Stack Check: all 47 product verdicts</Tick>
-        <Tick>Trend weight, goal date, photo compare and a weekly recap you can share</Tick>
+        <Tick>Your abs date, trend weight, photo compare and a weekly recap you can share</Tick>
       </View>
       <Text style={[st.small, { fontFamily: F.black }]}>Less than a coffee a week.</Text>
       <Pressable accessibilityRole="button" onPress={() => start('card')} disabled={!can || !!busy} style={[st.btn, (!can || !!busy) && { opacity: 0.55 }]}>
@@ -151,7 +150,7 @@ export function CoachingCard() {
       <Cover src={COACH_IMG} />
       <Text style={st.kicker}>1:1 with Boon</Text>
       <Text style={st.title}>Six-Pack Stack Coaching</Text>
-      <Text style={st.body}>I audit your supplements, build your plan around your life, review your check-in every Sunday and answer you on WhatsApp. You get your own coach home in the app with my notes and your one thing each week. 12 weeks, with a results guarantee.</Text>
+      <Text style={st.body}>I build your plan around your life, review your check-in every Sunday, adjust it until your abs show and answer you on WhatsApp. You get your own coach home in the app with my notes and your one thing each week. 12 weeks, with a results guarantee.</Text>
       <Pressable accessibilityRole="button" onPress={() => { track('coaching_apply_tap'); router.push('/coaching-application'); }} style={st.btn}>
         <Text style={st.btnText}>Apply for coaching</Text>
       </Pressable>

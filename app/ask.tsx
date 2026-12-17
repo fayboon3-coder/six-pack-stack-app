@@ -127,9 +127,9 @@ export default function Ask() {
             <View style={st.wall}>
               <Text style={st.wallT}>{free ? "That's your 5 free questions for today." : "That's today's questions."}</Text>
               <Text style={st.wallB}>{free
-                ? 'They come back tomorrow. With The Full Stack you get 40 a day, plus all 12 weeks of your plan.'
+                ? 'They come back tomorrow. With Six-Pack Stack you get 40 a day, plus all 12 weeks of your plan.'
                 : 'They come back tomorrow.' + (isCoached(profile) ? ' Need me before then? Text me on WhatsApp.' : '')}</Text>
-              {free && <Pressable accessibilityRole="button" onPress={() => router.push('/unlock')} style={st.wallBtn}><Text style={st.wallBtnT}>See The Full Stack</Text></Pressable>}
+              {free && <Pressable accessibilityRole="button" onPress={() => router.push('/unlock')} style={st.wallBtn}><Text style={st.wallBtnT}>See Six-Pack Stack</Text></Pressable>}
               {isCoached(profile) && <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`https://wa.me/${WHATSAPP}`)} style={st.wallBtn}><Text style={st.wallBtnT}>Text Boon on WhatsApp</Text></Pressable>}
             </View>
           )}

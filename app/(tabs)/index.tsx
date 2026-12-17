@@ -415,7 +415,7 @@ export default function Today() {
                 {rate == null ? (last ? 'A few more weigh-ins and your pace shows here.' : 'Weigh in tomorrow morning and your first dot lands on this line.')
                   : rate < -0.05 ? `Down ${Math.abs(rate).toFixed(1)} lbs a week` : rate > 0.05 ? `Up ${rate.toFixed(1)} lbs a week` : 'Holding steady'}
               </Text>
-              {!!eta && !!goalW && <Text style={st.bodyGoal}>{goalW} lbs by {shortDate(eta)}</Text>}
+              {!!eta && !!goalW && <Text style={st.bodyGoal}>{String((profile?.quiz as any)?.goal || '').startsWith('Build') ? `${goalW} lbs by ${shortDate(eta)}` : `Abs by ${shortDate(eta)} · ${goalW} lbs`}</Text>}
             </Pressable>
             {startW && goalW ? (
               <View style={{ paddingHorizontal: 12, paddingBottom: 4 }}>
@@ -482,12 +482,12 @@ export default function Today() {
         <Reveal style={st.gutter}>
           <View style={st.surface}>
             {[
-              { t: 'Stack Check', s: 'Scan a supplement, get my verdict.', to: '/stack-check', d: 'M12 3l7.5 3v6c0 4.3-3.2 8-7.5 9-4.3-1-7.5-4.7-7.5-9V6z|M8.7 12.2l2.3 2.3 4.4-4.6' },
               { t: monday ? 'Last week, recapped' : 'Weekly recap', s: monday ? 'Your week in one card, ready to share.' : 'Your week in one card.', to: '/recap', d: 'M4 5.5h16v14H4z|M4 9.5h16M8.5 3.5v4M15.5 3.5v4', hot: monday },
               { t: 'Progress photos', s: photoWeek ? 'Photo week: week 1 next to today.' : 'Week 1 next to today.', to: '/photos', d: 'M4 5.5h16v13H4z|M4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17.5', hot: photoWeek && toSun === 0 },
               { t: 'Meal plan & groceries', s: 'Meals, eating out, shopping list.', to: '/plan-details?tab=Groceries', d: 'M8.5 6.5H20M8.5 12H20M8.5 17.5H20|M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01' },
               { t: 'Training plan', s: `${days.length} days a week${equip ? ` · ${equip}` : ''}`, to: '/train', d: 'M6.5 7v10M17.5 7v10M3.5 10v4M20.5 10v4M6.5 12h11' },
               { t: 'Reminders & Apple Health', s: 'Nudges, steps, sleep and weight.', to: '/you', d: 'M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.8 1.8H4.7z|M10 20.2a2 2 0 0 0 4 0' },
+              { t: 'Stack Check', s: 'Check a product before you buy it.', to: '/stack-check', d: 'M12 3l7.5 3v6c0 4.3-3.2 8-7.5 9-4.3-1-7.5-4.7-7.5-9V6z|M8.7 12.2l2.3 2.3 4.4-4.6' },
             ].map((r, k, arr) => (
               <Pressable key={r.t} accessibilityRole="button" onPress={go(r.to, r.to.slice(1))} style={({ pressed }) => [st.tool, k < arr.length - 1 && st.toolLine, pressed && { backgroundColor: '#faf9f6' }]}>
                 <View style={st.toolIc}>

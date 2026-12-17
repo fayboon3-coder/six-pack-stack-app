@@ -91,7 +91,7 @@ export default function ClientDetail() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => goBack(router, '/coach')} style={st.back}><BackIcon /></Pressable>
-          <Text style={st.kicker}>{profile?.tier === 'coached' ? 'Coaching client' : profile?.tier === 'self' ? 'The Full Stack' : profile?.tier === 'free' ? 'Free Stack' : ''}</Text>
+          <Text style={st.kicker}>{profile?.tier === 'coached' ? 'Coaching client' : profile?.tier === 'self' ? 'Six-Pack Stack' : profile?.tier === 'free' ? 'Free' : ''}</Text>
           <Text style={st.title}>{name}</Text>
           {!!profile?.email && <Text style={st.meta}>{profile.email}</Text>}
           {!!goal && <Text style={st.goal}>{goal}</Text>}

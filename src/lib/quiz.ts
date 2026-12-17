@@ -166,7 +166,7 @@ export function buildFreePlan(q: Quiz, kcalOverride?: number): Plan {
       `Eat about ${fmt(t.kcal)} calories and ${t.protein} g of protein a day (pick from your meals, snap anything else to log it)`,
       'Walk 8,000 steps a day',
       ...(q.tried.some((x) => ['Fat burners', 'Test boosters', 'Greens powder'].includes(x)) ? ['Stop reordering fat burners, test boosters and greens powders. Finish or toss what you have.'] : []),
-      'Weigh in every morning. Your trend and goal date show up after a week',
+      'Weigh in every morning. Your trend and your abs date show up after a week',
       'Sunday: do your check-in in the app',
     ],
     eat_out: mp.eat_out,

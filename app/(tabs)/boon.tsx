@@ -42,16 +42,16 @@ export default function Boon() {
   return (
     <Screen header={
       <View style={{ gap: 18 }}>
-        <PageHeader kicker="Your coach" title="Meet| Boon" subtitle="I went from 225 to 175 lbs after wasting years on supplements that did nothing. Now I do for you what I wish someone did for me." right={<View />} />
+        <PageHeader kicker="Your coach" title="Meet| Boon" subtitle="I went from 225 to 175 lbs with food, lifting and tracking. Now I do for you what I wish someone did for me." right={<View />} />
         {free || sub ? (
           <HeroCard image={COACH_COVER} imageRatio={935 / 1210} title="Want me in your corner?"
             subtitle={sub
               ? "You've got the full plan. If you want me reviewing your check-ins every Sunday and answering you on WhatsApp, you get $100 off coaching. Mention it in your application."
-              : "I audit your supplements, build your plan around your life, review your check-in every Sunday and answer you on WhatsApp."}
+              : "I build your plan around your life, review your check-in every Sunday, adjust it until your abs show and answer you on WhatsApp."}
             cta="Apply for coaching" onPress={() => router.push('/coaching-application')} />
         ) : (
           <HeroCard image={FACE_IMG} imageRatio={16 / 9} badge="Replies within 24 hours" title="I've got you"
-            subtitle="Stuck, hungry, sore, or staring at a supplement you saw online? Send it. I read and answer every message myself." cta="Text Boon on WhatsApp"
+            subtitle="Stuck, hungry, sore, or not sure what to eat tonight? Send it. I read and answer every message myself." cta="Text Boon on WhatsApp"
             onPress={() => Linking.openURL(`https://wa.me/${WHATSAPP}`)} />
         )}
         {(free || sub) && <Text accessibilityRole="link" onPress={() => Linking.openURL(COACHING_URL)} style={[st.legal, { textAlign: 'center', fontSize: 15, color: C.ink, textDecorationLine: 'underline' }]}>See how coaching works first</Text>}

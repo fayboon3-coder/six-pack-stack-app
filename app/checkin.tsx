@@ -204,7 +204,7 @@ export default function CheckinScreen() {
             <TextInput accessibilityLabel="What was hardest this week" value={hardest} onChangeText={setHardest} placeholder="Ex. Saturday night, a late shift, cravings after dinner" placeholderTextColor={C.muted}
               style={st.input} multiline />
             <Text style={[st.label, st.gap]}>Anything you want me to answer?</Text>
-            <TextInput accessibilityLabel="Questions for Boon" value={questions} onChangeText={setQuestions} placeholder="Food swaps, a sore joint, a supplement you saw…"
+            <TextInput accessibilityLabel="Questions for Boon" value={questions} onChangeText={setQuestions} placeholder="Food swaps, a sore joint, a meal out this week…"
               placeholderTextColor={C.muted} style={[st.input, { minHeight: 80 }]} multiline />
           </>
         )}
