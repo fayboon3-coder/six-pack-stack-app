@@ -10,6 +10,7 @@ import { GOALS, type Quiz } from './quiz';
 type Saved = {
   name?: string; email?: string; goal?: string; goalKey?: string; spend?: string; train?: string;
   style?: string; prog?: string; out?: string; weekend?: string; stack?: string[]; score?: number; at?: number;
+  weight?: string | number; absWeeks?: number; absGoal?: string | number;
 };
 
 export function readHandoff(): Saved | null {
@@ -53,6 +54,12 @@ export function quizFromHandoff(h: Saved | null): Partial<Quiz> {
   if (Array.isArray(h.stack)) {
     const tried = TRIED.filter(([, ids]) => ids.some((id) => h.stack!.includes(id))).map(([label]) => label);
     out.tried = tried.length ? tried : h.stack.length === 0 ? ['None of these'] : [];
+  }
+  const w = Number(h.weight);
+  if (w >= 80 && w <= 450) {
+    out.weight = String(Math.round(w));
+    const g = Number(h.absGoal);
+    if (g >= 80 && g <= 450) { out.goal_weight = String(Math.round(g)); if (h.absWeeks) { out.abs_weeks = Number(h.absWeeks); out.abs_goal = String(Math.round(g)); } }
   }
   if (h.email) out.email = h.email;
   if (h.name) out.first_name = h.name;

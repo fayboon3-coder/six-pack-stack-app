@@ -23,6 +23,8 @@ export type Quiz = {
   /** Advanced customization: meals they eat, takeout they order, foods they won't eat. */
   my_meals?: MyMeal[]; my_orders?: MyOrder[]; no_foods?: string[];
   first_name: string; email: string; src?: string; done_at?: string;
+  /** From the Stack Score: its Abs Day weeks for this goal weight, so both show the same date. */
+  abs_weeks?: number; abs_goal?: string;
 };
 
 export const GOALS = ['Lose fat', 'Lose fat and see my abs', 'Build muscle and stay lean'];
@@ -46,7 +48,7 @@ export function thisSunday(now = new Date()) {
 }
 
 /** The honest numbers behind the goal-date screen. */
-export function projection(q: Pick<Quiz, 'weight' | 'goal_weight' | 'goal'>) {
+export function projection(q: Pick<Quiz, 'weight' | 'goal_weight' | 'goal'> & { abs_weeks?: number; abs_goal?: string }) {
   const w = num(q.weight), g = num(q.goal_weight) || w;
   const build = q.goal === GOALS[2];
   const toLose = Math.max(0, w - g);
@@ -54,11 +56,14 @@ export function projection(q: Pick<Quiz, 'weight' | 'goal_weight' | 'goal'>) {
   // about 1 lb a week with a lot to lose, 0.85 for the last 10 or so, 0.6 when building muscle at the same time.
   const rate = build ? 0 : q.goal === GOALS[0] ? 0.6 : toLose > 12 ? 1 : 0.85;
   const weeks = build || toLose === 0 ? 12 : Math.max(1, Math.ceil(toLose / rate));
+  // Same goal weight as the Stack Score: use its Abs Day (which also counts their habits), so the date never changes between the two.
+  const sameAsScore = !build && !!q.abs_weeks && !!q.abs_goal && Math.round(g) === Math.round(num(q.abs_goal));
+  const wks = sameAsScore ? (q.abs_weeks as number) : weeks;
   const at12 = build ? w : Math.max(g, Math.round(w - rate * 12));
-  const date = new Date(); date.setDate(date.getDate() + weeks * 7);
+  const date = new Date(); date.setDate(date.getDate() + wks * 7);
   const end12 = new Date(); end12.setDate(end12.getDate() + 84);
   const label = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-  return { w, g, rate: +rate.toFixed(1), weeks, at12, goalDate: label(date), end12: label(end12), build };
+  return { w, g, rate: +rate.toFixed(1), weeks: wks, at12, goalDate: label(date), end12: label(end12), build };
 }
 
 /** Calories, protein, fat and carbs from the quiz (Boon's playbook rules). */

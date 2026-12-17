@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
@@ -75,10 +75,10 @@ const PLACE: Opt[] = [
 const INJURIES = ['Lower back', 'Knees', 'Shoulders', 'Wrists / elbows', 'Hips', 'Other'];
 // Only what changes the plan. Coming from the Stack Score: 4 screens (goal, training and experience are known).
 // Food, restaurants and coaching interest are asked after the plan is saved (Plan tab → Edit foods).
-const STEP_IDS = ['goal', 'experience', 'contact', 'body', 'activity', 'training', 'injuries', 'loading', 'account'] as const;
+const STEP_IDS = ['goal', 'experience', 'contact', 'body', 'week', 'injuries', 'loading', 'account'] as const;
 type StepId = typeof STEP_IDS[number];
 const ASKED = STEP_IDS.indexOf('loading');
-const LABEL: Record<string, string> = { goal: 'Your goal', experience: 'Experience', contact: 'Your plan', body: 'Your body', activity: 'Your day', training: 'Your training', injuries: 'Train around' };
+const LABEL: Record<string, string> = { goal: 'Your goal', experience: 'Experience', contact: 'Your plan', body: 'Your body', week: 'Your week', injuries: 'Train around' };
 
 type Q2 = Quiz & { activity?: string; injuries?: string[]; steps_goal?: string };
 // The email is what matters; a first name is nice to have but never required (the Stack Score makes it optional).
@@ -114,6 +114,7 @@ export default function QuizScreen() {
   const asked = STEP_IDS.slice(0, ASKED).filter((s) => !(known as any)[s] && !(s === 'contact' && hasContact)) as StepId[];
   const [i, setI] = useState(() => STEP_IDS.indexOf(asked[0]));
   const [err, setErr] = useState('');
+  const [note, setNote] = useState('');
   const step: StepId = STEP_IDS[i];
 
   useEffect(() => {
@@ -145,10 +146,11 @@ export default function QuizScreen() {
 
   const set = (k: keyof Q2, v: any) => { setErr(''); setA((x) => ({ ...x, [k]: v })); };
   const go = (to: StepId) => { setErr(''); setI(STEP_IDS.indexOf(to)); };
+  const nextWith = (t: string) => { setNote(t); next(); };
   // The next question still to ask, by position (safe even if the current step stopped being asked, e.g. the email became known).
   const next = () => { const at = STEP_IDS.indexOf(step); go(asked.find((s) => STEP_IDS.indexOf(s) > at) || 'loading'); };
   const back = () => {
-    setErr('');
+    setErr(''); setNote('');
     if (step === 'account') return go(asked[asked.length - 1]);
     const at = STEP_IDS.indexOf(step);
     const prev = asked.filter((s) => STEP_IDS.indexOf(s) < at).pop();
@@ -193,8 +195,8 @@ export default function QuizScreen() {
       next();
     }} />;
   } else if (step === 'body') {
-    body = <BodyStep a={a} set={set} intro={fromScore && n === 1 ? a.first_name : null} />;
-    cta = <Cta title="Continue" onPress={() => {
+    body = <BodyStep a={a} set={set} />;
+    cta = <Cta title="Next" onPress={() => {
       if (!a.sex) return setErr('Pick male or female.');
       const ft = Number(a.height_ft), inch = Number(a.height_in || 0);
       if (!ft || ft < 4 || ft > 7 || inch < 0 || inch > 11) return setErr('Enter your height.');
@@ -202,44 +204,45 @@ export default function QuizScreen() {
       if (!w || w < 80 || w > 450) return setErr('Enter your weight.');
       if (a.goal !== GOALS[2] && g > w) return setErr('For losing fat, your goal weight should be at or below your weight now.');
       if (!a.goal_weight) set('goal_weight', a.weight);
-      next();
+      const t = targets({ ...a, goal_weight: a.goal_weight || a.weight });
+      nextWith(`${ft}′${inch}″, ${w}${a.goal !== GOALS[2] && g < w ? ` → ${g}` : ''} lbs. ${t.kcal.toLocaleString('en-US')} calories and ${t.protein} g protein a day.`);
     }} />;
-  } else if (step === 'activity') {
-    body = <><QHead icon="walk" q="How much do you move outside the gym?" sub="Your job and your steps burn more than your workouts do." />
-      <Options opts={ACTIVITY} value={a.activity || ''} onPick={(v) => set('activity', v)} /></>;
-    cta = <Cta title="Continue" onPress={need(a.activity)} />;
-  } else if (step === 'training') {
+  } else if (step === 'week') {
     const d = parseInt(a.days, 10) || 4;
-    body = <><QHead icon="dumbbell" q="Where and how often will you train?" sub="Every exercise uses only what you have, on days you can stick to." />
-      <Sub icon="home" t="Where you train" />
-      <Options opts={PLACE} value={a.where_train} onPick={(v) => set('where_train', v)} />
-      <View style={st.divider} />
-      <Sub icon="calendar" t="Workouts per week" />
+    body = <><QHead icon="dumbbell" q="Your week" sub="Every workout uses only what you have, on days you can stick to." />
+      <SecT t="Where you train" />
+      <Tiles cols={3} opts={PLACE.map((o) => ({ ...o, t: o.v === 'Home with dumbbells' ? 'Home + dumbbells' : o.v === 'Home, no equipment' ? 'No equipment' : o.t, s: undefined }))} value={a.where_train} onPick={(v) => set('where_train', v)} />
+      <SecT t="Workouts a week" />
       <Pills opts={['3', '4', '5', '6']} value={String(d)} onPick={(v) => set('days', `${v} days`)} />
-      <Text style={st.hint}>{d} days, about 50 minutes each.{fromScore ? ' Filled in from your Stack Score.' : ''}</Text></>;
-    cta = <Cta title="Continue" onPress={() => {
+      <Text style={[st.hint, { marginTop: 6, fontSize: 13 }]}>About 50 minutes each.{fromScore ? ' From your Stack Score.' : ''}</Text>
+      <SecT t="Outside the gym" />
+      <Tiles cols={2} opts={ACTIVITY} value={a.activity || ''} onPick={(v) => set('activity', v)} /></>;
+    cta = <Cta title="Next" onPress={() => {
       if (!a.where_train) return setErr('Pick where you train.');
+      if (!a.activity) return setErr('Pick how much you move outside the gym.');
       const cfg = defaultCfg({ days: a.days, experience: a.experience });
-      set('split', cfg.split); set('train_days', DEFAULT_DAYS[d]); next();
+      set('split', cfg.split); set('train_days', DEFAULT_DAYS[d]);
+      const where = a.where_train === 'Gym' ? 'gym' : 'home';
+      nextWith(`${d} ${where} workouts a week, about 50 minutes each.`);
     }} />;
   } else if (step === 'injuries') {
     const cur = a.injuries || [];
-    body = <><QHead icon="shield" q="Anything I should train around?" sub="Tap any that bug you. I'll swap the exercises that aggravate them." />
-      <View style={st.grid2}>
+    body = <><QHead icon="shield" q="Anything I should train around?" sub="Tap any that bug you. I'll swap the exercises." />
+      <View style={st.grid3}>
         {INJURIES.map((o) => {
           const on = cur.includes(o);
           return (
             <Pressable key={o} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => set('injuries', on ? cur.filter((x) => x !== o) : [...cur, o])}
-              style={[st.tile, on && st.on]}>
-              <Text style={st.tileT}>{o}</Text>
-              <View style={[st.dot, on && st.dotOn]}>{on && <Ico k="check" size={12} color="#fff" w={3.2} />}</View>
+              style={[st.tile3, on && st.on]}>
+              <Text style={st.tileT}>{o === 'Wrists / elbows' ? 'Wrists' : o}</Text>
             </Pressable>
           );
         })}
       </View>
-      <Pressable accessibilityRole="button" onPress={() => { set('injuries', []); next(); }} style={st.ghost}><Text style={st.ghostT}>Nothing, build my plan</Text></Pressable>
-      <Text style={st.fine}>Have a medical condition or take prescription meds? Check with your doctor before starting.</Text></>;
-    cta = <Cta title="Build my plan" onPress={next} />;
+      {!cur.length && <Pressable accessibilityRole="button" onPress={() => { set('injuries', []); next(); }} style={({ pressed }) => [st.nothing, { opacity: pressed ? 0.9 : 1 }]}>
+        <Ico k="check" size={18} color="#fff" w={3} /><Text style={st.nothingT}>Nothing, build my plan</Text></Pressable>}
+      <Text style={st.fine}>Medical condition or prescription meds? Check with your doctor before starting.</Text></>;
+    cta = cur.length ? <Cta title="Build my plan" onPress={next} /> : null;
   }
 
   return (
@@ -248,17 +251,22 @@ export default function QuizScreen() {
         <View style={st.top}>
           <BackBtn onPress={back} />
           <View style={{ flex: 1, gap: 8 }} accessibilityLabel={`Question ${n} of ${total}`}>
-            <View style={st.meta}><Text style={st.metaT}><Text style={{ fontFamily: F.black, color: N.navy }}>Question {n} of {total}</Text> · {LABEL[step]}</Text></View>
-            <View style={st.barBg}><View style={[st.barFg, { width: `${Math.round((n / total) * 100)}%` }]} /></View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flex: 1, flexDirection: 'row', gap: 5 }}>{Array.from({ length: total }, (_, k) => <View key={k} style={[st.seg, k < n && { backgroundColor: N.navy }]} />)}</View>
+              <Text style={st.metaT}>{n} of {total}</Text>
+            </View>
           </View>
         </View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24, maxWidth: 620, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, maxWidth: 620, width: '100%', alignSelf: 'center', gap: 10 }} keyboardShouldPersistTaps="handled">
+          {(step === 'body' || step === 'week' || step === 'injuries') && <AbsBar a={a} />}
+          {(step === 'body' && fromScore && n === 1) ? <NoteLine t={`${a.first_name ? a.first_name + ', your' : 'Your'} goal${a.weight ? ', weight' : ''} and training are in. ${total} quick taps.`} />
+            : !!note && step !== 'body' && <NoteLine t={note} />}
           <View style={st.card}>
             {body}
             {!!err && <Text style={st.err} accessibilityLiveRegion="polite">{err}</Text>}
           </View>
         </ScrollView>
-        <View style={st.bottom}>{cta}</View>
+        {!!cta && <View style={st.bottom}>{cta}</View>}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -358,56 +366,128 @@ function Field({ value, onChange, unit, ph, label }: { value: string; onChange: 
   );
 }
 
-/** Sex, height, weight and goal weight on one screen: everything the calorie number needs. */
-function BodyStep({ a, set, intro }: { a: Q2; set: (k: keyof Q2, v: any) => void; intro: string | null }) {
-  const [units, setUnits] = useState('US');
-  const metric = units === 'Metric';
-  const [cm, setCm] = useState(() => (a.height_ft ? String(Math.round((Number(a.height_ft) * 12 + Number(a.height_in || 0)) * 2.54)) : ''));
-  const fromCm = (v: string) => {
-    setCm(v);
-    const inches = Number(v) / 2.54;
-    if (inches > 0) { set('height_ft', String(Math.floor(inches / 12))); set('height_in', String(Math.round(inches % 12) % 12)); }
-  };
-  const show = (lbs: string) => (metric && lbs ? String(Math.round(Number(lbs) / 2.2046)) : lbs);
-  const store = (v: string) => (metric && v ? String(Math.round(Number(v) * 2.2046)) : v);
-  const wu = metric ? 'kg' : 'lbs';
-  const p = a.weight ? projection({ weight: a.weight, goal_weight: a.goal_weight || a.weight, goal: a.goal }) : null;
-  const diff = p ? Math.round(p.w - p.g) : 0;
+/** Their Abs Day, on top of every question, the same bar as the Stack Score. */
+function AbsBar({ a }: { a: Q2 }) {
+  const p = a.weight ? projection({ weight: a.weight, goal_weight: a.goal_weight || a.weight, goal: a.goal, abs_weeks: a.abs_weeks, abs_goal: a.abs_goal }) : null;
+  const lose = p && !p.build && p.w > p.g;
+  return (
+    <View style={st.abs} accessibilityLabel={p ? `Your ${lose ? 'Abs Day' : 'goal day'}: ${lose ? p.goalDate : p.end12}` : 'Your Abs Day'}>
+      <View style={st.absL}><Ico k="calendar" size={17} color="#fff" /></View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={st.absK}>{p && !lose ? 'YOUR GOAL DAY' : 'YOUR ABS DAY'}</Text>
+        <Text style={st.absD} numberOfLines={1}>{p ? (lose ? p.goalDate : p.end12) : 'Set your goal weight'}</Text>
+      </View>
+      {!!p && <View style={{ alignItems: 'flex-end' }}><Text style={st.absW}>{lose ? p.weeks : 12}</Text><Text style={st.absWl}>weeks</Text></View>}
+    </View>
+  );
+}
+const NoteLine = ({ t }: { t: string }) => (
+  <View style={st.noteL}><Ico k="check" size={15} color={N.green} w={3} /><Text style={st.noteT}>{t}</Text></View>
+);
+const SecT = ({ t }: { t: string }) => <Text style={st.secT}>{t.toUpperCase()}</Text>;
+
+/** Big tap tiles, 2 or 3 across. */
+function Tiles({ opts, value, onPick, cols }: { opts: Opt[]; value: string; onPick: (v: string) => void; cols: 2 | 3 }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {opts.map((o) => {
+        const on = value === o.v;
+        return (
+          <Pressable key={o.v} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => onPick(o.v)}
+            style={[st.tl, { width: cols === 3 ? '31.5%' : '48.5%' }, on && st.on]}>
+            {!!o.icon && <Ico k={o.icon} size={22} color={N.navy} />}
+            <Text style={st.tlT}>{o.t}</Text>
+            {!!o.s && <Text style={st.tlS} numberOfLines={2}>{o.s}</Text>}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A ruler you drag like a scale (or tap − / +). Value is in the base unit (inches or lbs). */
+function Ruler({ value, onChange, min, max, label, fmt, unit, major = 5 }: { value: number; onChange: (v: number) => void; min: number; max: number; label: string; fmt: (v: number) => string; unit?: string; major?: number }) {
+  const PX = 10;
+  const [w, setW] = useState(240);
+  const start = useRef(value), cur = useRef(value);
+  cur.current = value;
+  const clamp = (v: number) => Math.max(min, Math.min(max, Math.round(v)));
+  const pan = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 3,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: () => { start.current = cur.current; },
+    onPanResponderMove: (_, g) => { const v = clamp(start.current - g.dx / PX); if (v !== cur.current) onChange(v); },
+  })).current;
+  const lo = Math.floor(value - w / 2 / PX) - 1, hi = Math.ceil(value + w / 2 / PX) + 1;
+  const ticks: React.ReactNode[] = [];
+  for (let v = lo; v <= hi; v++) {
+    if (v < min || v > max) continue;
+    const x = w / 2 + (v - value) * PX, maj = v % major === 0;
+    ticks.push(<View key={v} style={{ position: 'absolute', left: x - (maj ? 1 : 0.75), top: 0, width: maj ? 2 : 1.5, height: maj ? 22 : 13, backgroundColor: maj ? N.navy : '#9aa1b5', borderRadius: 1 }} />);
+  }
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Text style={st.rv} accessibilityLiveRegion="polite">{fmt(value)}{!!unit && <Text style={st.rvU}> {unit}</Text>}</Text>
+      <View style={st.rb} onLayout={(e) => setW(e.nativeEvent.layout.width)} {...pan.panHandlers}
+        accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: fmt(value) }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={(e) => onChange(clamp(value + (e.nativeEvent.actionName === 'increment' ? 1 : -1)))}>
+        {ticks}
+        <View style={st.rn} pointerEvents="none" />
+      </View>
+      <View style={{ gap: 4 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`More ${label}`} onPress={() => onChange(clamp(value + 1))} style={st.pm}><Text style={st.pmT}>+</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Less ${label}`} onPress={() => onChange(clamp(value - 1))} style={st.pm}><Text style={st.pmT}>−</Text></Pressable>
+      </View>
+    </View>
+  );
+}
+
+/** Sex, height, weight and goal weight on one screen: everything the calorie number needs. Weight comes in from the Stack Score. */
+function BodyStep({ a, set }: { a: Q2; set: (k: keyof Q2, v: any) => void }) {
+  const [metric, setMetric] = useState(false);
+  const [editW, setEditW] = useState(!a.weight);
+  const [fromScore] = useState(!!a.weight);
+  const h = (Number(a.height_ft) || 0) * 12 + (Number(a.height_in) || 0);
+  const H = h >= 48 ? h : 70;
+  const setH = (v: number) => { set('height_ft', String(Math.floor(v / 12))); set('height_in', String(v % 12)); };
+  useEffect(() => { if (!a.height_ft) setH(70); }, []);
+  const W = Number(a.weight) || 180;
+  useEffect(() => { if (!a.weight) set('weight', '180'); }, []);
+  const build = a.goal === GOALS[2];
+  const G = Number(a.goal_weight) || (build ? W : W - 10);
+  useEffect(() => { if (!a.goal_weight) set('goal_weight', String(build ? W : W - 10)); }, []);
+  const lb = (v: number) => (metric ? String(Math.round(v / 2.2046)) : String(v));
+  const hFmt = (v: number) => (metric ? `${Math.round(v * 2.54)}` : `${Math.floor(v / 12)}′${v % 12}″`);
   return (
     <>
-      {intro !== null && (
-        <View style={st.fromScore}>
-          <View style={st.fsIco}><Ico k="check" size={16} color="#fff" w={3} /></View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={st.fromScoreT}>{intro ? `${intro}, your Stack Score is in.` : 'Your Stack Score is in.'}</Text>
-            <Text style={st.fromScoreS}>Your goal and training are filled in. A few quick questions and your plan and abs date are built.</Text>
-          </View>
-        </View>
-      )}
-      <QHead icon="body" q="Tell me about your body" sub="This sets your calories, your protein and your abs date." />
-      <View style={st.unitsRow}><Toggle opts={['US', 'Metric']} value={units} onPick={setUnits} /></View>
-      <Sub icon="body" t="Sex" />
-      <Pills opts={['Male', 'Female']} value={a.sex} onPick={(v) => set('sex', v)} />
-      <View style={st.divider} />
-      <Sub icon="level" t="Height" />
-      {metric
-        ? <Field value={cm} onChange={fromCm} unit="cm" ph="178" label="Centimeters" />
-        : <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1 }}><Field value={a.height_ft} onChange={(v) => set('height_ft', v)} unit="ft" ph="5" label="Feet" /></View>
-            <View style={{ flex: 1 }}><Field value={a.height_in} onChange={(v) => set('height_in', v)} unit="in" ph="10" label="Inches" /></View>
-          </View>}
-      <View style={st.divider} />
-      <Sub icon="scale" t="Weight" />
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1, gap: 6 }}><Text style={st.small}>Now</Text><Field value={show(a.weight)} onChange={(v) => set('weight', store(v))} unit={wu} ph={metric ? '86' : '190'} label="Current weight" /></View>
-        <View style={{ flex: 1, gap: 6 }}><Text style={st.small}>Goal</Text><Field value={show(a.goal_weight)} onChange={(v) => set('goal_weight', store(v))} unit={wu} ph={metric ? '79' : '175'} label="Goal weight" /></View>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+        <View style={{ flex: 1 }}><Text style={st.q} accessibilityRole="header">Your body</Text><Text style={[st.sub, { marginTop: 2, fontSize: 14 }]}>Sets your calories and protein.</Text></View>
+        <Toggle opts={['US', 'Metric']} value={metric ? 'Metric' : 'US'} onPick={(v) => setMetric(v === 'Metric')} />
       </View>
-      {!!p && !p.build && diff > 0 && (
-        <View style={st.goodNote}>
-          <Ico k="check" size={18} color={N.green} w={2.6} />
-          <Text style={st.goodT}>{`Your abs date: ${p.goalDate}. ${p.weeks <= 12 ? `${diff} lbs in ${p.weeks} weeks` : `About ${Math.round(p.w - p.at12)} lbs in 12 weeks, then ${p.g}`} at about ${p.rate} lbs a week. Realistic.`}</Text>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+        {['Male', 'Female'].map((x) => {
+          const on = a.sex === x;
+          return (
+            <Pressable key={x} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => set('sex', x)} style={[st.sexT, on && st.on]}>
+              <Text style={st.sexI}>{x === 'Male' ? '♂' : '♀'}</Text><Text style={[st.tlT, { fontSize: 16 }]}>{x}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <SecT t="Height" />
+      <Ruler value={H} onChange={setH} min={54} max={84} label="Height" fmt={hFmt} unit={metric ? 'cm' : undefined} major={12} />
+      <SecT t="Weight" />
+      {!editW ? (
+        <View style={st.fill}>
+          <Text style={st.fillS}>{fromScore ? 'From your Stack Score' : 'Your weight'}</Text>
+          <Text style={st.fillV}>{lb(W)} {metric ? 'kg' : 'lbs'}</Text>
+          <Pressable accessibilityRole="button" onPress={() => setEditW(true)} hitSlop={8}><Text style={st.fillE}>Edit</Text></Pressable>
         </View>
-      )}
+      ) : <Ruler value={W} onChange={(v) => set('weight', String(v))} min={90} max={400} label="Weight" fmt={lb} unit={metric ? 'kg' : 'lbs'} />}
+      <SecT t={build ? 'Goal weight (stay about the same)' : 'Goal weight'} />
+      <Ruler value={G} onChange={(v) => set('goal_weight', String(v))} min={90} max={400} label="Goal weight" fmt={lb} unit={metric ? 'kg' : 'lbs'} />
     </>
   );
 }
@@ -683,4 +763,33 @@ export const st = StyleSheet.create({
   cta: { height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.red, shadowColor: C.red, shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } },
   ctaT: { fontFamily: F.black, fontSize: 18, color: '#fff' },
   stepDot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#d5d9e3', alignItems: 'center', justifyContent: 'center' },
+  seg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: '#d7dbe6' },
+  abs: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: N.navy, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11 },
+  absL: { width: 32, height: 32, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
+  absK: { fontFamily: F.xbold, fontSize: 10, letterSpacing: 1.6, color: '#9aa6c4' },
+  absD: { fontFamily: F.black, fontSize: 19, color: '#fff' },
+  absW: { fontFamily: F.black, fontSize: 21, color: '#fff', lineHeight: 23 },
+  absWl: { fontFamily: F.bold, fontSize: 11.5, color: '#c9d0e2' },
+  noteL: { flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: N.greenBg, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
+  noteT: { flex: 1, fontFamily: F.bold, fontSize: 13.5, lineHeight: 18, color: '#14603c' },
+  secT: { fontFamily: F.xbold, fontSize: 11.5, letterSpacing: 1.2, color: N.soft, marginTop: 14, marginBottom: 7 },
+  tl: { borderWidth: 1.5, borderColor: N.line, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 8, alignItems: 'center', gap: 4, backgroundColor: '#fff' },
+  tlT: { fontFamily: F.xbold, fontSize: 15, color: N.navy, textAlign: 'center' },
+  tlS: { fontFamily: F.medium, fontSize: 11.5, color: N.mute, textAlign: 'center' },
+  sexT: { flex: 1, borderWidth: 1.5, borderColor: N.line, borderRadius: 14, height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#fff' },
+  sexI: { fontFamily: F.black, fontSize: 19, color: N.navy },
+  rv: { fontFamily: F.black, fontSize: 26, color: N.navy, minWidth: 82, letterSpacing: -0.5 },
+  rvU: { fontFamily: F.bold, fontSize: 14, color: N.soft },
+  rb: { flex: 1, height: 44, borderRadius: 12, backgroundColor: N.bg, overflow: 'hidden', cursor: 'ew-resize', userSelect: 'none', touchAction: 'none' } as any,
+  rn: { position: 'absolute', left: '50%', marginLeft: -1.5, top: 0, bottom: 8, width: 3, borderRadius: 2, backgroundColor: C.red },
+  pm: { width: 34, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: N.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  pmT: { fontFamily: F.black, fontSize: 15, color: N.navy, lineHeight: 17 },
+  fill: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: N.greenBg, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11 },
+  fillS: { flex: 1, fontFamily: F.bold, fontSize: 14, color: '#14603c' },
+  fillV: { fontFamily: F.black, fontSize: 20, color: N.navy },
+  fillE: { fontFamily: F.semi, fontSize: 14, color: N.mute, textDecorationLine: 'underline' },
+  grid3: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile3: { width: '31.5%', height: 50, borderRadius: 14, borderWidth: 1.5, borderColor: N.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  nothing: { marginTop: 14, height: 56, borderRadius: 14, backgroundColor: N.navy, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  nothingT: { fontFamily: F.black, fontSize: 16.5, color: '#fff' },
 });
