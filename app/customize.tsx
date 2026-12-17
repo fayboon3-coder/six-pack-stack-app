@@ -23,6 +23,7 @@ import type { Plan } from '../src/lib/types';
 import { lifePersonal, lifeRules, reminderTime, TIMES, WORK, type Life } from '../src/lib/life';
 import { applyReminders, readPrefs } from '../src/lib/reminders';
 import { isFree } from '../src/lib/access';
+import { CalendarIcon, DumbbellIcon, ForkIcon } from '../src/components/icons';
 
 /**
  * Advanced customization, as a short guided conversation: one question at a time, answered in
@@ -44,15 +45,33 @@ const SLOTS: SlotName[] = ['Breakfast', 'Lunch', 'Afternoon', 'Dinner'];
 type Q = { key: string; area: 'life' | 'train' | 'food'; q: string; sub: string; ph: string };
 const QUESTIONS: Q[] = [
   { key: 'life', area: 'life', q: "What's your week like?", sub: 'Two taps. Your meal timing, reminders and rules follow your real schedule.', ph: '' },
-  { key: 'week', area: 'train', q: 'Walk me through your week in the gym.', sub: 'How many days and which ones, your split, where you train, how long you have, and what you want to bring up. A sport or running too.', ph: 'e.g. I lift 4 days, push pull legs at LA Fitness, about an hour. Want bigger arms. Jiu-jitsu Wednesday nights.' },
-  { key: 'moves', area: 'train', q: 'What exercises do you do and actually like?', sub: "List them the way you'd say them. They go into your plan wherever they fit.", ph: 'e.g. bench, incline dumbbell press, lat pulldowns, RDLs, hack squat, hammer curls' },
+  { key: 'week', area: 'train', q: "What's your week in the gym like?", sub: 'Days, split, how long you have and what you want to bring up. A sport or running too.', ph: 'e.g. I lift 4 days, push pull legs at LA Fitness, about an hour. Want bigger arms. Jiu-jitsu Wednesday nights.' },
+  { key: 'moves', area: 'train', q: 'Which moves do you actually like?', sub: 'They go into your plan wherever they fit.', ph: 'e.g. bench, incline dumbbell press, lat pulldowns, RDLs, hack squat, hammer curls' },
   { key: 'lifts', area: 'train', q: 'What do you lift right now?', sub: 'Weight and reps for any you know. Week 1 starts from your real numbers, not a guess.', ph: 'e.g. bench 185x5, squat 225 for 8, curls with 30s for 12, pulldown 140 for 10' },
-  { key: 'pain', area: 'train', q: 'Anything that hurts, or moves you avoid?', sub: "An old injury, a joint that bugs you, an exercise you hate. I'll keep those out.", ph: "e.g. my shoulder bugs me on flat bench, and I can't stand lunges" },
-  { key: 'day', area: 'food', q: 'What does a normal day of eating look like?', sub: "Breakfast to dinner, the way you'd tell a friend. Rough amounts help, but don't stress them.", ph: 'e.g. Breakfast is 3 eggs and 2 toast. Lunch I get Chipotle. Protein shake after the gym, then chicken and rice for dinner.' },
-  { key: 'out', area: 'food', q: 'What do you order when you eat out?', sub: "The places you go and exactly what you get. Calories if you know them, but you don't need to.", ph: "e.g. Chipotle double chicken bowl. Starbucks egg bites and a latte. Pizza from Domino's on Fridays." },
+  { key: 'pain', area: 'train', q: 'Anything that hurts?', sub: "An old injury, a joint that bugs you, a move you hate. I'll keep those out.", ph: "e.g. my shoulder bugs me on flat bench, and I can't stand lunges" },
+  { key: 'day', area: 'food', q: 'What does a normal day of eating look like?', sub: 'Tap what is close, or type your real day. Rough amounts are fine.', ph: 'e.g. Breakfast is 3 eggs and 2 toast. Lunch I get Chipotle. Protein shake after the gym, then chicken and rice for dinner.' },
+  { key: 'out', area: 'food', q: 'Where do you eat out?', sub: 'Your usual spots and orders. I fit them into your day.', ph: "e.g. Chipotle double chicken bowl. Starbucks egg bites and a latte. Pizza from Domino's on Fridays." },
   { key: 'no', area: 'food', q: "Anything you don't eat?", sub: 'Foods you hate, allergies, or a way you eat (vegetarian, no pork, dairy-free).', ph: "e.g. I don't eat pork, hate mushrooms, and dairy messes with my stomach" },
-  { key: 'extra', area: 'food', q: 'Anything else I should know?', sub: 'Your schedule, cooking, budget, weekends, cravings. Whatever would make this plan easier to stick to.', ph: "e.g. I work nights, don't love cooking during the week, and weekends are where I fall off" },
+  { key: 'extra', area: 'food', q: 'Anything else I should know?', sub: 'Whatever would make this plan easier to stick to. Your plan gets a rule for each one.', ph: "e.g. I work nights, don't love cooking during the week, and weekends are where I fall off" },
 ];
+
+/** Quick picks under each question: tap to add the line to the answer (the reader understands every one). */
+const CHIPS: Record<string, string[]> = {
+  week: ['3 days a week', '4 days a week', '5 days a week', 'Push pull legs', 'Upper lower', 'Full body', 'At home with dumbbells', 'About an hour', 'Want bigger arms', 'Want a bigger chest', 'Jiu-jitsu twice a week', 'I run on weekends'],
+  moves: ['Bench press', 'Incline dumbbell press', 'Lat pulldowns', 'Pull-ups', 'Squats', 'RDLs', 'Hip thrusts', 'Hammer curls', 'Lateral raises'],
+  pain: ['Lower back', 'Knees', 'Shoulders', 'Wrists', 'I hate lunges', 'No deadlifts'],
+  day: ['Breakfast: 3 eggs and toast', 'Breakfast: Greek yogurt and fruit', 'Lunch: chicken and rice', 'Lunch: a turkey sandwich', 'Dinner: steak and potatoes', 'Dinner: salmon and rice', 'Protein shake after the gym'],
+  out: ['Chipotle chicken bowl', 'Chick-fil-A grilled nuggets', 'Starbucks egg bites', 'Subway turkey sub', "Domino's pizza", 'In-N-Out burger', 'Taco Bell', 'Sweetgreen salad'],
+  no: ['No pork', 'Vegetarian', 'Dairy-free', 'Gluten-free', 'No eggs', 'No fish'],
+  extra: ['I work nights', "I don't like cooking", 'Weekends are where I fall off', "I'm on a budget", 'I have a sweet tooth'],
+};
+const SECTION: Record<Q['area'], { t: string; c: string }> = { life: { t: 'Your week', c: '#2f6fe0' }, train: { t: 'Training', c: '#141c33' }, food: { t: 'Food', c: '#d0362f' } };
+const has = (text: string, c: string) => text.toLowerCase().includes(c.toLowerCase());
+const toggleLine = (text: string, c: string) => {
+  if (has(text, c)) return text.replace(new RegExp(c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.?\\s*', 'i'), '').trim();
+  const t = text.trim();
+  return (t ? (/[.!?]$/.test(t) ? t + ' ' : t + '. ') : '') + c + '.';
+};
 
 type Saved = { answers?: Record<string, string>; tEdits?: TrainEdits; fEdits?: FoodEdits; added?: { avoid?: string[]; extras?: string[]; rules?: string[]; life?: string[] } };
 
@@ -169,6 +188,7 @@ export default function Customize() {
   const showTrain = steps.some((x) => x.area === 'train');
   const showFood = steps.some((x) => x.area === 'food');
   const personal = [...lifePersonal(life), ...(showTrain && anyTrain ? tRead.personal : []), ...(showFood ? foodPersonal : [])];
+  const sections = [...new Set(steps.map((x) => x.area))] as Q['area'][];
   const jump = (key: string) => setI(Math.max(0, steps.findIndex((x) => x.key === key)));
 
   return (
@@ -179,25 +199,49 @@ export default function Customize() {
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} hitSlop={10} style={st.backBtn}>
             <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M15 5.5L8.5 12l6.5 6.5" stroke="#fff" strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
           </Pressable>
-          <View style={st.bars}>
-            {[...steps, null].map((_, k) => <View key={k} style={[st.bar, k <= i && st.barOn]} />)}
+          <View style={st.secRow}>
+            {sections.map((a) => {
+              const all = steps.filter((x) => x.area === a), done = review ? all.length : all.filter((x) => steps.indexOf(x) < i).length + (step.area === a ? 1 : 0);
+              const cur = !review && step.area === a;
+              return (
+                <View key={a} style={{ flex: 1, gap: 6 }}>
+                  <View style={st.bar}><View style={[st.barFill, { width: `${Math.round((Math.min(done, all.length) / all.length) * 100)}%`, backgroundColor: cur ? '#ff6a5f' : '#2fd17f' }]} /></View>
+                  <Text style={[st.secT, cur && { color: '#fff' }]} numberOfLines={1}>{SECTION[a].t}</Text>
+                </View>
+              );
+            })}
           </View>
-          <Pressable accessibilityRole="button" onPress={skipAll} hitSlop={10}><Text style={st.skipTop}>{fromReady ? 'Skip for now' : 'Close'}</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={skipAll} hitSlop={10}><Text style={st.skipTop}>{fromReady ? 'Skip' : 'Close'}</Text></Pressable>
         </View>
       </View>
 
       <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 150 + insets.bottom }} keyboardShouldPersistTaps="handled">
         <View style={[st.wrap, { gap: 16, paddingTop: 22 }]}>
           {i === 0 && !review && (
-            <View style={{ gap: 6, marginBottom: 2 }}>
-              <Text style={st.intro}>{fromReady ? `You're in, ${plan.name}. Now let's make it your exact routine.` : "Let's tailor your plan exactly to you."}</Text>
-              <Text style={st.introSub}>A few quick questions. Answer in your own words, skip anything you want, and I'll rebuild your plan around what you already do, inside your {plan.kcal} calories and {plan.protein} g of protein. Same abs date, a plan you'll actually stick to.</Text>
+            <View style={st.introCard}>
+              <Text style={st.introK}>MAKE IT YOURS · ABOUT 2 MINUTES</Text>
+              <Text style={st.intro}>{fromReady ? `Let's make it your routine, ${plan.name}.` : "Let's tailor your plan to you."}</Text>
+              <View style={st.flow}>
+                {sections.map((a, k) => (
+                  <React.Fragment key={a}>
+                    {k > 0 && <View style={st.flowLine} />}
+                    <View style={{ alignItems: 'center', gap: 6 }}>
+                      <View style={[st.flowIco, { backgroundColor: SECTION[a].c }]}><SecIcon a={a} size={20} /></View>
+                      <Text style={st.flowT}>{SECTION[a].t}</Text>
+                    </View>
+                  </React.Fragment>
+                ))}
+              </View>
+              <Text style={st.introSub}>Tap what fits or type it your way. Skip anything. Your plan stays at {plan.kcal} calories and {plan.protein}g protein, and your abs date doesn't move.</Text>
             </View>
           )}
 
           {!review && (
             <View style={st.card}>
-              <Text style={st.kicker}>{step.area === 'life' ? 'YOUR WEEK' : step.area === 'train' ? 'TRAINING' : 'FOOD'} · {i + 1} OF {steps.length}</Text>
+              <View style={st.qHead}>
+                <View style={[st.qIco, { backgroundColor: SECTION[step.area].c }]}><SecIcon a={step.area} size={18} /></View>
+                <Text style={st.kicker}>{SECTION[step.area].t.toUpperCase()} · {i + 1} OF {steps.length}</Text>
+              </View>
               <Text style={st.q}>{step.q}</Text>
               <Text style={st.sub}>{step.sub}</Text>
               {step.key === 'life' ? (
@@ -208,12 +252,28 @@ export default function Customize() {
                 </View>
               ) : (
                 <>
+                  {!!CHIPS[step.key] && (
+                    <View style={{ gap: 8, marginTop: 6 }}>
+                      <Text style={st.pickL}>Tap any that fit</Text>
+                      <View style={st.wrapRow}>
+                        {CHIPS[step.key].map((c) => {
+                          const on = has(text, c);
+                          return (
+                            <Pressable key={c} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setAnswers({ ...answers, [step.key]: toggleLine(answers[step.key] || '', c) })} style={[st.qChip, on && st.qChipOn]}>
+                              <Text style={[st.qChipT, on && { color: '#fff' }]}>{on ? '✓ ' : '+ '}{c}</Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                      <Text style={[st.pickL, { marginTop: 6 }]}>Or say it your way</Text>
+                    </View>
+                  )}
                   <TextInput
                     value={text} onChangeText={(v) => setAnswers({ ...answers, [step.key]: v })}
                     multiline placeholder={step.ph} placeholderTextColor="#8a92a8" style={st.answer} maxLength={600}
                     accessibilityLabel={step.q} textAlignVertical="top"
                   />
-                  <Text style={st.optional}>Optional. Write as much or as little as you want.</Text>
+                  <Text style={st.optional}>Optional. Rough is fine.</Text>
                 </>
               )}
             </View>
@@ -473,9 +533,12 @@ export default function Customize() {
               <Text style={st.ctaT}>{busy ? 'Rebuilding your plan…' : fromReady ? 'Build my plan and start week 1' : 'Rebuild my plan'}</Text>
             </Pressable>
           ) : (
-            <Pressable accessibilityRole="button" onPress={next} style={[st.cta, !text.trim() && st.ctaQuiet]}>
-              <Text style={[st.ctaT, !text.trim() && { color: L.ink }]}>{!text.trim() ? 'Skip this one' : i === steps.length - 1 ? 'See my plan' : 'Next'}</Text>
-            </Pressable>
+            <>
+              <Pressable accessibilityRole="button" onPress={next} style={({ pressed }) => [st.cta, pressed && { transform: [{ scale: 0.985 }] }]}>
+                <Text style={st.ctaT}>{i === steps.length - 1 ? 'See my plan  →' : 'Next  →'}</Text>
+              </Pressable>
+              {!text.trim() && <Text style={st.ctaSub2}>Nothing to add? Next skips it.</Text>}
+            </>
           )}
           {review && <Pressable onPress={() => setI(0)} style={{ alignSelf: 'center' }} hitSlop={6}><Text style={st.ctaSub}>Change an answer</Text></Pressable>}
         </View>
@@ -485,6 +548,12 @@ export default function Customize() {
 }
 
 /* ---------------------------------------------------------------- pieces */
+
+function SecIcon({ a, size = 18 }: { a: Q['area']; size?: number }) {
+  if (a === 'train') return <DumbbellIcon color="#fff" size={size} />;
+  if (a === 'food') return <ForkIcon color="#fff" size={size} />;
+  return <CalendarIcon color="#fff" size={size} />;
+}
 
 function Pick({ label, opts, value, onPick }: { label: string; opts: { v: string; t: string }[]; value?: string; onPick: (v: string | undefined) => void }) {
   return (
@@ -764,9 +833,22 @@ const st = StyleSheet.create({
   top: { backgroundColor: L.navy, paddingBottom: 14 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   backBtn: { width: 32, height: 32, justifyContent: 'center' },
-  bars: { flex: 1, flexDirection: 'row', gap: 4 },
-  bar: { flex: 1, height: 5, borderRadius: 3, backgroundColor: L.navyLine },
-  barOn: { backgroundColor: '#2fd17f' },
+  secRow: { flex: 1, flexDirection: 'row', gap: 8 },
+  bar: { height: 6, borderRadius: 3, backgroundColor: L.navyLine, overflow: 'hidden' },
+  barFill: { height: 6, borderRadius: 3 },
+  secT: { fontFamily: F.bold, fontSize: 11.5, color: '#8f98b5' },
+  introCard: { backgroundColor: L.white, borderRadius: 26, padding: 22, gap: 12, shadowColor: L.ink, shadowOpacity: 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 3 },
+  introK: { fontFamily: F.xbold, fontSize: 11.5, letterSpacing: 1.5, color: L.green },
+  flow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', marginVertical: 8 },
+  flowLine: { width: 34, height: 2, backgroundColor: L.line, marginTop: 23, marginHorizontal: 6 },
+  flowIco: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  flowT: { fontFamily: F.bold, fontSize: 12.5, color: L.ink },
+  qHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
+  qIco: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  qChip: { paddingHorizontal: 13, minHeight: 38, borderRadius: 19, borderWidth: 1.5, borderColor: L.line, backgroundColor: L.white, justifyContent: 'center' },
+  qChipOn: { backgroundColor: L.navy, borderColor: L.navy },
+  qChipT: { fontFamily: F.semi, fontSize: 14, color: L.ink, paddingVertical: 8 },
+  ctaSub2: { fontFamily: F.medium, fontSize: 12.5, color: L.muted, textAlign: 'center' },
   skipTop: { fontFamily: F.bold, fontSize: 14, color: '#fff', textDecorationLine: 'underline' },
   intro: { fontFamily: F.black, fontSize: 26, lineHeight: 30, color: L.ink, letterSpacing: -0.6 },
   introSub: { fontFamily: F.medium, fontSize: 15, lineHeight: 22, color: L.body },

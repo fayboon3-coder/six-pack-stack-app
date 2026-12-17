@@ -1,4 +1,6 @@
-import { absDateOf } from '../src/lib/quiz';
+import { absDateOf, projection } from '../src/lib/quiz';
+import AbsPath from '../src/components/AbsPath';
+import Svg, { Path } from 'react-native-svg';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +11,7 @@ import { F } from '../src/lib/theme';
 import { Button } from '../src/components/ui';
 import { CoachingCard } from '../src/components/Offers';
 import { coachingFirst } from '../src/lib/access';
-import { plain } from '../src/lib/program';
+import { pathWeights, plain } from '../src/lib/program';
 import LoadingScreen from '../src/components/LoadingScreen';
 import { track } from '../src/lib/track';
 import { exName } from '../src/lib/workoutMeta';
@@ -27,10 +29,6 @@ const L = {
   bg: '#f3f4f8', white: '#ffffff', ink: '#16203b', body: '#3b4664', muted: '#6d7894',
   line: '#e3e6ee', red: '#d0362f', redTint: '#eef1f8', green: '#12804f', greenTint: '#e6f4ec',
 };
-const IMG = {
-  programs: require('../assets/img/pay/lp-programs.jpg'),
-  workout: require('../assets/img/pay/lp-workout.jpg'),
-};
 
 function Rise({ delay = 0, children, style }: { delay?: number; children: React.ReactNode; style?: any }) {
   const v = useRef(new Animated.Value(0)).current;
@@ -38,19 +36,6 @@ function Rise({ delay = 0, children, style }: { delay?: number; children: React.
   return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }]}>{children}</Animated.View>;
 }
 
-function Phone({ src, width, tilt = 0 }: { src: any; width: number; tilt?: number }) {
-  const h = width * 2.06;
-  return (
-    <View style={[s.phone, { width, height: h, borderRadius: width * 0.16, transform: [{ rotate: `${tilt}deg` }] }]}>
-      <View style={[s.phoneInner, { borderRadius: width * 0.135 }]}>
-        <Image source={src} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />
-        <View style={[s.island, { width: width * 0.3, height: width * 0.085, top: width * 0.035, borderRadius: width * 0.05 }]} />
-      </View>
-    </View>
-  );
-}
-
-const Kicker = ({ t, light }: { t: string; light?: boolean }) => <Text style={[s.kicker, light && { color: '#ff8a82' }]}>{t}</Text>;
 
 export default function Ready() {
   const { plan, profile, refresh } = useAuth();
@@ -113,101 +98,75 @@ export default function Ready() {
     `Hit ${plan.protein}g of protein. Your meals add up to it, and you can snap anything else to log it.`,
     `Weigh in tomorrow morning. Your trend and your abs date start there.`,
   ]).slice(0, 3);
-  const pw = wide ? 230 : Math.min(140, (width - 80) / 2);
+  const q: any = (profile as any)?.quiz || {};
+  const proj = q.weight ? projection(q) : null;
+  const muscle = !abs;
+  const showDate = abs || proj?.end12 || '';
+  const pw = pathWeights(plan, q);
+  const fromW = proj?.w || pw.startW, toW = (Number(q.goal_weight) || pw.goalW);
+  const cardW = Math.min(width, 560) - 40;
 
   return (
     <View style={{ flex: 1, backgroundColor: L.bg }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: (wide ? 40 : 140) + insets.bottom }}>
-        {/* Hero */}
-        <LinearGradient colors={['#141c33', '#141c33']} style={[s.hero, { paddingTop: insets.top + 28 }]}>
-          <View style={[s.wrap, wide && { flexDirection: 'row', alignItems: 'center', gap: 40 }]}>
-            <Rise style={{ flex: wide ? 1.1 : undefined, gap: 16 }}>
-              <View style={s.pill}><View style={s.dot} /><Text style={s.pillT}>YOU'RE IN · WEEK 1 STARTS TODAY</Text></View>
-              <Text style={[s.h1, wide && { fontSize: 52, lineHeight: 56 }]}>{plan.name}, you're in.</Text>
-              <Text style={s.h1b}>{abs ? `Your abs date: ${abs}. Make the plan fit your exact routine and hit it.` : 'Now make the plan fit your exact routine.'}</Text>
-              <Text style={s.lede}>{plain(plan.goal_long) || plan.goal_short}</Text>
-              <View style={s.stats}>
-                <View style={s.stat}><Text style={s.statV}>{plan.kcal}</Text><Text style={s.statL}>CALORIES</Text></View>
-                <View style={s.stat}><Text style={s.statV}>{plan.protein}g</Text><Text style={s.statL}>PROTEIN</Text></View>
-                <View style={s.stat}><Text style={s.statV}>{days}x</Text><Text style={s.statL}>WORKOUTS</Text></View>
-              </View>
-              {wide && <Pressable accessibilityRole="button" onPress={() => customize('hero')} style={s.cta}><Text style={s.ctaT}>Customize my plan  →</Text></Pressable>}
-              {wide && <Pressable accessibilityRole="button" onPress={() => startWeek1('hero_skip')} hitSlop={8}><Text style={s.skipLight}>Skip, set this up later in the app</Text></Pressable>}
+      <ScrollView contentContainerStyle={{ paddingBottom: 170 + insets.bottom }} showsVerticalScrollIndicator={false}>
+        {/* Hero: you're in + the abs date graphic */}
+        <LinearGradient colors={['#0f1630', '#141c33', '#1a2245']} style={[s.hero, { paddingTop: insets.top + 26 }]}>
+          <View style={[s.narrow, { alignItems: 'center' }]}>
+            <Rise style={{ alignItems: 'center', gap: 14 }}>
+              <View style={s.badge}><Svg width={30} height={30} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" strokeWidth={3.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg></View>
+              <Text style={s.kick}>WEEK 1 STARTS TODAY</Text>
+              <Text style={s.h1} accessibilityRole="header">You're in, {plan.name}.</Text>
+              <Text style={s.lede}>{muscle ? "Here's the 12 weeks we're working through." : "Here's the date we're working toward."}</Text>
             </Rise>
-            <Rise delay={150} style={[s.phones, wide ? { flex: 1, height: pw * 2.06 + 20 } : { height: pw * 2.06 * 0.7, marginTop: 24, marginHorizontal: 10 }]}>
-              <View style={{ position: 'absolute', left: wide ? 10 : 0, top: 30 }}><Phone src={IMG.workout} width={pw * 0.92} tilt={-6} /></View>
-              <View style={{ position: 'absolute', right: wide ? 10 : 0, top: 0 }}><Phone src={IMG.programs} width={pw} tilt={5} /></View>
-              <View style={[s.float, { left: wide ? 0 : -4, bottom: wide ? 60 : 30 }]}><Text style={s.floatT}>✓ Built from your answers</Text></View>
+            {!!showDate && (
+              <Rise delay={140} style={{ alignSelf: 'stretch', marginTop: 24 }}>
+                <AbsPath date={showDate} from={fromW} to={toW} weeks={muscle ? 12 : (proj?.weeks || 12)} muscle={muscle} width={cardW} />
+              </Rise>
+            )}
+            <Rise delay={220} style={[s.stats, { alignSelf: 'stretch' }]}>
+              {[[plan.kcal, 'calories a day'], [`${plan.protein}g`, 'protein a day'], [`${days}x`, 'workouts a week']].map(([v, l]) => (
+                <View key={l} style={s.stat}><Text style={s.statV}>{v}</Text><Text style={s.statL}>{l}</Text></View>
+              ))}
             </Rise>
           </View>
         </LinearGradient>
 
-        <View style={[s.wrap, { gap: 26, marginTop: -26 }]}>
-          {/* Advanced customization */}
-          <Rise delay={200} style={[s.card, s.custom]}>
-            <Kicker t="Advanced customization" />
-            <Text style={s.h2}>Want your plan tailored exactly to you?</Text>
-            <Text style={s.customBody}>A few quick questions, answered in your own words. Nothing's required. I rebuild your plan around what you already do, the same way I would if we sat down together.</Text>
-            <View style={[{ gap: 10, marginTop: 8 }, wide && { flexDirection: 'row' }]}>
+        <View style={[s.narrow, { gap: 18, marginTop: 22 }]}>
+          {/* Make it yours */}
+          <Rise delay={260} style={s.mine}>
+            <View style={s.tiles}>
               {canTrain && (
-                <Pressable accessibilityRole="button" onPress={() => customize('tile', 'train')} style={[s.tile, wide && { flex: 1 }]}>
-                  <View style={s.tileIcon}><DumbbellIcon color="#fff" size={20} /></View>
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <Text style={s.tileT}>Training</Text>
-                    <Text style={s.tileS}>Your week in the gym, the moves you like, what you lift now.</Text>
-                  </View>
-                  <Text style={s.tileArrow}>›</Text>
+                <Pressable accessibilityRole="button" onPress={() => customize('tile', 'train')} style={{ flex: 1 }}>
+                  <LinearGradient colors={['#1d2850', '#141c33']} style={s.gTile}>
+                    <View style={s.gIco}><DumbbellIcon color="#fff" size={20} /></View>
+                    <View style={{ gap: 6 }}>
+                      {['4 days a week', 'Push pull legs', 'Bench press'].map((c, k) => <View key={c} style={[s.mini, { marginLeft: k * 8 }]}><Text style={s.miniT}>✓ {c}</Text></View>)}
+                    </View>
+                    <View><Text style={s.tileT}>Training</Text><Text style={s.tileS}>Your split, your moves</Text></View>
+                  </LinearGradient>
                 </Pressable>
               )}
-              <Pressable accessibilityRole="button" onPress={() => customize('tile', 'food')} style={[s.tile, wide && { flex: 1 }]}>
-                <View style={[s.tileIcon, { backgroundColor: L.red }]}><ForkIcon color="#fff" size={20} /></View>
-                <View style={{ flex: 1, gap: 3 }}>
-                  <Text style={s.tileT}>Food</Text>
-                  <Text style={s.tileS}>A normal day of eating, what you order out, what you skip.</Text>
-                </View>
-                <Text style={s.tileArrow}>›</Text>
+              <Pressable accessibilityRole="button" onPress={() => customize('tile', 'food')} style={{ flex: 1 }}>
+                <LinearGradient colors={['#e2463d', '#b8261f']} style={s.gTile}>
+                  <View style={[s.gIco, { backgroundColor: 'rgba(255,255,255,0.18)' }]}><ForkIcon color="#fff" size={20} /></View>
+                  <View style={{ gap: 6 }}>
+                    {['Chipotle bowl', 'Eggs and toast', 'No pork'].map((c, k) => <View key={c} style={[s.mini, { marginLeft: k * 8 }]}><Text style={[s.miniT, { color: '#b8261f' }]}>✓ {c}</Text></View>)}
+                  </View>
+                  <View><Text style={s.tileT}>Food</Text><Text style={s.tileS}>Your meals, your takeout</Text></View>
+                </LinearGradient>
               </Pressable>
             </View>
-            <Pressable accessibilityRole="button" onPress={() => customize('card')} style={[s.cta, { alignSelf: 'stretch', marginTop: 10, minWidth: 0 }]}><Text style={s.ctaT}>Customize my plan  →</Text></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => startWeek1('card_skip')} hitSlop={8} style={{ alignSelf: 'center', marginTop: 6 }}>
-              <Text style={s.skip}>Skip, set this up later in the app</Text>
-            </Pressable>
-            <Text style={s.skipNote}>Skipping still gives you the full plan below. You can customize any time from Train and Meals.</Text>
-          </Rise>
-
-          {/* First week */}
-          <Rise delay={250} style={s.card}>
-            <Kicker t="Your first workout" />
-            <Text style={s.h2}>{first?.t || 'Day 1'}</Text>
-            <Text style={s.meta}>{moves.length} exercises · about {Math.max(35, moves.length * 7)} min · a form video on every move</Text>
-            <View style={{ gap: 8, marginTop: 6 }}>
-              {moves.slice(0, 4).map((m, i) => (
-                <View key={m + i} style={s.moveRow}><Text style={s.moveN}>{i + 1}</Text><Text style={s.moveT} numberOfLines={1}>{m}</Text></View>
-              ))}
-              {moves.length > 4 && <Text style={s.more}>+ {moves.length - 4} more</Text>}
+            <View style={{ gap: 8, paddingHorizontal: 4 }}>
+              <View style={s.timeChip}><Text style={s.timeChipT}>⏱  About 2 minutes</Text></View>
+              <Text style={s.h2}>Make the plan fit your life.</Text>
+              <Text style={s.body}>Tell me the workouts you already do and the food you already eat. I rebuild the plan around them. Same abs date, a plan you'll actually stick to.</Text>
             </View>
           </Rise>
 
-          {meals.length > 0 && (
-            <Rise delay={320} style={s.card}>
-              <Kicker t="Your starter meals · swap any food in Plan" />
-              <Text style={s.h2}>{plan.kcal} calories · {plan.protein}g protein</Text>
-              <View style={{ gap: 10, marginTop: 6 }}>
-                {meals.map((m) => (
-                  <View key={m.slot} style={s.mealRow}>
-                    <View style={{ flex: 1, minWidth: 0 }}><Text style={s.mealSlot}>{m.slot.toUpperCase()}</Text><Text style={s.mealT} numberOfLines={2}>{m.o.name}</Text></View>
-                    <Text style={s.mealK}>{m.o.kcal} · {m.o.protein}</Text>
-                  </View>
-                ))}
-              </View>
-              {!!out && <View style={s.outRow}><Text style={s.outK}>Eating out?</Text><Text style={s.outT} numberOfLines={2}>{out.where}: {out.order}</Text></View>}
-            </Rise>
-          )}
-
           {/* Today */}
-          <Rise delay={380} style={[s.card, { backgroundColor: L.ink, borderColor: L.ink }]}>
-            <Kicker t="Do these 3 things today" light />
-            <View style={{ gap: 12, marginTop: 4 }}>
+          <Rise delay={320} style={s.todayCard}>
+            <Text style={[s.kicker, { color: '#ff8a82' }]}>Do these 3 things today</Text>
+            <View style={{ gap: 14, marginTop: 6 }}>
               {today.map((t, i) => (
                 <View key={i} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
                   <View style={s.todayN}><Text style={s.todayNT}>{i + 1}</Text></View>
@@ -217,97 +176,103 @@ export default function Ready() {
             </View>
           </Rise>
 
-          {/* 12 weeks */}
-          <Rise delay={420}>
-            <Kicker t="Your 12 weeks" />
-            <Text style={[s.h2, { marginBottom: 12 }]}>Start. Stack. Six-Pack.</Text>
-            <View style={[{ gap: 10 }, wide && { flexDirection: 'row' }]}>
-              {phases.map((p, i) => (
-                <View key={p.n} style={[s.phase, wide && { flex: 1 }, i === 0 && { borderColor: '#141c33', backgroundColor: '#eef1f8' }]}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Text style={[s.phaseN, i === 0 && { color: '#141c33' }]}>{p.n}</Text>
-                    <Text style={s.phaseW}>{i === 0 ? 'Now · ' : ''}{p.w}</Text>
-                  </View>
-                  <Text style={s.phaseT}>{p.t}</Text>
+          {/* First workout + meals, side by side on wide screens */}
+          <View style={[{ gap: 18 }, wide && { flexDirection: 'row' }]}>
+            <Rise delay={360} style={[s.card, wide && { flex: 1 }]}>
+              <View style={s.cardHead}><View style={[s.cardIco, { backgroundColor: L.ink }]}><DumbbellIcon color="#fff" size={16} /></View><Text style={s.kicker}>Your first workout</Text></View>
+              <Text style={s.h3}>{first?.t || 'Day 1'}</Text>
+              <Text style={s.meta}>{moves.length} exercises · about {Math.max(35, moves.length * 7)} min · form video on every move</Text>
+              <View style={{ gap: 8, marginTop: 8 }}>
+                {moves.slice(0, 4).map((m, i) => (
+                  <View key={m + i} style={s.moveRow}><Text style={s.moveN}>{i + 1}</Text><Text style={s.moveT} numberOfLines={1}>{m}</Text></View>
+                ))}
+                {moves.length > 4 && <Text style={s.more}>+ {moves.length - 4} more</Text>}
+              </View>
+            </Rise>
+            {meals.length > 0 && (
+              <Rise delay={400} style={[s.card, wide && { flex: 1 }]}>
+                <View style={s.cardHead}><View style={[s.cardIco, { backgroundColor: L.red }]}><ForkIcon color="#fff" size={16} /></View><Text style={s.kicker}>Your starter meals</Text></View>
+                <Text style={s.h3}>{plan.kcal} cal · {plan.protein}g protein</Text>
+                <View style={{ marginTop: 4 }}>
+                  {meals.map((m, k) => (
+                    <View key={m.slot} style={[s.mealRow, k === meals.length - 1 && { borderBottomWidth: 0 }]}>
+                      <View style={{ flex: 1, minWidth: 0 }}><Text style={s.mealSlot}>{m.slot.toUpperCase()}</Text><Text style={s.mealT} numberOfLines={2}>{m.o.name}</Text></View>
+                      <Text style={s.mealK}>{m.o.kcal} cal</Text>
+                    </View>
+                  ))}
                 </View>
-              ))}
-            </View>
-          </Rise>
+                {!!out && <View style={s.outRow}><Text style={s.outK}>EATING OUT</Text><Text style={s.outT} numberOfLines={2}>{out.where}: {out.order}</Text></View>}
+              </Rise>
+            )}
+          </View>
 
-          <Pressable accessibilityRole="button" onPress={() => customize('bottom')} style={[s.cta, { alignSelf: 'stretch' }]}><Text style={s.ctaT}>Customize my plan  →</Text></Pressable>
-          <Pressable accessibilityRole="button" onPress={() => startWeek1('bottom')} style={s.ghost}><Text style={s.ghostT}>Start week 1 with this plan</Text></Pressable>
-
-          <View style={{ gap: 10 }}>
-            <Kicker t={hot ? 'You said you want to start now' : 'Want me to do it with you?'} />
+          <View style={{ gap: 10, marginTop: 6 }}>
+            <Text style={s.kicker}>{hot ? 'You said you want to start now' : 'Want me to do it with you?'}</Text>
             <CoachingCard />
           </View>
         </View>
       </ScrollView>
 
-      {!wide && (
-        <View style={[s.sticky, { paddingBottom: 12 + insets.bottom }]}>
-          <Pressable accessibilityRole="button" onPress={() => customize('sticky')} style={[s.cta, { alignSelf: 'stretch' }]}><Text style={s.ctaT}>Customize my plan  →</Text></Pressable>
-          <Pressable accessibilityRole="button" onPress={() => startWeek1('sticky_skip')} hitSlop={6} style={{ alignSelf: 'center', marginTop: 8 }}><Text style={s.skip}>Skip, set this up later</Text></Pressable>
+      <View style={[s.sticky, { paddingBottom: 12 + insets.bottom }]}>
+        <View style={[s.narrow, { gap: 6 }]}>
+          <Pressable accessibilityRole="button" onPress={() => customize('sticky')} style={({ pressed }) => [s.cta, pressed && { transform: [{ scale: 0.985 }] }]}>
+            <Text style={s.ctaT}>Make it mine  →</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => startWeek1('sticky_skip')} hitSlop={6} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+            <Text style={s.skip}>Start week 1 with this plan</Text>
+          </Pressable>
         </View>
-      )}
+      </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { width: '100%', maxWidth: 1040, alignSelf: 'center', paddingHorizontal: 20 },
-  hero: { paddingBottom: 56, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, overflow: 'hidden' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: '#1c2542', borderWidth: 1, borderColor: '#2a3456', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#2fd17f' },
-  pillT: { fontFamily: F.xbold, fontSize: 11.5, letterSpacing: 1.2, color: '#7ff0b5' },
-  h1: { fontFamily: F.black, fontSize: 40, lineHeight: 44, color: '#fff', letterSpacing: -1 },
-  h1b: { fontFamily: F.xbold, fontSize: 22, lineHeight: 27, color: '#fff', letterSpacing: -0.4, marginTop: -6 },
-  custom: { borderColor: '#141c33', borderWidth: 1.5 },
-  customBody: { fontFamily: F.medium, fontSize: 15.5, lineHeight: 22, color: L.body },
-  tile: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 18, backgroundColor: L.bg, borderWidth: 1, borderColor: L.line },
-  tileIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#141c33', alignItems: 'center', justifyContent: 'center' },
-  tileT: { fontFamily: F.black, fontSize: 17, color: L.ink },
-  tileS: { fontFamily: F.medium, fontSize: 13.5, lineHeight: 19, color: L.body },
-  tileArrow: { fontFamily: F.black, fontSize: 26, color: L.muted, marginTop: -3 },
-  skip: { fontFamily: F.bold, fontSize: 14.5, color: L.ink, textDecorationLine: 'underline' },
-  skipLight: { fontFamily: F.bold, fontSize: 14.5, color: '#fff', textDecorationLine: 'underline', marginTop: 4 },
-  skipNote: { fontFamily: F.medium, fontSize: 12.5, lineHeight: 18, color: L.muted, textAlign: 'center' },
-  ghost: { height: 54, borderRadius: 27, borderWidth: 1.5, borderColor: L.line, backgroundColor: L.white, alignItems: 'center', justifyContent: 'center', marginTop: -12 },
-  ghostT: { fontFamily: F.bold, fontSize: 16, color: L.ink },
-  lede: { fontFamily: F.medium, fontSize: 16.5, lineHeight: 24, color: '#c7cde0' },
-  stats: { flexDirection: 'row', gap: 10, marginTop: 4 },
-  stat: { flex: 1, backgroundColor: '#1c2542', borderWidth: 1, borderColor: '#2a3456', borderRadius: 16, paddingVertical: 12, alignItems: 'center', gap: 2 },
-  statV: { fontFamily: F.black, fontSize: 21, color: '#fff' },
-  statL: { fontFamily: F.xbold, fontSize: 10, letterSpacing: 1.2, color: '#9aa3bd' },
-  phones: { position: 'relative', alignSelf: 'stretch' },
-  float: { position: 'absolute', backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
-  floatT: { fontFamily: F.xbold, fontSize: 13, color: L.ink },
-  phone: { backgroundColor: '#0d1220', padding: 6, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 30, shadowOffset: { width: 0, height: 20 }, elevation: 10 },
-  phoneInner: { flex: 1, overflow: 'hidden', backgroundColor: '#fff' },
-  island: { position: 'absolute', alignSelf: 'center', backgroundColor: '#0d1220' },
-  card: { backgroundColor: L.white, borderRadius: 24, borderWidth: 1, borderColor: L.line, padding: 20, gap: 6, shadowColor: L.ink, shadowOpacity: 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 3 },
-  kicker: { fontFamily: F.xbold, fontSize: 12, letterSpacing: 1.6, textTransform: 'uppercase', color: L.red },
-  h2: { fontFamily: F.black, fontSize: 26, lineHeight: 30, color: L.ink, letterSpacing: -0.4 },
-  meta: { fontFamily: F.semi, fontSize: 14, color: L.muted },
-  moveRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: L.bg, borderRadius: 14 },
+  narrow: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20 },
+  hero: { paddingBottom: 26, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden' },
+  badge: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#22b46f', alignItems: 'center', justifyContent: 'center', borderWidth: 6, borderColor: 'rgba(47,209,127,0.25)' },
+  kick: { fontFamily: F.xbold, fontSize: 12, letterSpacing: 1.8, color: '#7ff0b5' },
+  h1: { fontFamily: F.black, fontSize: 38, lineHeight: 42, color: '#fff', letterSpacing: -1.2, textAlign: 'center' },
+  lede: { fontFamily: F.semi, fontSize: 17, lineHeight: 24, color: '#c7cde0', textAlign: 'center' },
+  stats: { flexDirection: 'row', gap: 10, marginTop: 16 },
+  stat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 18, paddingVertical: 14, alignItems: 'center', gap: 3 },
+  statV: { fontFamily: F.black, fontSize: 22, color: '#fff', letterSpacing: -0.4 },
+  statL: { fontFamily: F.semi, fontSize: 11.5, color: '#9aa3bd' },
+  mine: { backgroundColor: L.white, borderRadius: 28, padding: 12, paddingBottom: 20, gap: 16, shadowColor: L.ink, shadowOpacity: 0.1, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 4 },
+  tiles: { flexDirection: 'row', gap: 10 },
+  gTile: { height: 196, borderRadius: 20, padding: 14, justifyContent: 'space-between', overflow: 'hidden' },
+  gIco: { width: 38, height: 38, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
+  mini: { alignSelf: 'flex-start', backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
+  miniT: { fontFamily: F.xbold, fontSize: 11, color: '#141c33' },
+  tileT: { fontFamily: F.black, fontSize: 19, color: '#fff' },
+  tileS: { fontFamily: F.semi, fontSize: 12.5, color: '#dfe3ee' },
+  timeChip: { alignSelf: 'flex-start', backgroundColor: L.greenTint, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 },
+  timeChipT: { fontFamily: F.xbold, fontSize: 12, color: L.green },
+  h2: { fontFamily: F.black, fontSize: 26, lineHeight: 30, color: L.ink, letterSpacing: -0.6 },
+  h3: { fontFamily: F.black, fontSize: 21, lineHeight: 26, color: L.ink, letterSpacing: -0.4 },
+  body: { fontFamily: F.medium, fontSize: 15.5, lineHeight: 23, color: L.body },
+  todayCard: { backgroundColor: L.ink, borderRadius: 26, padding: 22, gap: 6 },
+  card: { backgroundColor: L.white, borderRadius: 26, padding: 20, gap: 4, shadowColor: L.ink, shadowOpacity: 0.06, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 2 },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
+  cardIco: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  kicker: { fontFamily: F.xbold, fontSize: 12, letterSpacing: 1.5, textTransform: 'uppercase', color: L.red },
+  meta: { fontFamily: F.semi, fontSize: 13.5, color: L.muted },
+  moveRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 12, backgroundColor: L.bg, borderRadius: 14 },
   moveN: { width: 26, height: 26, borderRadius: 13, backgroundColor: L.ink, color: '#fff', textAlign: 'center', lineHeight: 26, fontFamily: F.black, fontSize: 13, overflow: 'hidden' },
   moveT: { flex: 1, fontFamily: F.bold, fontSize: 16, color: L.ink },
   more: { fontFamily: F.bold, fontSize: 14, color: L.muted, paddingLeft: 4 },
-  mealRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: L.line },
+  mealRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: L.line },
   mealSlot: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.2, color: L.muted },
   mealT: { fontFamily: F.bold, fontSize: 16, color: L.ink, marginTop: 2 },
-  mealK: { fontFamily: F.semi, fontSize: 13, color: L.body },
-  outRow: { marginTop: 8, backgroundColor: L.greenTint, borderRadius: 14, padding: 12, gap: 2 },
-  outK: { fontFamily: F.xbold, fontSize: 12, color: L.green, letterSpacing: 0.6 },
+  mealK: { fontFamily: F.bold, fontSize: 13, color: L.body },
+  outRow: { marginTop: 10, backgroundColor: L.greenTint, borderRadius: 14, padding: 12, gap: 3 },
+  outK: { fontFamily: F.xbold, fontSize: 11, color: L.green, letterSpacing: 1.2 },
   outT: { fontFamily: F.semi, fontSize: 14, color: L.ink, lineHeight: 20 },
   todayN: { width: 28, height: 28, borderRadius: 14, backgroundColor: L.red, alignItems: 'center', justifyContent: 'center' },
   todayNT: { fontFamily: F.black, fontSize: 14, color: '#fff' },
   todayT: { flex: 1, fontFamily: F.semi, fontSize: 16, lineHeight: 23, color: '#fff' },
-  phase: { backgroundColor: L.white, borderRadius: 18, borderWidth: 1.5, borderColor: L.line, padding: 16, gap: 6 },
-  phaseN: { fontFamily: F.black, fontSize: 19, color: L.ink },
-  phaseW: { fontFamily: F.bold, fontSize: 12.5, color: L.muted },
-  phaseT: { fontFamily: F.medium, fontSize: 14.5, lineHeight: 21, color: L.body },
-  cta: { height: 60, borderRadius: 30, backgroundColor: L.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, alignSelf: 'flex-start', minWidth: 260, shadowColor: L.red, shadowOpacity: 0.4, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
+  cta: { height: 60, borderRadius: 30, backgroundColor: L.red, alignItems: 'center', justifyContent: 'center', shadowColor: L.red, shadowOpacity: 0.4, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
   ctaT: { fontFamily: F.black, fontSize: 19, color: '#fff' },
-  sticky: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, backgroundColor: 'rgba(243,244,248,0.96)', borderTopWidth: 1, borderTopColor: L.line },
+  skip: { fontFamily: F.bold, fontSize: 15, color: L.ink },
+  sticky: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, backgroundColor: 'rgba(243,244,248,0.97)', borderTopWidth: 1, borderTopColor: L.line },
 });
