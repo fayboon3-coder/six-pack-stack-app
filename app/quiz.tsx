@@ -1,5 +1,6 @@
+import AbsPath from '../src/components/AbsPath';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
@@ -78,6 +79,8 @@ const INJURIES = ['Lower back', 'Knees', 'Shoulders', 'Wrists / elbows', 'Hips',
 const STEP_IDS = ['goal', 'experience', 'contact', 'body', 'activity', 'training', 'injuries', 'loading', 'account'] as const;
 type StepId = typeof STEP_IDS[number];
 const ASKED = STEP_IDS.indexOf('loading');
+const SEC: Record<string, string> = { goal: 'Your goal', experience: 'Your goal', contact: 'Your body', body: 'Your body', activity: 'Your body', training: 'Training', injuries: 'Training' };
+const SEC_C: Record<string, string> = { 'Your goal': '#d0362f', 'Your body': '#2f6fe0', Training: '#141c33' };
 const LABEL: Record<string, string> = { goal: 'Your goal', experience: 'Experience', contact: 'Your plan', body: 'Your body', activity: 'Your day', training: 'Your training', injuries: 'Train around' };
 
 type Q2 = Quiz & { activity?: string; injuries?: string[]; steps_goal?: string };
@@ -164,6 +167,8 @@ export default function QuizScreen() {
   }} />;
 
   const n = asked.indexOf(step) + 1, total = asked.length;
+  const secs = [...new Set(asked.map((x) => SEC[x]))];
+  QCTX.label = `${SEC[step].toUpperCase()} · ${n} OF ${total}`; QCTX.color = SEC_C[SEC[step]];
   let body: React.ReactNode = null;
   let cta: React.ReactNode = <Cta title="Continue" onPress={next} />;
   const need = (ok: any) => () => (ok ? next() : setErr('Pick one to continue.'));
@@ -243,24 +248,36 @@ export default function QuizScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: N.bg }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: N.bg }}>
+      <SafeAreaView edges={['top']} style={{ backgroundColor: N.navy }}>
         <View style={st.top}>
-          <BackBtn onPress={back} />
-          <View style={{ flex: 1, gap: 8 }} accessibilityLabel={`Question ${n} of ${total}`}>
-            <View style={st.meta}><Text style={st.metaT}><Text style={{ fontFamily: F.black, color: N.navy }}>Question {n} of {total}</Text> · {LABEL[step]}</Text></View>
-            <View style={st.barBg}><View style={[st.barFg, { width: `${Math.round((n / total) * 100)}%` }]} /></View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} hitSlop={10} style={{ width: 32, height: 32, justifyContent: 'center' }}>
+            <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M15 5.5L8.5 12l6.5 6.5" stroke="#fff" strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+          </Pressable>
+          <View style={{ flex: 1, flexDirection: 'row', gap: 8 }} accessibilityLabel={`Question ${n} of ${total}`}>
+            {secs.map((sec) => {
+              const all = asked.filter((x) => SEC[x] === sec), done = all.filter((x) => asked.indexOf(x) < n).length;
+              const cur = SEC[step] === sec;
+              return (
+                <View key={sec} style={{ flex: 1, gap: 6 }}>
+                  <View style={st.barBg}><View style={[st.barFg, { width: `${Math.round((done / all.length) * 100)}%`, backgroundColor: cur ? '#ff6a5f' : '#2fd17f' }]} /></View>
+                  <Text style={[st.secT, cur && { color: '#fff' }]} numberOfLines={1}>{sec}</Text>
+                </View>
+              );
+            })}
           </View>
         </View>
+      </SafeAreaView>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24, maxWidth: 620, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
           <View style={st.card}>
             {body}
             {!!err && <Text style={st.err} accessibilityLiveRegion="polite">{err}</Text>}
           </View>
         </ScrollView>
-        <View style={st.bottom}>{cta}</View>
+        <SafeAreaView edges={['bottom']} style={st.bottom}>{cta}</SafeAreaView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -281,13 +298,15 @@ const Cta = ({ title, onPress }: { title: string; onPress: () => void }) => (
 );
 
 /** The question with its navy icon tile, like the Stack Score. */
+const QCTX = { label: '', color: '#141c33' };
 const QHead = ({ icon, q, sub }: { icon: IconK; q: string; sub?: string }) => (
   <View style={st.qhead}>
-    <View style={st.qico}><Ico k={icon} size={24} color="#fff" /></View>
-    <View style={{ flex: 1, gap: 6, minWidth: 0 }}>
-      <Text style={st.q} accessibilityRole="header">{q}</Text>
-      {!!sub && <Text style={st.sub}>{sub}</Text>}
+    <View style={st.qkRow}>
+      <View style={[st.qico, { backgroundColor: QCTX.color }]}><Ico k={icon} size={18} color="#fff" /></View>
+      <Text style={[st.qk, { color: QCTX.color === '#141c33' ? '#d0362f' : QCTX.color }]}>{QCTX.label}</Text>
     </View>
+    <Text style={st.q} accessibilityRole="header">{q}</Text>
+    {!!sub && <Text style={st.sub}>{sub}</Text>}
   </View>
 );
 const Sub = ({ icon, t }: { icon: IconK; t: string }) => (
@@ -426,28 +445,28 @@ function Loading({ onDone }: { onDone: () => void }) {
   const labels = ['Setting your calories and protein', 'Building meals from food you like', 'Picking workouts for your gym', 'Working out your abs date'];
   const R = 86, L = 2 * Math.PI * R;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: N.bg, alignItems: 'center', paddingHorizontal: 24, paddingTop: 70 }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: N.navy, alignItems: 'center', paddingHorizontal: 24, paddingTop: 70 }}>
       <View style={{ width: 200, height: 200, alignItems: 'center', justifyContent: 'center' }}>
-        <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: 100, borderWidth: 2, borderColor: C.navy,
+        <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: 100, borderWidth: 2, borderColor: '#ff5a4f',
           opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] }) }] }]} />
         <Svg width={200} height={200} style={StyleSheet.absoluteFill}>
-          <Circle cx={100} cy={100} r={R} stroke="#e8eaf0" strokeWidth={10} fill="none" />
-          <Circle cx={100} cy={100} r={R} stroke={C.navy} strokeWidth={10} fill="none" strokeLinecap="round" strokeDasharray={`${L}`} strokeDashoffset={L - (L * pct) / 100} transform="rotate(-90 100 100)" />
+          <Circle cx={100} cy={100} r={R} stroke="#2a3456" strokeWidth={10} fill="none" />
+          <Circle cx={100} cy={100} r={R} stroke="#ff5a4f" strokeWidth={10} fill="none" strokeLinecap="round" strokeDasharray={`${L}`} strokeDashoffset={L - (L * pct) / 100} transform="rotate(-90 100 100)" />
         </Svg>
         <Animated.Image source={LOGO} style={{ width: 58, height: 58, marginBottom: 6 }} accessibilityIgnoresInvertColors />
-        <Text style={{ fontFamily: F.black, fontSize: 24, color: C.ink }}>{pct}%</Text>
+        <Text style={{ fontFamily: F.black, fontSize: 24, color: '#fff' }}>{pct}%</Text>
       </View>
-      <Text style={[st.q, { textAlign: 'center', marginTop: 40, fontSize: 28 }]}>Creating your plan</Text>
-      <Text style={[st.sub, { textAlign: 'center', marginTop: 8, marginBottom: 28 }]}>Built around your body, your foods and your week.</Text>
+      <Text style={[st.q, { textAlign: 'center', marginTop: 40, fontSize: 30, color: '#fff' }]}>Building your plan</Text>
+      <Text style={[st.sub, { textAlign: 'center', marginTop: 8, marginBottom: 28, color: '#c7cde0' }]}>Built around your body, your foods and your week.</Text>
       <View style={{ alignSelf: 'stretch', gap: 14 }}>
         {labels.map((l, k) => {
           const done = pct >= (k + 1) * 25, active = !done && pct >= k * 25;
           return (
             <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={[st.stepDot, done && { backgroundColor: N.green, borderColor: N.green }, active && { borderColor: N.navy }]}>
+              <View style={[st.stepDot, done && { backgroundColor: N.green, borderColor: N.green }, active && { borderColor: '#fff' }]}>
                 {done && <Svg width={13} height={13} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" stroke={C.onAccent} strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>}
               </View>
-              <Text style={{ fontFamily: F.semi, fontSize: 16, color: done || active ? C.ink : C.muted }}>{l}</Text>
+              <Text style={{ fontFamily: F.semi, fontSize: 16, color: done || active ? '#fff' : '#6d7894' }}>{l}</Text>
             </View>
           );
         })}
@@ -488,6 +507,7 @@ function SaveYourPlan({ a, set, onBack, onDone }: { a: Q2; set: (k: keyof Q2, v:
   const p = projection(a);
   const days = parseInt(a.days, 10) || 4;
   const name = a.first_name.trim().split(' ')[0];
+  const { width: winW } = useWindowDimensions();
   const line = p.build ? `12 weeks of training built to add muscle` : p.w > p.g ? `Your abs date: ${p.goalDate}` : `12 weeks built to lean out and show your abs`;
   useEffect(() => { track('account_view', { known }, { once: true }); }, []);
   // Name and email already known (from the Stack Score): save the plan with no screen at all.
@@ -536,7 +556,7 @@ function SaveYourPlan({ a, set, onBack, onDone }: { a: Q2; set: (k: keyof Q2, v:
               </Pressable>
               <View style={sp.pill}><View style={sp.dot} /><Text style={sp.pillT}>YOUR PLAN IS READY</Text></View>
               <Text style={sp.h}>{name ? `${name}, your 12-week plan is built.` : 'Your 12-week plan is built.'}</Text>
-              <Text style={sp.line}>{line}</Text>
+              {!p.build && p.w > p.g ? <View style={{ marginTop: 16 }}><AbsPath date={p.goalDate} from={p.w} to={p.g} weeks={p.weeks} width={Math.min(winW, 560) - 40} /></View> : <Text style={sp.line}>{line}</Text>}
               <View style={sp.stats}>
                 <View style={sp.stat}><Text style={sp.statV}>{t.kcal.toLocaleString('en-US')}</Text><Text style={sp.statL}>CALORIES</Text></View>
                 <View style={sp.stat}><Text style={sp.statV}>{t.protein}g</Text><Text style={sp.statL}>PROTEIN</Text></View>
@@ -622,22 +642,25 @@ const sp = StyleSheet.create({
   saveT: { fontFamily: F.bold, fontSize: 15, color: C.ink },
   saveS: { fontFamily: F.medium, fontSize: 13, color: C.muted },
   bottom: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 18, backgroundColor: N.bg, borderTopWidth: 1, borderTopColor: C.line },
-  cta: { height: 58, borderRadius: 14, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', shadowColor: C.red, shadowOpacity: 0.35, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } },
+  cta: { height: 60, borderRadius: 30, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', shadowColor: C.red, shadowOpacity: 0.35, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } },
   ctaT: { fontFamily: F.black, fontSize: 18, color: '#fff' },
   fine: { fontFamily: F.medium, fontSize: 12, lineHeight: 17, color: C.muted, textAlign: 'center', marginTop: 10 },
 });
 
 
 export const st = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, maxWidth: 620, width: '100%', alignSelf: 'center' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 14, maxWidth: 680, width: '100%', alignSelf: 'center' },
+  secT: { fontFamily: F.bold, fontSize: 11.5, color: '#8f98b5' },
+  qkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
+  qk: { fontFamily: F.xbold, fontSize: 11.5, letterSpacing: 1.4 },
   back: { width: 42, height: 42, borderRadius: 12, borderWidth: 1.5, borderColor: N.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   meta: { flexDirection: 'row' },
   metaT: { fontFamily: F.semi, fontSize: 13, color: N.mute },
-  barBg: { height: 6, borderRadius: 3, backgroundColor: '#e6e8ef', overflow: 'hidden' },
+  barBg: { height: 6, borderRadius: 3, backgroundColor: '#2a3456', overflow: 'hidden' },
   barFg: { height: 6, borderRadius: 3, backgroundColor: N.navy },
-  card: { backgroundColor: '#fff', borderRadius: 22, borderWidth: 1, borderColor: '#e6e8ef', padding: 18, shadowColor: N.navy, shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
-  qhead: { flexDirection: 'row', gap: 14, alignItems: 'flex-start', marginBottom: 20 },
-  qico: { width: 48, height: 48, borderRadius: 14, backgroundColor: N.navy, alignItems: 'center', justifyContent: 'center' },
+  card: { backgroundColor: '#fff', borderRadius: 26, padding: 20, shadowColor: N.navy, shadowOpacity: 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 3 },
+  qhead: { gap: 6, marginBottom: 20 },
+  qico: { width: 34, height: 34, borderRadius: 11, backgroundColor: N.navy, alignItems: 'center', justifyContent: 'center' },
   q: { fontFamily: F.black, fontSize: 26, lineHeight: 30, color: N.navy, letterSpacing: -0.5 },
   sub: { fontFamily: F.medium, fontSize: 15, lineHeight: 21, color: N.mute },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
@@ -680,7 +703,7 @@ export const st = StyleSheet.create({
   fine: { fontFamily: F.medium, fontSize: 12.5, lineHeight: 18, color: N.mute, marginTop: 14 },
   err: { fontFamily: F.bold, fontSize: 14, color: C.red, marginTop: 14 },
   bottom: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 16, maxWidth: 620, width: '100%', alignSelf: 'center' },
-  cta: { height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.red, shadowColor: C.red, shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } },
+  cta: { height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: C.red, shadowColor: C.red, shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } },
   ctaT: { fontFamily: F.black, fontSize: 18, color: '#fff' },
-  stepDot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#d5d9e3', alignItems: 'center', justifyContent: 'center' },
+  stepDot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#3a4468', alignItems: 'center', justifyContent: 'center' },
 });
