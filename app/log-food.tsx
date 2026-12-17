@@ -3,7 +3,9 @@ import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View 
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { E, F } from '../src/lib/theme';
+import { F } from '../src/lib/theme';
+/* The app's dark colorway (Dec 2026), same names as the light theme so every style keeps its role. */
+const E = { paper: '#000000', surface: '#0e1015', ink: '#ffffff', sub: '#9aa0b2', faint: '#5d6377', hair: '#191c24', soft: '#1a1d24', red: '#ff5a4f', green: '#2fd17f', greenTint: '#123322' };
 import { useAuth } from '../src/lib/auth';
 import { readFood, removeFood, SLOTS, SLOT_NAME, sized, slotNow, slotOf, totals, updateFood, type FoodEntry, type MealSlot } from '../src/lib/food';
 import { onFoodChange, retry, settleStale, startedAt } from '../src/lib/foodJobs';
@@ -116,7 +118,7 @@ export function FoodDay({ tab = false, embed = false }: { tab?: boolean; embed?:
                 <Pressable key={iso} accessibilityRole="button" accessibilityState={{ selected: on, disabled: future }} disabled={future} onPress={() => setDay(iso)} style={st.dayCol}>
                   <Text style={[st.dow, future && { opacity: 0.35 }]}>{DOW[i]}</Text>
                   <View style={[st.dayNum, on && st.dayOn, iso === today && !on && st.dayToday]}>
-                    <Text style={[st.dayNumT, on && { color: '#fff' }, future && { opacity: 0.35 }]}>{Number(iso.slice(8))}</Text>
+                    <Text style={[st.dayNumT, on && { color: '#000' }, future && { opacity: 0.35 }]}>{Number(iso.slice(8))}</Text>
                   </View>
                   <View style={[st.dot, { opacity: logged.has(iso) ? 1 : 0 }]} />
                 </Pressable>
@@ -323,10 +325,10 @@ function Macro({ label, v, goal, unit, color, limit, big }: { label: string; v: 
   const over = limit && v > goal;
   return (
     <View style={st.macro}>
-      <Text style={st.macroL}>{label}</Text>
+      <View style={st.macroLab}><View style={[st.mDot, { backgroundColor: color }]} /><Text style={st.macroL}>{label}</Text></View>
       <Text style={[big ? st.macroVBig : st.macroV, over && { color: E.red }]} numberOfLines={1} adjustsFontSizeToFit>{fmt(v)}</Text>
       <Text style={st.macroG} numberOfLines={1}>of {fmt(goal)} {unit}</Text>
-      <View style={st.track}><View style={[st.barIn, { width: `${Math.min(100, (v / Math.max(1, goal)) * 100)}%`, backgroundColor: over ? E.red : color }]} /></View>
+      <View style={[st.track, { backgroundColor: color + '59' }]}><View style={[st.barIn, { width: `${Math.min(100, (v / Math.max(1, goal)) * 100)}%`, backgroundColor: over ? E.red : color }]} /></View>
     </View>
   );
 }
@@ -335,8 +337,8 @@ const st = StyleSheet.create({
   bar: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
   back: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   h1: { fontFamily: F.black, fontSize: 22, letterSpacing: -0.6, color: E.ink },
-  todayB: { height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: E.ink, justifyContent: 'center' },
-  todayT: { fontFamily: F.bold, fontSize: 13, color: '#fff' },
+  todayB: { height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#ffffff', justifyContent: 'center' },
+  todayT: { fontFamily: F.bold, fontSize: 13, color: '#000' },
   card: { backgroundColor: E.surface, borderRadius: 24, borderWidth: 1, borderColor: E.hair, paddingVertical: 18, paddingHorizontal: 20 },
   calCard: { paddingTop: 22, paddingBottom: 24 },
   ringWrap: { alignItems: 'center', marginTop: 22, marginBottom: 18 },
@@ -363,6 +365,8 @@ const st = StyleSheet.create({
   grid: { flexDirection: 'row', columnGap: 18 },
   macro: { flex: 1, minWidth: 0 },
   macroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  macroLab: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  mDot: { width: 8, height: 8, borderRadius: 4 },
   macroL: { fontFamily: F.semi, fontSize: 12.5, color: E.sub },
   macroV: { fontFamily: F.xbold, fontSize: 17, color: E.ink, fontVariant: ['tabular-nums'], marginTop: 4 },
   macroVBig: { fontFamily: F.black, fontSize: 24, letterSpacing: -0.6, color: E.ink, fontVariant: ['tabular-nums'], marginTop: 4 },
@@ -384,6 +388,6 @@ const st = StyleSheet.create({
   prog: { height: 4, borderRadius: 2, backgroundColor: E.soft, marginTop: 8, overflow: 'hidden' },
   progIn: { height: 4, borderRadius: 2, backgroundColor: E.ink },
   fabWrap: { position: 'absolute', left: 0, right: 0, bottom: 34, alignItems: 'center' },
-  fab: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 56, paddingHorizontal: 28, borderRadius: 28, backgroundColor: E.ink, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  fab: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 56, paddingHorizontal: 28, borderRadius: 28, backgroundColor: E.red, shadowColor: '#ff5a4f', shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
   fabT: { fontFamily: F.bold, fontSize: 17, color: '#fff' },
 });
