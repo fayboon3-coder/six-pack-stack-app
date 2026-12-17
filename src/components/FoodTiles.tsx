@@ -68,5 +68,5 @@ export function FoodThumb({ source, hd, size = 48, round = false, uri }: { sourc
 const st = StyleSheet.create({
   fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   tag: { position: 'absolute', left: 8, bottom: 8, maxWidth: '86%', height: 22, paddingHorizontal: 8, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.92)', justifyContent: 'center' },
-  tagT: { fontFamily: F.bold, fontSize: 11, color: E.ink },
+  tagT: { fontFamily: F.bold, fontSize: 11, color: '#000' },
 });

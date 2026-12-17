@@ -138,7 +138,7 @@ export default function Meals() {
                 <Text style={st.logS}>Photo, barcode or label. It counts toward today in seconds.</Text>
               </View>
               <View style={st.cam}>
-                <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M3.5 8.5a2 2 0 0 1 2-2h2.2l1.6-2.5h5.4l1.6 2.5h2.2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" stroke={E.ink} strokeWidth={2} fill="none" strokeLinejoin="round" /><Circle cx={12} cy={13} r={3.6} stroke={E.ink} strokeWidth={2} fill="none" /></Svg>
+                <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M3.5 8.5a2 2 0 0 1 2-2h2.2l1.6-2.5h5.4l1.6 2.5h2.2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" stroke="#000" strokeWidth={2} fill="none" strokeLinejoin="round" /><Circle cx={12} cy={13} r={3.6} stroke="#000" strokeWidth={2} fill="none" /></Svg>
               </View>
             </View>
           </Press>

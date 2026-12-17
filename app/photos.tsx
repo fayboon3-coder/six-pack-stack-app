@@ -167,7 +167,7 @@ const st = StyleSheet.create({
   emptyS: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.ink, textAlign: 'center' },
   big: { flex: 1, aspectRatio: 3 / 4, borderRadius: 18, overflow: 'hidden', backgroundColor: '#1a1d24', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
   bigOn: { borderColor: C.red },
-  tag: { position: 'absolute', left: 8, bottom: 8, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.4, color: '#fff', backgroundColor: 'rgba(255,255,255,0.75)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, overflow: 'hidden' },
+  tag: { position: 'absolute', left: 8, bottom: 8, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.4, color: '#fff', backgroundColor: 'rgba(0,0,0,0.75)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, overflow: 'hidden' },
   slider: { width: '100%', aspectRatio: 3 / 4, borderRadius: 18, overflow: 'hidden', backgroundColor: '#1a1d24' },
   handle: { position: 'absolute', top: 0, bottom: 0, width: 3, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   knob: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, elevation: 4 },
@@ -183,7 +183,7 @@ const st = StyleSheet.create({
   hint: { fontFamily: F.medium, fontSize: 13, color: C.ink, textAlign: 'center' },
   thumb: { width: 72, height: 96, borderRadius: 12, overflow: 'hidden', backgroundColor: '#1a1d24', borderWidth: 2, borderColor: 'transparent' },
   thumbOn: { borderColor: C.red },
-  thumbT: { position: 'absolute', left: 4, bottom: 4, fontFamily: F.bold, fontSize: 10, color: '#fff', backgroundColor: 'rgba(255,255,255,0.75)', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5, overflow: 'hidden' },
+  thumbT: { position: 'absolute', left: 4, bottom: 4, fontFamily: F.bold, fontSize: 10, color: '#fff', backgroundColor: 'rgba(0,0,0,0.75)', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5, overflow: 'hidden' },
   cta: { flex: 1, height: 54, borderRadius: 27, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' },
   ctaT: { fontFamily: F.bold, fontSize: 17, color: '#fff' },
 });

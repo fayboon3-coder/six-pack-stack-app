@@ -40,5 +40,5 @@ const st = StyleSheet.create({
   t: { fontFamily: F.xbold, fontSize: 18, color: '#fff', textAlign: 'center' },
   s: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.8)', textAlign: 'center' },
   btn: { height: 46, paddingHorizontal: 20, borderRadius: 23, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  btnT: { fontFamily: F.bold, fontSize: 15, color: E.ink },
+  btnT: { fontFamily: F.bold, fontSize: 15, color: '#000' },
 });

@@ -48,7 +48,7 @@ const st = StyleSheet.create({
   stage: { flex: 1, backgroundColor: '#0e1529', alignItems: 'center',
     // a soft glow behind the column so it reads as the focus of the page
     ...(Platform.OS === 'web' ? ({ backgroundImage: 'radial-gradient(ellipse 60% 70% at 50% 40%, #1d2a4d 0%, #0e1529 70%)' } as any) : null) },
-  column: { flex: 1, width: '100%', maxWidth: FRAME_W, backgroundColor: '#ffffff', overflow: 'hidden',
+  column: { flex: 1, width: '100%', maxWidth: FRAME_W, backgroundColor: '#000000', overflow: 'hidden',
     borderLeftWidth: 1, borderRightWidth: 1, borderColor: 'rgba(255,255,255,0.08)',
     ...(Platform.OS === 'web' ? ({ boxShadow: '0 0 80px rgba(0,0,0,0.45)' } as any) : null) },
   brand: { position: 'absolute', top: 28, left: 32, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: 0.92 },

@@ -98,7 +98,7 @@ const st = StyleSheet.create({
   coverName: { fontFamily: F.black, fontSize: 18, color: '#fff' },
   coverSub: { fontFamily: F.semi, fontSize: 12.5, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
   topRow: { position: 'absolute', top: 10, left: 10, right: 10, flexDirection: 'row', justifyContent: 'space-between' },
-  chip: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 0.6, color: '#ffffff', backgroundColor: 'rgba(255,255,255,0.94)', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, overflow: 'hidden' },
+  chip: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 0.6, color: '#ffffff', backgroundColor: 'rgba(0,0,0,0.94)', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, overflow: 'hidden' },
   chipRed: { backgroundColor: '#e2433b', color: '#fff' },
   cueBar: { position: 'absolute', left: 10, right: 10, bottom: 46, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,255,255,0.75)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
   cueN: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#e2433b', alignItems: 'center', justifyContent: 'center' },

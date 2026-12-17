@@ -3,7 +3,7 @@ import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import Backdrop from './Backdrop';
 import { twoTone } from './TwoTone';
-import { C, F } from '../lib/theme';
+import { C, F } from '../lib/dark';
 
 const LOGO = require('../../assets/logo-b.png');
 
@@ -79,7 +79,7 @@ export default function LoadingScreen({ title, sub, steps, stepMs = 650, done = 
 
   return (
     <Animated.View style={[overlay ? [StyleSheet.absoluteFill, { zIndex: 50 }] : { flex: 1 }, { opacity: fade }]}>
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#ffffff' }]} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000000' }]} />
       <View style={st.center}>
         <View style={st.logoBox}>
           <Animated.View style={[st.ring, { opacity: ringOpacity, transform: [{ scale: ringScale }] }]} />
@@ -120,13 +120,13 @@ const st = StyleSheet.create({
   logoBox: { width: 84, height: 84, alignItems: 'center', justifyContent: 'center', marginBottom: 26 },
   ring: { position: 'absolute', width: 84, height: 84, borderRadius: 22, borderWidth: 3, borderColor: C.navy },
   title: { fontFamily: F.black, fontSize: 26, lineHeight: 31, color: C.ink, textAlign: 'center' },
-  sub: { fontFamily: F.semi, fontSize: 14, lineHeight: 20, color: 'rgba(27,36,64,0.7)', textAlign: 'center', marginTop: 8, maxWidth: 300 },
+  sub: { fontFamily: F.semi, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.7)', textAlign: 'center', marginTop: 8, maxWidth: 300 },
   steps: { marginTop: 26, gap: 12, alignSelf: 'stretch', maxWidth: 300, marginHorizontal: 'auto' as any, width: '100%' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: 'rgba(27,36,64,0.25)', alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' },
   dotNow: { borderColor: C.red },
   dotDone: { backgroundColor: C.green, borderColor: C.green },
-  step: { fontFamily: F.bold, fontSize: 15, color: 'rgba(27,36,64,0.85)', flexShrink: 1 },
-  track: { width: 180, height: 4, borderRadius: 2, backgroundColor: 'rgba(27,36,64,0.12)', marginTop: 28, overflow: 'hidden' },
+  step: { fontFamily: F.bold, fontSize: 15, color: 'rgba(255,255,255,0.75)', flexShrink: 1 },
+  track: { width: 180, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.12)', marginTop: 28, overflow: 'hidden' },
   bar: { height: 4, borderRadius: 2, backgroundColor: C.red },
 });
