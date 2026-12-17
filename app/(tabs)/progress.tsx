@@ -143,7 +143,7 @@ export default function Progress() {
     return before.length ? before[before.length - 1].t : null;
   };
   const ch = (v: number | null) => (v == null || !last ? null : Math.round((last.t - v) * 10) / 10);
-  const changes: [string, number | null][] = [['7 days', ch(tAt(7))], ['30 days', ch(tAt(30))], ['Total', since]];
+  const changes: [string, number | null][] = [['7 days', ch(tAt(7))], ['30 days', ch(tAt(30))], ['Total', series.length ? ch(series[0].t) : since]];
   const goodDir = (v: number) => (building ? v > 0 : v < 0);
   const etaLabel = eta ? shortD(eta) : absPlanned ? absPlanned.replace(/,?\s*\d{4}$/, '') : null;
   const onPace = !!eta;
