@@ -1,5 +1,4 @@
-import { absDateOf, projection } from '../src/lib/quiz';
-import AbsPath from '../src/components/AbsPath';
+import { absDateOf } from '../src/lib/quiz';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AFTER_TRIAL_KEY } from '../src/lib/afterTrial';
 import React, { useEffect, useRef, useState } from 'react';
@@ -148,8 +147,6 @@ export default function TrialOffer() {
   const name = plan?.name || profile?.first_name || '';
   // "175 LBS BY MARCH 14" → "hit 175 lbs by March 14" (the goal date from the quiz)
   const gs = (plan?.goal_short || '').trim();
-  const q: any = (profile as any)?.quiz || {};
-  const proj = q.weight ? projection(q) : null;
   const abs = absDateOf(plan, (profile as any)?.quiz);
   const goalLine = abs ? `see your abs by ${abs}` : gs ? (/lbs/i.test(gs) ? 'hit ' : 'get ') + gs.toLowerCase().replace(/\bby ([a-z])/, (_m: string, c: string) => 'by ' + c.toUpperCase()) : '';
   const phoneW = Math.min(wide ? 250 : width * 0.56, 260);
@@ -182,22 +179,10 @@ export default function TrialOffer() {
     <View style={{ flex: 1, backgroundColor: L.white }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 130 + insets.bottom }} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={250}>
         {/* HERO */}
-        <LinearGradient colors={['#0f1630', '#141c33', '#1a2245']} style={[s.navyHero, { paddingTop: insets.top + 24 }]}>
-          <View style={[s.narrow, { alignItems: 'center', gap: 14 }]}>
-            <Rise style={{ alignItems: 'center', gap: 12 }}>
-              <View style={s.pillDark}><View style={s.pillDot} /><Text style={s.pillDarkT}>{name ? `${name.toUpperCase()}, YOUR PLAN IS READY` : 'YOUR PLAN IS READY'}</Text></View>
-              <Text style={s.heroH} accessibilityRole="header">{abs ? 'Your abs date is set.' : 'Your 12 weeks are set.'}</Text>
-            </Rise>
-            {!!(abs || proj?.end12) && (
-              <Rise delay={120} style={{ alignSelf: 'stretch', marginTop: 8 }}>
-                <AbsPath date={abs || proj!.end12} from={proj?.w} to={Number(q.goal_weight) || null} weeks={abs ? (proj?.weeks || 12) : 12} muscle={!abs} width={Math.min(width, 560) - 40} />
-              </Rise>
-            )}
-          </View>
-        </LinearGradient>
-        <View style={{ backgroundColor: L.bg, paddingTop: 26 }}>
+        <LinearGradient colors={[L.bg, '#fbf4f3']} style={{ paddingTop: insets.top + 28 }}>
           <View style={[s.wrap, wide && { flexDirection: 'row', alignItems: 'center', gap: 56 }]}>
             <Rise style={[{ alignItems: wide ? 'flex-start' : 'center', gap: 16 }, wide && { flex: 1.1 }]}>
+              <View style={s.pill}><View style={s.pillDot} /><Text style={s.pillText}>{name ? `${name}, your plan is ready` : 'Your plan is ready'}</Text></View>
               <Text style={[s.zero, !wide && { textAlign: 'center' }]}>{t ? '$0 today.' : `${price(pick)} today.`}</Text>
               <Text style={[s.h1sub, !wide && { textAlign: 'center' }]}>{goalLine ? `Start your plan to ${goalLine}.` : 'Start all 12 weeks of your plan.'}</Text>
               <View style={s.receipt}>
@@ -214,14 +199,14 @@ export default function TrialOffer() {
                 {!!msg && <Text style={[s.micro, { fontFamily: F.bold, color: L.ink, textAlign: wide ? 'left' : 'center' }]}>{msg}</Text>}
               </View>
             </Rise>
-            {wide && <Rise delay={140} style={[s.heroArt, { flex: 1 }]}>
+            <Rise delay={140} style={[s.heroArt, wide && { flex: 1 }]}>
               <Phone src={IMG.programs} width={phoneW} tilt={-4} />
               <Chip text="✓ Built from your answers" tone="green" style={[s.floatChip, { top: 40, left: wide ? 0 : 4 }]} />
               <Chip text="All 12 weeks included" tone="red" style={[s.floatChip, { top: phoneW * 0.95, right: wide ? 0 : 2 }]} />
               <Chip text="Calories adjust every week" style={[s.floatChip, { bottom: 30, left: wide ? 10 : 8 }]} />
-            </Rise>}
+            </Rise>
           </View>
-        </View>
+        </LinearGradient>
 
         {/* 12-WEEK ROADMAP */}
         <View style={[s.wrap, { paddingVertical: 44, gap: 18 }]}>
@@ -353,11 +338,6 @@ export default function TrialOffer() {
 
 const s = StyleSheet.create({
   wrap: { width: '100%', maxWidth: 1080, alignSelf: 'center', paddingHorizontal: 20 },
-  navyHero: { paddingBottom: 30, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden' },
-  narrow: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20 },
-  pillDark: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
-  pillDarkT: { fontFamily: F.xbold, fontSize: 11.5, letterSpacing: 1.3, color: '#7ff0b5' },
-  heroH: { fontFamily: F.black, fontSize: 34, lineHeight: 38, letterSpacing: -1, color: '#fff', textAlign: 'center' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: L.white, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1, borderColor: L.line },
   pillDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: L.green },
   pillText: { fontFamily: F.bold, fontSize: 13, color: L.ink },
