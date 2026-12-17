@@ -33,12 +33,12 @@ export function CoachFab({ bottom }: { bottom: number }) {
 }
 
 /** In-context coaching offer card: Boon's face, one line on what coaching fixes here, Apply. */
-export function CoachCard({ where, title, body, cta = 'See how coaching works' }: { where: string; title: string; body: string; cta?: string }) {
+export function CoachCard({ where, title, body, cta = 'See how coaching works', dark }: { where: string; title: string; body: string; cta?: string; dark?: boolean }) {
   const { profile } = useAuth();
   const open = useOpen(where);
   if (!showCoaching(profile)) return null;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${title} ${cta}`} onPress={open} style={({ pressed }) => [st.card, pressed && { opacity: 0.92 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title} ${cta}`} onPress={open} style={({ pressed }) => [st.card, dark && st.cardDark, pressed && { opacity: 0.92 }]}>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         <Image source={BOON} style={st.av} accessibilityIgnoresInvertColors />
         <View style={{ flex: 1 }}>
@@ -47,7 +47,7 @@ export function CoachCard({ where, title, body, cta = 'See how coaching works' }
         </View>
       </View>
       <Text style={st.b}>{body}</Text>
-      <View style={st.btn}>
+      <View style={[st.btn, dark && { backgroundColor: '#ff5a4f' }]}>
         <Text style={st.btnT}>{cta}</Text>
         <Svg width={14} height={14} viewBox="0 0 24 24"><Path d="M9 5l7 7-7 7" stroke="#fff" strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
       </View>
@@ -61,6 +61,7 @@ const st = StyleSheet.create({
   fabImg: { width: '100%', height: '100%', borderRadius: 26 },
   fabTag: { position: 'absolute', top: -6, right: -8, backgroundColor: C.red, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2, borderWidth: 2, borderColor: C.bg },
   fabTagT: { fontFamily: F.black, fontSize: 11, color: C.onAccent },
+  cardDark: { backgroundColor: '#0e1015', borderWidth: 1, borderColor: '#191c24' },
   card: { backgroundColor: C.navy, borderRadius: 22, padding: 18, gap: 12 },
   av: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: 'rgba(255,255,255,0.9)' },
   k: { fontFamily: F.bold, fontSize: 11, letterSpacing: 1, color: '#ff8a83' },
