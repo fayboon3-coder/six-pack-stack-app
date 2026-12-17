@@ -16,7 +16,8 @@ import { hasGoal, quizFromHandoff, readHandoff } from '../src/lib/handoff';
 import { useAuth } from '../src/lib/auth';
 import { captureLead, readLead } from '../src/lib/lead';
 import { track } from '../src/lib/track';
-import { DEFAULT_DAYS, defaultCfg } from '../src/lib/training';
+import { DEFAULT_DAYS, buildWeek, defaultCfg } from '../src/lib/training';
+import { exName } from '../src/lib/workoutMeta';
 import { goBack } from '../src/lib/nav';
 import { AFTER_TRIAL_KEY } from '../src/lib/afterTrial';
 
@@ -209,14 +210,16 @@ export default function QuizScreen() {
     }} />;
   } else if (step === 'week') {
     const d = parseInt(a.days, 10) || 4;
-    body = <><QHead icon="dumbbell" q="Your week" sub="Every workout uses only what you have, on days you can stick to." />
+    body = <><QT q="Your week" />
       <SecT t="Where you train" />
-      <Tiles cols={3} opts={PLACE.map((o) => ({ ...o, t: o.v === 'Home with dumbbells' ? 'Home + dumbbells' : o.v === 'Home, no equipment' ? 'No equipment' : o.t, s: undefined }))} value={a.where_train} onPick={(v) => set('where_train', v)} />
-      <SecT t="Workouts a week" />
-      <Pills opts={['3', '4', '5', '6']} value={String(d)} onPick={(v) => set('days', `${v} days`)} />
-      <Text style={[st.hint, { marginTop: 6, fontSize: 13 }]}>About 50 minutes each.{fromScore ? ' From your Stack Score.' : ''}</Text>
+      <Tiles cols={3} opts={PLACE.map((o) => ({ ...o, t: o.v === 'Home with dumbbells' ? 'Home + DBs' : o.v === 'Home, no equipment' ? 'Bodyweight' : o.t, s: undefined }))} value={a.where_train} onPick={(v) => set('where_train', v)} />
+      <SecT t="Workouts a week · 50 min each" />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {['3', '4', '5', '6'].map((o) => { const on = String(d) === o; return (
+          <Pressable key={o} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => set('days', `${o} days`)} style={[st.pl, on && st.pillOn]}><Text style={[st.pillT, on && { color: '#fff' }]}>{o}</Text></Pressable>); })}
+      </View>
       <SecT t="Outside the gym" />
-      <Tiles cols={2} opts={ACTIVITY} value={a.activity || ''} onPick={(v) => set('activity', v)} /></>;
+      <Tiles cols={2} opts={ACTIVITY.map((o) => ({ ...o, s: { 'Mostly sitting': 'Desk, under 5k steps', 'On my feet some': '5–8k steps a day', 'On my feet most of the day': 'Retail, nursing', 'Physical job': 'Trades, warehouse' }[o.v], icon: undefined }))} value={a.activity || ''} onPick={(v) => set('activity', v)} /></>;
     cta = <Cta title="Next" onPress={() => {
       if (!a.where_train) return setErr('Pick where you train.');
       if (!a.activity) return setErr('Pick how much you move outside the gym.');
@@ -227,7 +230,8 @@ export default function QuizScreen() {
     }} />;
   } else if (step === 'injuries') {
     const cur = a.injuries || [];
-    body = <><QHead icon="shield" q="Anything I should train around?" sub="Tap any that bug you. I'll swap the exercises." />
+    body = <><QT q="Anything to train around?" sub="Tap any that bug you. I'll swap the exercises." />
+      <View style={{ height: 12 }} />
       <View style={st.grid3}>
         {INJURIES.map((o) => {
           const on = cur.includes(o);
@@ -257,11 +261,11 @@ export default function QuizScreen() {
             </View>
           </View>
         </View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, maxWidth: 620, width: '100%', alignSelf: 'center', gap: 10 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, maxWidth: 620, width: '100%', alignSelf: 'center', gap: 8 }} keyboardShouldPersistTaps="handled">
           {(step === 'body' || step === 'week' || step === 'injuries') && <AbsBar a={a} />}
           {(step === 'body' && fromScore && n === 1) ? <NoteLine t={`${a.first_name ? a.first_name + ', your' : 'Your'} goal${a.weight ? ', weight' : ''} and training are in. ${total} quick taps.`} />
             : !!note && step !== 'body' && <NoteLine t={note} />}
-          <View style={st.card}>
+          <View style={[st.card, (step === 'body' || step === 'week' || step === 'injuries') && { padding: 14 }]}>
             {body}
             {!!err && <Text style={st.err} accessibilityLiveRegion="polite">{err}</Text>}
           </View>
@@ -341,6 +345,17 @@ function Pills({ opts, value, onPick }: { opts: string[]; value: string; onPick:
   );
 }
 
+function MiniToggle({ on, onPick }: { on: boolean; onPick: (v: boolean) => void }) {
+  return (
+    <View style={st.mt}>
+      {['US', 'Metric'].map((o, k) => {
+        const sel = (k === 1) === on;
+        return <Pressable key={o} accessibilityRole="radio" accessibilityState={{ selected: sel }} onPress={() => onPick(k === 1)} style={[st.mtB, sel && { backgroundColor: N.navy }]}><Text style={[st.mtT, sel && { color: '#fff' }]}>{o}</Text></Pressable>;
+      })}
+    </View>
+  );
+}
+
 function Toggle({ opts, value, onPick }: { opts: string[]; value: string; onPick: (v: string) => void }) {
   return (
     <View style={st.toggle}>
@@ -382,9 +397,19 @@ function AbsBar({ a }: { a: Q2 }) {
   );
 }
 const NoteLine = ({ t }: { t: string }) => (
-  <View style={st.noteL}><Ico k="check" size={15} color={N.green} w={3} /><Text style={st.noteT}>{t}</Text></View>
+  <View style={st.noteL}><Ico k="check" size={14} color={N.green} w={3} /><Text style={st.noteT} numberOfLines={2}>{t}</Text></View>
 );
 const SecT = ({ t }: { t: string }) => <Text style={st.secT}>{t.toUpperCase()}</Text>;
+/** Short question title for the 3 one-screen questions (no scrolling). */
+const QT = ({ q, sub, right }: { q: string; sub?: string; right?: React.ReactNode }) => (
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Text style={st.qt} accessibilityRole="header">{q}</Text>
+      {!!sub && <Text style={st.qs}>{sub}</Text>}
+    </View>
+    {right}
+  </View>
+);
 
 /** Big tap tiles, 2 or 3 across. */
 function Tiles({ opts, value, onPick, cols }: { opts: Opt[]; value: string; onPick: (v: string) => void; cols: 2 | 3 }) {
@@ -395,9 +420,9 @@ function Tiles({ opts, value, onPick, cols }: { opts: Opt[]; value: string; onPi
         return (
           <Pressable key={o.v} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => onPick(o.v)}
             style={[st.tl, { width: cols === 3 ? '31.5%' : '48.5%' }, on && st.on]}>
-            {!!o.icon && <Ico k={o.icon} size={22} color={N.navy} />}
-            <Text style={st.tlT}>{o.t}</Text>
-            {!!o.s && <Text style={st.tlS} numberOfLines={2}>{o.s}</Text>}
+            {!!o.icon && <Ico k={o.icon} size={20} color={N.navy} />}
+            <Text style={st.tlT} numberOfLines={1}>{o.t}</Text>
+            {!!o.s && <Text style={st.tlS} numberOfLines={1}>{o.s}</Text>}
           </Pressable>
         );
       })}
@@ -462,11 +487,8 @@ function BodyStep({ a, set }: { a: Q2; set: (k: keyof Q2, v: any) => void }) {
   const hFmt = (v: number) => (metric ? `${Math.round(v * 2.54)}` : `${Math.floor(v / 12)}′${v % 12}″`);
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-        <View style={{ flex: 1 }}><Text style={st.q} accessibilityRole="header">Your body</Text><Text style={[st.sub, { marginTop: 2, fontSize: 14 }]}>Sets your calories and protein.</Text></View>
-        <Toggle opts={['US', 'Metric']} value={metric ? 'Metric' : 'US'} onPick={(v) => setMetric(v === 'Metric')} />
-      </View>
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+      <QT q="Your body" sub="Sets your calories and protein." right={<MiniToggle on={metric} onPick={setMetric} />} />
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
         {['Male', 'Female'].map((x) => {
           const on = a.sex === x;
           return (
@@ -570,20 +592,27 @@ function SaveYourPlan({ a, set, onBack, onDone }: { a: Q2; set: (k: keyof Q2, v:
   const name = a.first_name.trim().split(' ')[0];
   const line = p.build ? `12 weeks of training built to add muscle` : p.w > p.g ? `Your abs date: ${p.goalDate}` : `12 weeks built to lean out and show your abs`;
   useEffect(() => { track('account_view', { known }, { once: true }); }, []);
-  // Name and email already known (from the Stack Score): save the plan with no screen at all.
-  const [auto, setAuto] = useState(known);
-  useEffect(() => { if (known) submit().finally(() => setAuto(false)); }, []);
+  // Name and email already known (from the Stack Score): the plan saves in the background while they look at it.
+  const saving = useRef<Promise<boolean> | null>(null);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => { if (known) { saving.current = submit(false); saving.current.then((ok) => setSaved(ok)); } }, []);
+  const start = async () => {
+    track('plan_ready_cta', {}, { once: true });
+    if (saved) return onDone();
+    if (saving.current) { setBusy(true); const ok = await saving.current; setBusy(false); if (ok) return onDone(); saving.current = null; return; }
+    const ok = await submit(false); if (ok) onDone();
+  };
   const oauth = async (provider: 'apple' | 'google') => {
     setNote('');
     const redirectTo = Platform.OS === 'web' ? `${window.location.origin}/app/` : Linking.createURL('/');
     const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } });
     if (error) setNote(`${provider === 'apple' ? 'Apple' : 'Google'} sign-in isn't switched on yet. Use a password for now.`);
   };
-  const submit = async () => {
+  const submit = async (go = true): Promise<boolean> => {
     setErr(''); setNote('');
-    if (profile?.role === 'coach') return router.replace('/');
+    if (profile?.role === 'coach') { router.replace('/'); return false; }
     const email = a.email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setEditing(true); return setErr('Enter a valid email.'); }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setEditing(true); setErr('Enter a valid email.'); return false; }
     setBusy(true);
     const q: Q2 = { ...a, email, first_name: a.first_name.trim(), done_at: new Date().toISOString() };
     await savePendingQuiz(q);
@@ -593,80 +622,212 @@ function SaveYourPlan({ a, set, onBack, onDone }: { a: Q2; set: (k: keyof Q2, v:
     if (res.error) {
       setBusy(false);
       const m = res.error.message.toLowerCase();
-      if (m.includes('already')) { setExisting(true); return setErr('You already have an account with this email. Log in to see your plan.'); }
-      return setErr(res.error.message);
+      if (m.includes('already')) { setExisting(true); setErr('You already have an account with this email. Log in to see your plan.'); return false; }
+      setErr(res.error.message); return false;
     }
     kitTag(email, q.first_name, ['app-quiz-done', 'app-free', 'src-app'], {
       quiz_goal: q.goal, quiz_budget: q.ready_to_invest, quiz_where_train: q.where_train, app_tier: 'free', current_weight: q.weight, lead_source: q.src ? `app:${q.src}` : 'app',
     });
     AsyncStorage.setItem('sps:needs-password', '1').catch(() => {});
     setBusy(false);
-    if (!res.data.session) return setNote('Check your email to confirm your account, then log in. Your plan will be waiting.');
-    onDone();
+    if (!res.data.session) { setNote('Check your email to confirm your account, then log in. Your plan will be waiting.'); return false; }
+    if (go) onDone();
+    return true;
   };
-  if (auto && !err && !note) return <View style={{ flex: 1, backgroundColor: N.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={N.navy} /></View>;
+  const wk = (() => { try { return buildWeek(defaultCfg(a)); } catch { return []; } })();
+  const d0 = wk[0];
+  const today = d0 ? d0.t.split(' · ')[1] || 'Workout 1' : 'Workout 1';
+  const moves = d0 ? d0.x.slice(0, 3).map((x) => exName(String(x[0])).split(' (')[0]).join(' · ') : '';
+  const lose = !p.build && p.w > p.g;
+  const daysTo = lose ? p.weeks * 7 : 84;
+  const total = days * 12;
+  const at = (k: number) => { const t = k / p.weeks, ch = (p.w - p.g) * (1 - Math.pow(1 - t, 1.3)); return Math.round(p.w - ch); };
+  const ms = lose ? [Math.round(p.weeks / 3), Math.round((p.weeks * 2) / 3)] : [4, 8];
+  const where = a.where_train === 'Gym' ? 'your gym' : 'home';
   return (
-    <View style={{ flex: 1, backgroundColor: N.bg }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-          <LinearGradient colors={[N.navy, N.navy]} style={sp.hero}>
-            <SafeAreaView edges={['top']}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={10} style={sp.back}>
-                <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke="#fff" strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-              </Pressable>
-              <View style={sp.pill}><View style={sp.dot} /><Text style={sp.pillT}>YOUR PLAN IS READY</Text></View>
-              <Text style={sp.h}>{name ? `${name}, your 12-week plan is built.` : 'Your 12-week plan is built.'}</Text>
-              <Text style={sp.line}>{line}</Text>
-              <View style={sp.stats}>
-                <View style={sp.stat}><Text style={sp.statV}>{t.kcal.toLocaleString('en-US')}</Text><Text style={sp.statL}>CALORIES</Text></View>
-                <View style={sp.stat}><Text style={sp.statV}>{t.protein}g</Text><Text style={sp.statL}>PROTEIN</Text></View>
-                <View style={sp.stat}><Text style={sp.statV}>{days}x</Text><Text style={sp.statL}>WORKOUTS</Text></View>
-              </View>
-            </SafeAreaView>
-          </LinearGradient>
+    <View style={{ flex: 1, backgroundColor: RBG }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
+        <LinearGradient colors={['#2a3672', '#141c33', RBG]} locations={[0, 0.55, 1]} style={{ paddingBottom: 6 }}>
+          <SafeAreaView edges={['top']} style={{ alignItems: 'center', paddingHorizontal: 18 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={10} style={[sp.back, { alignSelf: 'flex-start' }]}>
+              <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke="#fff" strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+            </Pressable>
+            <View style={sp.pill}><Ico k="check" size={13} color="#7ff0b5" w={3} /><Text style={sp.pillT}>YOUR PLAN IS READY</Text></View>
+            <Text style={R.h}>{name ? `${name}, your app is built.` : 'Your app is built.'}</Text>
+            <Text style={[R.h, { color: '#7ff0b5', marginTop: 0 }]}>{lose ? `Abs by ${p.goalDate}.` : `Stronger by ${p.end12}.`}</Text>
+            {/* their own app, already set up */}
+            <View style={R.stage}>
+              <View style={R.glow} />
+              <View style={R.phone}><View style={R.scr}>
+                <View style={R.isl} />
+                <View style={R.sTop}><Text style={R.sTopT}>Today</Text><View style={R.av}><Text style={R.avT}>{(name || 'Y').charAt(0).toUpperCase()}</Text></View></View>
+                <View style={R.sAbs}>
+                  <View style={{ width: 50, height: 50, alignItems: 'center', justifyContent: 'center' }}>
+                    <Svg width={50} height={50} style={StyleSheet.absoluteFill}><Circle cx={25} cy={25} r={21} stroke="#2c3766" strokeWidth={5} fill="none" /><Circle cx={25} cy={25} r={21} stroke="#2fd17f" strokeWidth={5} fill="none" strokeLinecap="round" strokeDasharray="132" strokeDashoffset="122" transform="rotate(-90 25 25)" /></Svg>
+                    <Text style={R.ringN}>{daysTo}</Text><Text style={R.ringL}>DAYS</Text>
+                  </View>
+                  <View style={{ flex: 1 }}><Text style={R.sK}>{lose ? 'YOUR ABS DAY' : 'YOUR GOAL DAY'}</Text><Text style={R.sD}>{lose ? p.goalDate : p.end12}</Text><Text style={R.sG}>{lose ? `${p.w} → ${p.g} lbs · on pace` : 'Every lift goes up'}</Text></View>
+                </View>
+                <View style={R.sRow}>
+                  <View style={R.sC}><Text style={R.sCk}>CALORIES</Text><Text style={R.sCv}>{t.kcal.toLocaleString('en-US')}</Text><View style={R.bar}><View style={[R.barI, { backgroundColor: '#ff6a5f' }]} /></View></View>
+                  <View style={R.sC}><Text style={R.sCk}>PROTEIN</Text><Text style={R.sCv}>{t.protein} g</Text><View style={R.bar}><View style={[R.barI, { backgroundColor: '#2fd17f' }]} /></View></View>
+                </View>
+                <View style={R.sW}>
+                  <LinearGradient colors={['#2b3a78', '#141c33']} style={R.sWi}><Text style={R.sWk}>TODAY · 50 MIN</Text><Text style={R.sWt} numberOfLines={1}>{today}</Text></LinearGradient>
+                  <Text style={R.sWx} numberOfLines={1}>{moves}</Text>
+                  <View style={R.sGo}><Text style={R.sGoT}>Start workout</Text></View>
+                </View>
+                <View style={R.sRow}>
+                  <View style={[R.sC, R.sQ]}><Text style={{ fontSize: 12 }}>📸</Text><Text style={R.sQt}>Snap a meal</Text></View>
+                  <View style={[R.sC, R.sQ]}><Text style={{ fontSize: 12 }}>⚖️</Text><Text style={R.sQt}>Weigh in</Text></View>
+                </View>
+              </View></View>
+              <View style={[R.chip, R.chipG, { left: 0, top: 46 }]}><Text style={[R.chipK, { color: '#0f5c36' }]}>{lose ? 'ABS DAY' : 'GOAL DAY'}</Text><Text style={[R.chipV, { color: '#0b3d24' }]}>{(lose ? p.goalDate : p.end12).replace(/^([A-Za-z]{3})[a-z]*/, '$1')}</Text></View>
+              <View style={[R.chip, { right: 0, top: 96 }]}><Text style={R.chipK}>CALORIES</Text><Text style={R.chipV}>{t.kcal.toLocaleString('en-US')}</Text></View>
+              <View style={[R.chip, { left: 0, top: 206 }]}><Text style={R.chipK}>PROTEIN</Text><Text style={R.chipV}>{t.protein} g</Text></View>
+              <View style={[R.chip, R.chipR, { right: 4, top: 272 }]}><Text style={[R.chipK, { color: '#ffd0cc' }]}>WORKOUTS</Text><Text style={[R.chipV, { color: '#fff' }]}>{total} built</Text></View>
+            </View>
+          </SafeAreaView>
+        </LinearGradient>
 
-          <View style={sp.sheet}>
-            <Text style={sp.title}>Save your plan and start</Text>
-            <Text style={sp.sub}>Your plan is saved to this email. No password needed.</Text>
-
-            {OAUTH && (
-              <View style={{ gap: 10 }}>
-                <Pressable accessibilityRole="button" onPress={() => oauth('apple')} style={[sp.social, { backgroundColor: '#000' }]}><Text style={[sp.socialT, { color: '#fff' }]}> Continue with Apple</Text></Pressable>
-                <Pressable accessibilityRole="button" onPress={() => oauth('google')} style={sp.social}><Text style={sp.socialT}>Continue with Google</Text></Pressable>
-                <View style={st.or}><View style={st.orLine} /><Text style={st.orT}>or</Text><View style={st.orLine} /></View>
-              </View>
-            )}
-
-            {editing ? (
-              <>
-                <TextInput accessibilityLabel="First name (optional)" value={a.first_name} onChangeText={(v) => set('first_name', v)} placeholder="First name (optional)" placeholderTextColor={C.muted} style={sp.input} autoComplete="given-name" textContentType="givenName" />
-                <TextInput accessibilityLabel="Email" value={a.email} onChangeText={(v) => set('email', v)} placeholder="Email" autoCapitalize="none" keyboardType="email-address" placeholderTextColor={C.muted} style={sp.input} autoComplete="email" textContentType="emailAddress" />
-              </>
-            ) : (
-              <View style={sp.who}>
-                <View style={sp.whoAv}><Text style={sp.whoAvT}>{(name || '?').charAt(0).toUpperCase()}</Text></View>
-                <View style={{ flex: 1, minWidth: 0 }}><Text style={sp.whoN} numberOfLines={1}>{a.first_name}</Text><Text style={sp.whoE} numberOfLines={1}>{a.email}</Text></View>
-                <Pressable accessibilityRole="button" onPress={() => setEditing(true)} hitSlop={8}><Text style={sp.change}>Change</Text></Pressable>
-              </View>
-            )}
-
-            {!!err && <Text style={st.err} accessibilityLiveRegion="polite">{err}</Text>}
-            {!!note && <Text style={[st.err, { color: C.green }]} accessibilityLiveRegion="polite">{note}</Text>}
-            {existing && <Pressable accessibilityRole="button" onPress={() => router.push('/sign-in')} style={st.ghost}><Text style={st.ghostT}>Log in</Text></Pressable>}
-          </View>
-        </ScrollView>
-        <View style={sp.bottom}>
-          <Pressable accessibilityRole="button" onPress={submit} disabled={busy} style={[sp.cta, { opacity: busy ? 0.6 : 1 }]}>
-            <Text style={sp.ctaT}>{busy ? 'Saving your plan…' : 'Start my plan  →'}</Text>
-          </Pressable>
-          <Text style={sp.fine}>By continuing you agree to the{' '}
-            <Text accessibilityRole="link" onPress={() => Linking.openURL(TERMS_URL)} style={{ textDecorationLine: 'underline' }}>Terms</Text> and{' '}
-            <Text accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_URL)} style={{ textDecorationLine: 'underline' }}>Privacy Policy</Text>.</Text>
+        <View style={R.sec}><Text style={R.secH}>Everything in your plan</Text><Text style={R.secS}>Built for you</Text></View>
+        <View style={R.vs}>
+          {[
+            ['🏋️', '#3a1d2a', `${total} workouts, built for ${where}`, `${days} a week · every set logged · beat last week`],
+            ['🍽️', '#3a2a1b', 'Meals from foods you like', `${t.kcal.toLocaleString('en-US')} calories · ${t.protein} g protein, done for you`],
+            ['📸', '#1b2a3a', 'Snap a meal, it logs itself', 'Eating out still counts'],
+            ['📉', '#1b3a2a', 'Weekly Adjust', 'Your numbers re-set every Sunday from your real weight'],
+            ['📆', '#2a1b3a', lose ? 'Your Abs Day, tracked' : 'Your progress, tracked', 'Countdown, trend line, progress photos side by side'],
+          ].map(([e, bg, h, sub], k, arr) => (
+            <View key={h} style={[R.vi, k === arr.length - 1 && { borderBottomWidth: 0 }]}>
+              <View style={[R.vic, { backgroundColor: bg }]}><Text style={{ fontSize: 19 }}>{e}</Text></View>
+              <View style={{ flex: 1, minWidth: 0 }}><Text style={R.viT}>{h}</Text><Text style={R.viS}>{sub}</Text></View>
+              <View style={R.ck}><Ico k="check" size={12} color="#0b3d24" w={3.4} /></View>
+            </View>
+          ))}
         </View>
-      </KeyboardAvoidingView>
+
+        <View style={[R.sec, { marginTop: 22 }]}><Text style={R.secH}>Your 12 weeks</Text><Text style={R.secS}>What you'll notice</Text></View>
+        <View style={R.phs}>
+          {[0, 1, 2].map((k) => {
+            const end = k === 2, lit = [2, 4, 6][k];
+            const wkN = end ? p.weeks : ms[k];
+            return (
+              <View key={k} style={[R.pc, end && R.pcE]}>
+                <View style={R.abs6}>{[0, 1, 2, 3, 4, 5].map((c) => <View key={c} style={[R.a6, { backgroundColor: end ? '#fff' : c < lit ? '#ff6a5f' : '#2c3766' }]} />)}</View>
+                <Text style={[R.pcK, end && { color: '#e3fbef' }]}>{end ? (lose ? p.goalDate.replace(/^([A-Za-z]{3})[a-z]*/, '$1') : 'Week 12') : `Week ${wkN}`}</Text>
+                <Text style={R.pcV}>{lose ? `${at(wkN)}` : ['Stronger', 'Fuller', 'Bigger'][k]}</Text>
+                <Text style={[R.pcS, end && { color: '#e3fbef' }]}>{lose ? ['Waist tighter', 'Lines showing', 'Abs Day'][k] : ['Lifts up', 'Shirts tighter', 'New size'][k]}</Text>
+              </View>
+            );
+          })}
+        </View>
+
+        <View style={{ marginHorizontal: 16, marginTop: 16, gap: 10 }}>
+          {editing ? (
+            <View style={{ gap: 10 }}>
+              <Text style={R.secS}>Where should I save your plan?</Text>
+              <TextInput accessibilityLabel="First name (optional)" value={a.first_name} onChangeText={(v) => set('first_name', v)} placeholder="First name (optional)" placeholderTextColor={C.muted} style={sp.input} autoComplete="given-name" textContentType="givenName" />
+              <TextInput accessibilityLabel="Email" value={a.email} onChangeText={(v) => set('email', v)} placeholder="Email" autoCapitalize="none" keyboardType="email-address" placeholderTextColor={C.muted} style={sp.input} autoComplete="email" textContentType="emailAddress" />
+            </View>
+          ) : (
+            <View style={R.saved}>
+              <View style={R.savedI}><Text style={{ fontSize: 13 }}>✉️</Text></View>
+              <Text style={R.savedT}><Text style={{ color: '#fff', fontFamily: F.bold }}>Saved to {a.email}.</Text> No password. Open it on any device.</Text>
+              <Pressable accessibilityRole="button" onPress={() => setEditing(true)} hitSlop={8}><Text style={R.change}>Change</Text></Pressable>
+            </View>
+          )}
+          {OAUTH && (
+            <View style={{ gap: 10 }}>
+              <Pressable accessibilityRole="button" onPress={() => oauth('apple')} style={[sp.social, { backgroundColor: '#000', borderColor: '#000' }]}><Text style={[sp.socialT, { color: '#fff' }]}> Continue with Apple</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => oauth('google')} style={[sp.social, { backgroundColor: '#fff' }]}><Text style={sp.socialT}>Continue with Google</Text></Pressable>
+            </View>
+          )}
+          {!!err && <Text style={[st.err, { color: '#ffb4ad' }]} accessibilityLiveRegion="polite">{err}</Text>}
+          {!!note && <Text style={[st.err, { color: '#7ff0b5' }]} accessibilityLiveRegion="polite">{note}</Text>}
+          {existing && <Pressable accessibilityRole="button" onPress={() => router.push('/sign-in')} style={[st.ghost, { backgroundColor: 'transparent' }]}><Text style={[st.ghostT, { color: '#fff' }]}>Log in</Text></Pressable>}
+        </View>
+      </ScrollView>
+      {/* the button is there from the first second */}
+      <LinearGradient colors={['rgba(14,20,48,0)', RBG, RBG]} locations={[0, 0.3, 1]} style={R.foot} pointerEvents="box-none">
+        <SafeAreaView edges={['bottom']}>
+          <Pressable accessibilityRole="button" onPress={start} disabled={busy} style={({ pressed }) => [R.cta, { opacity: busy ? 0.7 : pressed ? 0.92 : 1 }]}>
+            <Text style={R.ctaT}>{busy ? 'Saving your plan…' : 'Start my 2 free weeks  →'}</Text>
+          </Pressable>
+          <Text style={R.fine}><Text style={{ color: '#fff', fontFamily: F.bold }}>$0 today</Text> · cancel anytime · by continuing you agree to the{' '}
+            <Text accessibilityRole="link" onPress={() => Linking.openURL(TERMS_URL)} style={{ textDecorationLine: 'underline' }}>Terms</Text> and{' '}
+            <Text accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_URL)} style={{ textDecorationLine: 'underline' }}>Privacy</Text></Text>
+        </SafeAreaView>
+      </LinearGradient>
     </View>
   );
 }
+
+/* "Your plan is ready" (Dec 2026): their own app, already built, then everything inside it. */
+const RBG = '#0e1430';
+const R = StyleSheet.create({
+  h: { fontFamily: F.black, fontSize: 29, lineHeight: 32, color: '#fff', letterSpacing: -0.8, textAlign: 'center', marginTop: 12 },
+  stage: { width: 350, maxWidth: '100%', height: 420, marginTop: 10, alignSelf: 'center' },
+  glow: { position: 'absolute', left: '50%', top: 40, width: 300, height: 300, marginLeft: -150, borderRadius: 150, backgroundColor: 'rgba(255,90,79,0.16)' },
+  phone: { position: 'absolute', left: '50%', top: 8, width: 206, height: 404, marginLeft: -103, borderRadius: 34, backgroundColor: '#05070f', padding: 8, borderWidth: 2, borderColor: '#2a3456', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 30, shadowOffset: { width: 0, height: 20 } },
+  scr: { flex: 1, borderRadius: 26, backgroundColor: '#f3f4f8', overflow: 'hidden' },
+  isl: { position: 'absolute', left: '50%', top: 7, width: 64, height: 18, marginLeft: -32, borderRadius: 10, backgroundColor: '#05070f' },
+  sTop: { paddingTop: 30, paddingHorizontal: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  sTopT: { fontFamily: F.black, fontSize: 13, color: '#141c33' },
+  av: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#141c33', alignItems: 'center', justifyContent: 'center' },
+  avT: { fontFamily: F.black, fontSize: 10, color: '#fff' },
+  sAbs: { marginHorizontal: 10, marginTop: 8, backgroundColor: '#141c33', borderRadius: 14, padding: 9, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  ringN: { fontFamily: F.black, fontSize: 14, color: '#fff', lineHeight: 15 },
+  ringL: { fontFamily: F.xbold, fontSize: 6, color: '#9aa6c4' },
+  sK: { fontFamily: F.xbold, fontSize: 7, letterSpacing: 1, color: '#9aa6c4' },
+  sD: { fontFamily: F.black, fontSize: 13.5, color: '#fff' },
+  sG: { fontFamily: F.bold, fontSize: 8, color: '#7ff0b5', marginTop: 1 },
+  sRow: { flexDirection: 'row', gap: 6, marginHorizontal: 10, marginTop: 6 },
+  sC: { flex: 1, backgroundColor: '#fff', borderRadius: 11, padding: 8, shadowColor: '#141c33', shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
+  sCk: { fontFamily: F.xbold, fontSize: 6.5, letterSpacing: 0.8, color: '#8a92a8' },
+  sCv: { fontFamily: F.black, fontSize: 13, color: '#141c33' },
+  bar: { height: 4, borderRadius: 2, backgroundColor: '#eef0f5', marginTop: 5, overflow: 'hidden' },
+  barI: { width: '8%', height: 4, borderRadius: 2 },
+  sW: { marginHorizontal: 10, marginTop: 6, backgroundColor: '#fff', borderRadius: 11, overflow: 'hidden' },
+  sWi: { height: 58, paddingHorizontal: 8, paddingVertical: 7, justifyContent: 'space-between' },
+  sWk: { fontFamily: F.xbold, fontSize: 6.5, letterSpacing: 0.8, color: '#ffb4ad' },
+  sWt: { fontFamily: F.black, fontSize: 12, color: '#fff' },
+  sWx: { fontFamily: F.semi, fontSize: 8, color: '#4a5470', paddingHorizontal: 8, paddingTop: 6 },
+  sGo: { margin: 8, height: 22, borderRadius: 7, backgroundColor: '#d0362f', alignItems: 'center', justifyContent: 'center' },
+  sGoT: { fontFamily: F.black, fontSize: 9, color: '#fff' },
+  sQ: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 7 },
+  sQt: { fontFamily: F.black, fontSize: 9, color: '#141c33' },
+  chip: { position: 'absolute', backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 11, paddingVertical: 7, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 14, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
+  chipG: { backgroundColor: '#2fd17f' },
+  chipR: { backgroundColor: '#d0362f' },
+  chipK: { fontFamily: F.xbold, fontSize: 8.5, letterSpacing: 1, color: '#8a92a8' },
+  chipV: { fontFamily: F.black, fontSize: 15, color: '#141c33' },
+  sec: { marginHorizontal: 18, marginTop: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  secH: { fontFamily: F.black, fontSize: 20, color: '#fff', letterSpacing: -0.4 },
+  secS: { fontFamily: F.bold, fontSize: 12, color: '#9aa6c4' },
+  vs: { marginHorizontal: 14, marginTop: 12, backgroundColor: '#141c33', borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', paddingHorizontal: 14, paddingVertical: 2 },
+  vi: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.07)' },
+  vic: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  viT: { fontFamily: F.black, fontSize: 15, color: '#fff' },
+  viS: { fontFamily: F.semi, fontSize: 12.5, color: '#aab2cc', marginTop: 1 },
+  ck: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#2fd17f', alignItems: 'center', justifyContent: 'center' },
+  phs: { flexDirection: 'row', gap: 8, marginHorizontal: 14, marginTop: 12 },
+  pc: { flex: 1, backgroundColor: '#141c33', borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', paddingVertical: 12, paddingHorizontal: 8, alignItems: 'center' },
+  pcE: { backgroundColor: '#1f9d5f', borderColor: '#2fd17f' },
+  abs6: { width: 30, flexDirection: 'row', flexWrap: 'wrap', gap: 3 },
+  a6: { width: 13, height: 10, borderRadius: 3 },
+  pcK: { fontFamily: F.xbold, fontSize: 10, letterSpacing: 0.8, color: '#9aa6c4', marginTop: 8, textTransform: 'uppercase' },
+  pcV: { fontFamily: F.black, fontSize: 19, color: '#fff' },
+  pcS: { fontFamily: F.semi, fontSize: 11, color: '#aab2cc', marginTop: 1, textAlign: 'center' },
+  saved: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  savedI: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#1b2547', alignItems: 'center', justifyContent: 'center' },
+  savedT: { flex: 1, fontFamily: F.medium, fontSize: 12.5, lineHeight: 17, color: '#c7cde0' },
+  change: { fontFamily: F.bold, fontSize: 13, color: '#9aa6c4', textDecorationLine: 'underline' },
+  foot: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 10 },
+  cta: { height: 58, borderRadius: 16, backgroundColor: '#d0362f', alignItems: 'center', justifyContent: 'center', shadowColor: '#d0362f', shadowOpacity: 0.55, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  ctaT: { fontFamily: F.black, fontSize: 18, color: '#fff' },
+  fine: { fontFamily: F.medium, fontSize: 11, lineHeight: 15, color: '#9aa6c4', textAlign: 'center', marginTop: 8, marginBottom: 6 },
+});
 
 const sp = StyleSheet.create({
   hero: { paddingHorizontal: 20, paddingBottom: 46, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
@@ -764,32 +925,38 @@ export const st = StyleSheet.create({
   ctaT: { fontFamily: F.black, fontSize: 18, color: '#fff' },
   stepDot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#d5d9e3', alignItems: 'center', justifyContent: 'center' },
   seg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: '#d7dbe6' },
-  abs: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: N.navy, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11 },
+  abs: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: N.navy, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9 },
   absL: { width: 32, height: 32, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
   absK: { fontFamily: F.xbold, fontSize: 10, letterSpacing: 1.6, color: '#9aa6c4' },
-  absD: { fontFamily: F.black, fontSize: 19, color: '#fff' },
+  absD: { fontFamily: F.black, fontSize: 18, color: '#fff' },
   absW: { fontFamily: F.black, fontSize: 21, color: '#fff', lineHeight: 23 },
   absWl: { fontFamily: F.bold, fontSize: 11.5, color: '#c9d0e2' },
-  noteL: { flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: N.greenBg, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
-  noteT: { flex: 1, fontFamily: F.bold, fontSize: 13.5, lineHeight: 18, color: '#14603c' },
-  secT: { fontFamily: F.xbold, fontSize: 11.5, letterSpacing: 1.2, color: N.soft, marginTop: 14, marginBottom: 7 },
-  tl: { borderWidth: 1.5, borderColor: N.line, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 8, alignItems: 'center', gap: 4, backgroundColor: '#fff' },
-  tlT: { fontFamily: F.xbold, fontSize: 15, color: N.navy, textAlign: 'center' },
+  noteL: { flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: N.greenBg, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7 },
+  noteT: { flex: 1, fontFamily: F.bold, fontSize: 13, lineHeight: 17, color: '#14603c' },
+  secT: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.1, color: N.soft, marginTop: 12, marginBottom: 6 },
+  tl: { borderWidth: 1.5, borderColor: N.line, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 6, alignItems: 'center', gap: 3, backgroundColor: '#fff' },
+  tlT: { fontFamily: F.xbold, fontSize: 14, color: N.navy, textAlign: 'center' },
   tlS: { fontFamily: F.medium, fontSize: 11.5, color: N.mute, textAlign: 'center' },
-  sexT: { flex: 1, borderWidth: 1.5, borderColor: N.line, borderRadius: 14, height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#fff' },
+  sexT: { flex: 1, borderWidth: 1.5, borderColor: N.line, borderRadius: 14, height: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#fff' },
   sexI: { fontFamily: F.black, fontSize: 19, color: N.navy },
-  rv: { fontFamily: F.black, fontSize: 26, color: N.navy, minWidth: 82, letterSpacing: -0.5 },
+  rv: { fontFamily: F.black, fontSize: 24, color: N.navy, minWidth: 78, letterSpacing: -0.5 },
   rvU: { fontFamily: F.bold, fontSize: 14, color: N.soft },
-  rb: { flex: 1, height: 44, borderRadius: 12, backgroundColor: N.bg, overflow: 'hidden', cursor: 'ew-resize', userSelect: 'none', touchAction: 'none' } as any,
+  rb: { flex: 1, height: 40, borderRadius: 12, backgroundColor: N.bg, overflow: 'hidden', cursor: 'ew-resize', userSelect: 'none', touchAction: 'none' } as any,
   rn: { position: 'absolute', left: '50%', marginLeft: -1.5, top: 0, bottom: 8, width: 3, borderRadius: 2, backgroundColor: C.red },
-  pm: { width: 34, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: N.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  pm: { width: 32, height: 18, borderRadius: 7, borderWidth: 1.5, borderColor: N.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   pmT: { fontFamily: F.black, fontSize: 15, color: N.navy, lineHeight: 17 },
-  fill: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: N.greenBg, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11 },
+  fill: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: N.greenBg, borderRadius: 12, paddingHorizontal: 12, height: 40 },
   fillS: { flex: 1, fontFamily: F.bold, fontSize: 14, color: '#14603c' },
-  fillV: { fontFamily: F.black, fontSize: 20, color: N.navy },
+  fillV: { fontFamily: F.black, fontSize: 18, color: N.navy },
   fillE: { fontFamily: F.semi, fontSize: 14, color: N.mute, textDecorationLine: 'underline' },
   grid3: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tile3: { width: '31.5%', height: 50, borderRadius: 14, borderWidth: 1.5, borderColor: N.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  tile3: { width: '31.5%', height: 48, borderRadius: 14, borderWidth: 1.5, borderColor: N.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   nothing: { marginTop: 14, height: 56, borderRadius: 14, backgroundColor: N.navy, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   nothingT: { fontFamily: F.black, fontSize: 16.5, color: '#fff' },
+  qt: { fontFamily: F.black, fontSize: 22, lineHeight: 26, color: N.navy, letterSpacing: -0.4 },
+  qs: { fontFamily: F.medium, fontSize: 13.5, color: N.mute, marginTop: 2 },
+  mt: { flexDirection: 'row', padding: 2, borderRadius: 10, borderWidth: 1, borderColor: N.line, backgroundColor: N.bg },
+  mtB: { paddingHorizontal: 10, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  mtT: { fontFamily: F.bold, fontSize: 12.5, color: N.navy },
+  pl: { flex: 1, height: 42, borderRadius: 12, borderWidth: 1.5, borderColor: N.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
 });
