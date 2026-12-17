@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { useAuth } from '../src/lib/auth';
 import { supabase } from '../src/lib/supabase';
-import { F } from '../src/lib/theme';
+import { F } from '../src/lib/dark';
 import { exercises, toNum } from '../src/lib/program';
 import { exName } from '../src/lib/workoutMeta';
 import { buildWeek, DAY_NAMES, EQUIP_LABEL, FOCUS_LABEL, MAX_FOCUS, optionsFor, patternOf, SPLITS, SPLITS_FOR, type Equip, type Focus, type TrainCfg } from '../src/lib/training';
@@ -34,8 +34,8 @@ import { CalendarIcon, DumbbellIcon, ForkIcon } from '../src/components/icons';
  */
 
 const L = {
-  bg: '#f3f4f8', white: '#ffffff', navy: '#141c33', navy2: '#1c2542', navyLine: '#2a3456', ink: '#16203b', body: '#3b4664', muted: '#6d7894',
-  line: '#e3e6ee', red: '#d0362f', soft: '#eef1f8', green: '#12804f', greenTint: '#e6f4ec', amber: '#9a5b00', amberTint: '#fdf3e1',
+  bg: '#000000', white: '#0e1015', navy: '#262a34', navy2: '#1a1d24', navyLine: '#2a2e38', ink: '#ffffff', body: '#9aa0b2', muted: '#6d7389',
+  line: '#191c24', red: '#ff5a4f', soft: '#1a1d24', green: '#2fd17f', greenTint: '#123322', amber: '#f5c542', amberTint: '#2a2110',
 };
 const LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const isDemo = process.env.EXPO_PUBLIC_DEMO === '1';
@@ -65,7 +65,7 @@ const CHIPS: Record<string, string[]> = {
   no: ['No pork', 'Vegetarian', 'Dairy-free', 'Gluten-free', 'No eggs', 'No fish'],
   extra: ['I work nights', "I don't like cooking", 'Weekends are where I fall off', "I'm on a budget", 'I have a sweet tooth'],
 };
-const SECTION: Record<Q['area'], { t: string; c: string }> = { life: { t: 'Your week', c: '#2f6fe0' }, train: { t: 'Training', c: '#141c33' }, food: { t: 'Food', c: '#d0362f' } };
+const SECTION: Record<Q['area'], { t: string; c: string }> = { life: { t: 'Your week', c: '#2f6fe0' }, train: { t: 'Training', c: '#2fd17f' }, food: { t: 'Food', c: '#ff5a4f' } };
 const has = (text: string, c: string) => text.toLowerCase().includes(c.toLowerCase());
 const toggleLine = (text: string, c: string) => {
   if (has(text, c)) return text.replace(new RegExp(c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.?\\s*', 'i'), '').trim();
@@ -858,7 +858,7 @@ const st = StyleSheet.create({
   sub: { fontFamily: F.medium, fontSize: 14.5, lineHeight: 21, color: L.body },
   answer: { minHeight: 132, borderWidth: 1.5, borderColor: L.line, borderRadius: 16, padding: 14, marginTop: 6, fontFamily: F.semi, fontSize: 16.5, lineHeight: 23, color: L.ink, backgroundColor: L.bg },
   optional: { fontFamily: F.medium, fontSize: 12.5, color: L.muted },
-  got: { backgroundColor: L.white, borderRadius: 22, borderWidth: 1.5, borderColor: '#cfe9db', padding: 16, gap: 10 },
+  got: { backgroundColor: L.white, borderRadius: 22, borderWidth: 1.5, borderColor: '#1d4a33', padding: 16, gap: 10 },
   gotK: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.4, color: L.green },
   note: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: L.body },
   follow: { backgroundColor: L.soft, borderRadius: 16, padding: 14, gap: 8, marginTop: 2 },
@@ -866,7 +866,7 @@ const st = StyleSheet.create({
   followQ: { fontFamily: F.bold, fontSize: 15.5, color: L.ink },
   chip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 7, paddingLeft: 12, paddingRight: 6, minHeight: 36, borderRadius: 18, backgroundColor: L.greenTint },
   chipInfo: { backgroundColor: L.soft, paddingRight: 12 },
-  chipRed: { backgroundColor: '#fdf1f0', paddingLeft: 14 },
+  chipRed: { backgroundColor: '#2a1715', paddingLeft: 14 },
   chipT: { fontFamily: F.bold, fontSize: 14, color: L.ink, paddingVertical: 7 },
   x: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: L.soft },
   xSmall: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
@@ -936,7 +936,7 @@ const st = StyleSheet.create({
   smallBtnT: { fontFamily: F.bold, fontSize: 14.5, color: '#fff' },
   pvHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pvEdit: { fontFamily: F.bold, fontSize: 13, color: '#fff', textDecorationLine: 'underline' },
-  sticky: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, backgroundColor: 'rgba(243,244,248,0.97)', borderTopWidth: 1, borderTopColor: L.line },
+  sticky: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, backgroundColor: 'rgba(0,0,0,0.96)', borderTopWidth: 1, borderTopColor: L.line },
   cta: { height: 58, borderRadius: 29, backgroundColor: L.red, alignItems: 'center', justifyContent: 'center', shadowColor: L.red, shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 5 },
   ctaQuiet: { backgroundColor: L.white, borderWidth: 1.5, borderColor: L.line, shadowOpacity: 0, elevation: 0 },
   ctaT: { fontFamily: F.black, fontSize: 17.5, color: '#fff' },

@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import Svg, { Path } from 'react-native-svg';
 import { useAuth } from '../src/lib/auth';
 import { supabase } from '../src/lib/supabase';
-import { C, F } from '../src/lib/theme';
+import { C, F } from '../src/lib/dark';
 import { CheckIcon } from '../src/components/icons';
 import { PHOTO_WEEKS, weekOf } from '../src/lib/program';
 import { isCoached } from '../src/lib/access';
@@ -136,7 +136,7 @@ export default function CheckinScreen() {
       <Page tabs={false} footer={footer} style={{ gap: 0 }}
         header={<PageTitle back title={coached ? 'Your week, for Boon' : 'Sunday check-in'} sub={`Week ${week} · about 2 minutes`} size={26} />}>
         {coached && (
-          <LinearGradient colors={['#141c33', '#141c33']} style={st.boon}>
+          <LinearGradient colors={['#ffffff', '#ffffff']} style={st.boon}>
             <Image source={BOON} style={st.boonAv} />
             <Text style={st.boonT}>Talk to me like you'd text me. I read every word and send your adjustments within 24 hours.</Text>
           </LinearGradient>
@@ -236,7 +236,7 @@ const st = StyleSheet.create({
   gap: { marginTop: 22 },
   hint: { fontFamily: F.medium, fontSize: 13, lineHeight: 18, color: C.ink },
   input: { minHeight: 56, borderRadius: 14, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, paddingHorizontal: 18, paddingVertical: 14, fontFamily: F.semi, fontSize: 18, color: C.ink, outlineWidth: 0 } as any,
-  photo: { flex: 1, aspectRatio: 1, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#cfd4de', backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden' },
+  photo: { flex: 1, aspectRatio: 1, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#3a3f4d', backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden' },
   photoL: { fontFamily: F.semi, fontSize: 15, color: C.ink },
   photoOk: { position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' },
   rate: { flex: 1, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: '#d9dde7', backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },

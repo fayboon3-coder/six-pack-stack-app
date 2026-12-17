@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { C, F } from '../lib/theme';
+import { C, F } from '../lib/dark';
 import { supabase } from '../lib/supabase';
 import { setOnLeaderboard, stepsLeaderboard, type Leader } from '../lib/daily';
 import Panel from './Panel';
@@ -81,7 +81,7 @@ const st = StyleSheet.create({
   join: { height: 48, borderRadius: 24, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center' },
   joinT: { fontFamily: F.bold, fontSize: 16, color: C.onAccent },
   podium: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 18, paddingTop: 18, paddingBottom: 6 },
-  av: { width: 62, height: 62, borderRadius: 31, backgroundColor: '#e8eaf0', borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  av: { width: 62, height: 62, borderRadius: 31, backgroundColor: '#1a1d24', borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   avBig: { width: 78, height: 78, borderRadius: 39 },
   avT: { fontFamily: F.xbold, fontSize: 20, color: C.ink },
   rank: { fontFamily: F.xbold, fontSize: 12 },

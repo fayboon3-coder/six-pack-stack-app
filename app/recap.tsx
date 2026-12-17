@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop, Text as T } from 'react-native-svg';
-import { C, F } from '../src/lib/theme';
+import { C, F } from '../src/lib/dark';
 import Page from '../src/components/Page';
 import PageTitle from '../src/components/PageTitle';
 import { useAuth } from '../src/lib/auth';
@@ -73,7 +73,7 @@ function Card({ r, name, svgRef }: { r: Recap; name: string; svgRef: React.Mutab
     <Svg ref={svgRef} width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
       <Defs>
         <LinearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#141c33" /><Stop offset="1" stopColor="#141c33" />
+          <Stop offset="0" stopColor="#14171f" /><Stop offset="1" stopColor="#000000" />
         </LinearGradient>
         <LinearGradient id="red" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#ff5a4e" /><Stop offset="1" stopColor="#c92f2a" /></LinearGradient>
       </Defs>
@@ -143,7 +143,7 @@ const st = StyleSheet.create({
   navB: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: '#d9dde7', alignItems: 'center', justifyContent: 'center' },
   navT: { fontFamily: F.bold, fontSize: 22, color: C.ink, marginTop: -2 },
   navL: { flex: 1, textAlign: 'center', fontFamily: F.bold, fontSize: 15, color: C.ink },
-  cardWrap: { width: '100%', aspectRatio: W / H, borderRadius: 22, overflow: 'hidden', backgroundColor: '#141c33' },
+  cardWrap: { width: '100%', aspectRatio: W / H, borderRadius: 22, overflow: 'hidden', backgroundColor: '#0e1015', borderWidth: 1, borderColor: '#191c24' },
   cta: { flex: 1, height: 54, borderRadius: 27, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' },
   ctaT: { fontFamily: F.bold, fontSize: 18, color: '#fff' },
   note: { fontFamily: F.semi, fontSize: 13, color: C.red, textAlign: 'center' },

@@ -7,7 +7,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { useAuth } from '../../src/lib/auth';
 import CoachPromo from '../../src/components/CoachPromo';
 import SetPassword from '../../src/components/SetPassword';
-import { C, F } from '../../src/lib/theme';
+import { C, F } from '../../src/lib/dark';
 import NoPlan from '../../src/components/NoPlan';
 import RemindersCard from '../../src/components/RemindersCard';
 import DaysStacked from '../../src/components/DaysStacked';
@@ -213,13 +213,13 @@ const st = StyleSheet.create({
   card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 22, overflow: 'hidden' },
   secHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },
   secT: { fontFamily: F.bold, fontSize: 13, letterSpacing: 0.8, color: C.ink },
-  chev: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#e8eaf0', alignItems: 'center', justifyContent: 'center' },
+  chev: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#1a1d24', alignItems: 'center', justifyContent: 'center' },
   rowEnd: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   big2: { fontFamily: F.xbold, fontSize: 22, color: C.ink },
   small: { fontFamily: F.medium, fontSize: 14, color: C.ink, marginTop: 2 },
   score: { fontFamily: F.black, fontSize: 42, color: C.ink },
   of: { fontFamily: F.semi, fontSize: 18, color: C.ink },
-  tip: { flexDirection: 'row', gap: 10, alignItems: 'center', padding: 12, borderRadius: 12, backgroundColor: '#e7f6ee' },
+  tip: { flexDirection: 'row', gap: 10, alignItems: 'center', padding: 12, borderRadius: 12, backgroundColor: '#123322' },
   tipI: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#1f9a63', color: C.onAccent, textAlign: 'center', lineHeight: 22, fontFamily: F.xbold, fontSize: 13, overflow: 'hidden' },
   tipT: { flex: 1, fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.ink },
   weekRow: { flexDirection: 'row', justifyContent: 'space-between' },
@@ -231,17 +231,17 @@ const st = StyleSheet.create({
   rowTitle: { fontFamily: F.bold, fontSize: 17, color: C.ink },
   num: { fontFamily: F.xbold, fontSize: 26, color: C.ink },
   plus: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center' },
-  track: { height: 6, borderRadius: 3, backgroundColor: '#e8eaf0', marginTop: 10, marginBottom: 6, overflow: 'hidden' },
+  track: { height: 6, borderRadius: 3, backgroundColor: '#1a1d24', marginTop: 10, marginBottom: 6, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3 },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   add: { height: 38, paddingHorizontal: 12, borderRadius: 19, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' },
   addT: { fontFamily: F.bold, fontSize: 14, color: C.onAccent },
-  undo: { height: 38, paddingHorizontal: 12, borderRadius: 19, borderWidth: 1.5, borderColor: '#d5d9e3', alignItems: 'center', justifyContent: 'center' },
+  undo: { height: 38, paddingHorizontal: 12, borderRadius: 19, borderWidth: 1.5, borderColor: '#262a34', alignItems: 'center', justifyContent: 'center' },
   undoT: { fontFamily: F.bold, fontSize: 13, color: C.ink },
   redCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderRadius: 22, backgroundColor: C.redTint, borderWidth: 1, borderColor: '#f3c9c6' },
   coachBanner: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderRadius: 22, backgroundColor: C.red },
   card2: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderRadius: 22, backgroundColor: C.card, borderWidth: 1, borderColor: C.line },
-  ghost: { height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: '#d5d9e3', alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  ghost: { height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: '#262a34', alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   ghostT: { fontFamily: F.bold, fontSize: 17, color: C.ink },
   legal: { fontFamily: F.medium, fontSize: 13, color: C.ink, textAlign: 'center', textDecorationLine: 'underline', marginTop: 6 },
   credits: { fontFamily: F.medium, fontSize: 11.5, lineHeight: 16, color: C.muted, textAlign: 'center', marginTop: 14, paddingHorizontal: 10 },

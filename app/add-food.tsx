@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { E, F } from '../src/lib/theme';
+import { E, F } from '../src/lib/dark';
 import { addFood, recentFoods, SLOTS, SLOT_NAME, sized, slotNow, type MealSlot, type Recent } from '../src/lib/food';
 import { searchCommon, searchPackaged, suggestions, type FoodHit } from '../src/lib/foodSearch';
 import { logDescribed } from '../src/lib/foodJobs';
@@ -251,22 +251,22 @@ const st = StyleSheet.create({
   empty: { padding: 16, borderRadius: 16, backgroundColor: E.paper, gap: 10, alignItems: 'flex-start' },
   emptyT: { fontFamily: F.semi, fontSize: 15, color: E.ink },
   emptyB: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: E.ink, justifyContent: 'center' },
-  emptyBT: { fontFamily: F.bold, fontSize: 14, color: '#fff' },
+  emptyBT: { fontFamily: F.bold, fontSize: 14, color: '#000' },
   big: { fontFamily: F.black, fontSize: 26, letterSpacing: -0.6, color: E.ink, marginTop: 8 },
   ex: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: E.sub },
   exK: { fontFamily: F.bold, color: E.ink, backgroundColor: '#eef6c8' },
   hint: { fontFamily: F.semi, fontSize: 14, lineHeight: 20, color: E.ink },
   desc: { minHeight: 90, maxHeight: 180, borderBottomWidth: 1.5, borderBottomColor: E.ink, fontFamily: F.semi, fontSize: 18, lineHeight: 25, color: E.ink, paddingVertical: 10, textAlignVertical: 'top', outlineWidth: 0 } as any,
   go: { height: 56, borderRadius: 14, backgroundColor: E.ink, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
-  goT: { fontFamily: F.bold, fontSize: 17, color: '#fff' },
+  goT: { fontFamily: F.bold, fontSize: 17, color: '#000' },
   fl: { fontFamily: F.bold, fontSize: 11, letterSpacing: 1.1, color: E.faint, textTransform: 'uppercase' },
   in: { height: 50, borderRadius: 14, borderWidth: 1, borderColor: E.hair, backgroundColor: E.paper, paddingHorizontal: 14, fontFamily: F.semi, fontSize: 16, color: E.ink, outlineWidth: 0 } as any,
   consent: { padding: 14, borderRadius: 16, borderWidth: 1.5, borderColor: E.ink, gap: 10 },
   consentT: { fontFamily: F.xbold, fontSize: 15, color: E.ink },
   consentB: { fontFamily: F.medium, fontSize: 13.5, lineHeight: 19, color: E.ink },
   consentBtn: { height: 42, paddingHorizontal: 18, borderRadius: 21, backgroundColor: E.ink, justifyContent: 'center' },
-  consentBtnT: { fontFamily: F.bold, fontSize: 14, color: '#fff' },
+  consentBtnT: { fontFamily: F.bold, fontSize: 14, color: '#000' },
   link: { fontFamily: F.semi, fontSize: 14, color: E.ink, textDecorationLine: 'underline' },
   toast: { position: 'absolute', bottom: 40, alignSelf: 'center', paddingHorizontal: 18, paddingVertical: 12, borderRadius: 22, backgroundColor: E.ink },
-  toastT: { fontFamily: F.bold, fontSize: 14, color: '#fff' },
+  toastT: { fontFamily: F.bold, fontSize: 14, color: '#000' },
 });

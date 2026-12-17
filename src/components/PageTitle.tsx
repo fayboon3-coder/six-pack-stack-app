@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { C, E, F } from '../lib/theme';
+import { C, E, F } from '../lib/dark';
 
 /** Big page title on a white bar with a hairline under it, optional round back button and right slot. */
 export default function PageTitle({ title, sub, back, close, right, size = 34, paper }: {
@@ -34,7 +34,7 @@ export function RoundBtn({ kind, onPress, label }: { kind: 'back' | 'close'; onP
 }
 
 const st = StyleSheet.create({
-  wrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: '#e6e8ef', backgroundColor: C.bg },
+  wrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: '#191c24', backgroundColor: C.bg },
   title: { fontFamily: F.black, letterSpacing: -0.6, color: C.ink },
   sub: { fontFamily: F.medium, fontSize: 14, color: C.ink, marginTop: 2 },
   round: { width: 42, height: 42, borderRadius: 21, borderWidth: 1.5, borderColor: '#d9dde7', alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },

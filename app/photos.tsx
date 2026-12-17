@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Svg, { Path } from 'react-native-svg';
-import { C, F } from '../src/lib/theme';
+import { C, F } from '../src/lib/dark';
 import Page from '../src/components/Page';
 import PageTitle from '../src/components/PageTitle';
 import { useAuth } from '../src/lib/auth';
@@ -165,25 +165,25 @@ const st = StyleSheet.create({
   empty: { alignItems: 'center', gap: 8, padding: 28, borderRadius: 22, backgroundColor: C.card, borderWidth: 1, borderColor: C.line },
   emptyT: { fontFamily: F.xbold, fontSize: 18, color: C.ink },
   emptyS: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.ink, textAlign: 'center' },
-  big: { flex: 1, aspectRatio: 3 / 4, borderRadius: 18, overflow: 'hidden', backgroundColor: '#e8eaf0', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
+  big: { flex: 1, aspectRatio: 3 / 4, borderRadius: 18, overflow: 'hidden', backgroundColor: '#1a1d24', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
   bigOn: { borderColor: C.red },
-  tag: { position: 'absolute', left: 8, bottom: 8, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.4, color: '#fff', backgroundColor: 'rgba(20,28,51,0.82)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, overflow: 'hidden' },
-  slider: { width: '100%', aspectRatio: 3 / 4, borderRadius: 18, overflow: 'hidden', backgroundColor: '#e8eaf0' },
+  tag: { position: 'absolute', left: 8, bottom: 8, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.4, color: '#fff', backgroundColor: 'rgba(255,255,255,0.75)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, overflow: 'hidden' },
+  slider: { width: '100%', aspectRatio: 3 / 4, borderRadius: 18, overflow: 'hidden', backgroundColor: '#1a1d24' },
   handle: { position: 'absolute', top: 0, bottom: 0, width: 3, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   knob: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, elevation: 4 },
   stats: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 18, backgroundColor: C.card, borderWidth: 1, borderColor: C.line },
   sv: { fontFamily: F.black, fontSize: 22, color: C.ink },
   sk: { fontFamily: F.medium, fontSize: 12, color: C.ink },
-  modeSeg: { flexDirection: 'row', backgroundColor: '#e8eaf0', borderRadius: 10, padding: 3 },
+  modeSeg: { flexDirection: 'row', backgroundColor: '#1a1d24', borderRadius: 10, padding: 3 },
   modeB: { paddingHorizontal: 9, height: 30, borderRadius: 8, justifyContent: 'center' },
   modeT: { fontFamily: F.bold, fontSize: 12, color: C.ink },
-  slot: { flex: 1, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: '#d5d9e3', alignItems: 'center', justifyContent: 'center' },
+  slot: { flex: 1, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: '#262a34', alignItems: 'center', justifyContent: 'center' },
   slotOn: { backgroundColor: C.red, borderColor: C.red },
   slotT: { fontFamily: F.bold, fontSize: 14, color: C.ink },
   hint: { fontFamily: F.medium, fontSize: 13, color: C.ink, textAlign: 'center' },
-  thumb: { width: 72, height: 96, borderRadius: 12, overflow: 'hidden', backgroundColor: '#e8eaf0', borderWidth: 2, borderColor: 'transparent' },
+  thumb: { width: 72, height: 96, borderRadius: 12, overflow: 'hidden', backgroundColor: '#1a1d24', borderWidth: 2, borderColor: 'transparent' },
   thumbOn: { borderColor: C.red },
-  thumbT: { position: 'absolute', left: 4, bottom: 4, fontFamily: F.bold, fontSize: 10, color: '#fff', backgroundColor: 'rgba(20,28,51,0.8)', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5, overflow: 'hidden' },
+  thumbT: { position: 'absolute', left: 4, bottom: 4, fontFamily: F.bold, fontSize: 10, color: '#fff', backgroundColor: 'rgba(255,255,255,0.75)', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5, overflow: 'hidden' },
   cta: { flex: 1, height: 54, borderRadius: 27, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' },
   ctaT: { fontFamily: F.bold, fontSize: 17, color: '#fff' },
 });

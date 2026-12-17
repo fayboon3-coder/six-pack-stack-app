@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { supabase } from '../src/lib/supabase';
 import { useAuth } from '../src/lib/auth';
-import { C, F } from '../src/lib/theme';
+import { C, F } from '../src/lib/dark';
 import { Button } from '../src/components/ui';
 import { BackIcon } from '../src/components/icons';
 import Backdrop from '../src/components/Backdrop';
@@ -50,7 +50,6 @@ export default function Foods() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <Backdrop />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => goBack(router, '/plan')} hitSlop={10} style={{ width: 40, height: 40, justifyContent: 'center' }}>
           <BackIcon />

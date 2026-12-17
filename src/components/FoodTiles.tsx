@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Image, StyleSheet, Text, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
-import { E, F } from '../lib/theme';
+import { E, F } from '../lib/dark';
 import { foodsWithPhotos } from '../lib/foodMatch';
 import { mealImage } from '../lib/meals';
 import { Drift } from './motion';

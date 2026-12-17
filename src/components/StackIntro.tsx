@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { C, E, F } from '../lib/theme';
+import { C, E, F } from '../lib/dark';
 import { MEAL_HD } from '../lib/hd';
 import { foodPhoto } from '../lib/foodPhotos';
 import Pic from './Pic';
@@ -77,7 +77,7 @@ function DoseVisual() {
 function Dose({ w, ok, run, delay }: { w: number; ok: boolean; run: boolean; delay: number }) {
   const g = useTween(run ? w : 0, { duration: 900, delay, run });
   return (
-    <View style={{ height: 8, borderRadius: 4, backgroundColor: '#e2ded4', overflow: 'hidden' }}>
+    <View style={{ height: 8, borderRadius: 4, backgroundColor: '#1a1d24', overflow: 'hidden' }}>
       <View style={{ height: 8, width: `${g * 100}%`, borderRadius: 4, backgroundColor: ok ? C.green : C.red }} />
     </View>
   );
@@ -98,7 +98,7 @@ function ChatVisual() {
     return () => loops.forEach((l) => l.stop());
   }, []);
   return (
-    <View style={[st.vis, { backgroundColor: E.ink, justifyContent: 'center', alignItems: 'center' }]}>
+    <View style={[st.vis, { backgroundColor: '#1a1d24', justifyContent: 'center', alignItems: 'center' }]}>
       <View style={st.bubble}>
         {dots.map((d, k) => (
           <Animated.View key={k} style={[st.dot, { transform: [{ translateY: d.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) }], opacity: d.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }) }]} />
@@ -110,12 +110,12 @@ function ChatVisual() {
 
 const st = StyleSheet.create({
   k: { fontFamily: F.bold, fontSize: 11, letterSpacing: 1.3, color: C.muted, marginTop: 6, marginLeft: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 10, paddingRight: 16, borderRadius: 20, backgroundColor: '#ffffff', borderWidth: 1, borderColor: C.line },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 10, paddingRight: 16, borderRadius: 20, backgroundColor: '#0e1015', borderWidth: 1, borderColor: C.line },
   vis: { width: SIZE, height: SIZE, borderRadius: 16, overflow: 'hidden', backgroundColor: E.soft },
   scan: { position: 'absolute', left: 6, right: 6, top: 0, height: 2.5, borderRadius: 2, backgroundColor: '#ff6b61', shadowColor: '#ff6b61', shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
   corner: { position: 'absolute', width: 12, height: 12, borderColor: '#fff' },
   badge: { position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: 9, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' },
-  bubble: { flexDirection: 'row', gap: 5, paddingHorizontal: 14, height: 34, borderRadius: 17, borderBottomLeftRadius: 6, backgroundColor: '#fff', alignItems: 'center' },
+  bubble: { flexDirection: 'row', gap: 5, paddingHorizontal: 14, height: 34, borderRadius: 17, borderBottomLeftRadius: 6, backgroundColor: '#262a34', alignItems: 'center' },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: E.ink },
   t: { fontFamily: F.xbold, fontSize: 16, color: C.ink },
   s: { fontFamily: F.medium, fontSize: 13.5, lineHeight: 19, color: C.muted, marginTop: 2 },

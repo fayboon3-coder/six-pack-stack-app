@@ -2,7 +2,7 @@ import React from 'react';
 import { Image, ImageSourcePropType, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppWidth } from '../lib/frame';
-import { C, F } from '../lib/theme';
+import { C, F } from '../lib/dark';
 import { twoTone } from './TwoTone';
 
 /** Edge-to-edge photo with pills, a big title and one line under it (Check-in / Results style). */
@@ -15,7 +15,7 @@ export default function FullHero({ image, pills, title, lede, ratio = 0.92 }: {
   return (
     <View style={{ width: w, height: h, alignSelf: 'center' }}>
       <Image source={image} style={{ width: w, height: h }} resizeMode="cover" accessibilityIgnoresInvertColors />
-      <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0)', 'rgba(255,255,255,0.88)', C.bg]} locations={[0, 0.35, 0.68, 1]}
+      <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.88)', C.bg]} locations={[0, 0.35, 0.68, 1]}
         style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} />
       <View style={st.text}>
         {!!pills?.length && (

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { useAuth } from '../src/lib/auth';
-import { C, F } from '../src/lib/theme';
+import { C, F } from '../src/lib/dark';
 import Page from '../src/components/Page';
 import { RoundBtn } from '../src/components/PageTitle';
 import { exName } from '../src/lib/workoutMeta';
@@ -112,7 +112,7 @@ function Chart({ pts, width, height = 170 }: { pts: { d: string; v: number }[]; 
     <Svg width={width} height={height}>
       {[hi, lo].map((v) => (
         <React.Fragment key={v}>
-          <Line x1={pad.l} x2={width - pad.r} y1={y(v)} y2={y(v)} stroke="#e6e8ef" strokeDasharray="3 4" />
+          <Line x1={pad.l} x2={width - pad.r} y1={y(v)} y2={y(v)} stroke="#191c24" strokeDasharray="3 4" />
           <SvgText x={pad.l - 6} y={y(v) + 4} fontSize={11} fill={C.muted} textAnchor="end">{Math.round(v)}</SvgText>
         </React.Fragment>
       ))}
@@ -139,7 +139,7 @@ const st = StyleSheet.create({
   meta: { fontFamily: F.medium, fontSize: 12.5, color: C.muted },
   empty: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.muted, paddingVertical: 8 },
   sRow: { flexDirection: 'row', gap: 16, paddingVertical: 16 },
-  hair: { borderTopWidth: 1, borderTopColor: '#e3e6ee' },
+  hair: { borderTopWidth: 1, borderTopColor: '#191c24' },
   sDate: { width: 56, fontFamily: F.bold, fontSize: 14, color: C.ink },
   sSets: { fontFamily: F.semi, fontSize: 14, color: C.ink, fontVariant: ['tabular-nums'] },
   noteCard: { borderRadius: 16, backgroundColor: '#fff8e6', borderWidth: 1, borderColor: '#f0deb0', padding: 14, gap: 2 },

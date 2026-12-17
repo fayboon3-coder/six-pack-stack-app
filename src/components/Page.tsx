@@ -1,7 +1,7 @@
 import React from 'react';
 import { RefreshControl, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { C, E } from '../lib/theme';
+import { C, E } from '../lib/dark';
 import { MotionScroll } from './motion';
 
 /** Canvas page: fixed white header, then a 16px-gutter scroll of cards 12px apart. */
@@ -21,7 +21,7 @@ export default function Page({ header, children, footer, onRefresh, refreshing =
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.ink} /> : undefined}>
         {children}
       </MotionScroll>
-      {!!footer && <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, borderTopWidth: 1, borderTopColor: '#e6e8ef', backgroundColor: paper ? E.paper : C.bg, flexDirection: 'row', gap: 10, alignItems: 'center' }}>{footer}</View>}
+      {!!footer && <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, borderTopWidth: 1, borderTopColor: '#191c24', backgroundColor: paper ? E.paper : C.bg, flexDirection: 'row', gap: 10, alignItems: 'center' }}>{footer}</View>}
     </SafeAreaView>
   );
 }

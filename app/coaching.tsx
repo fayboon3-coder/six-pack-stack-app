@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
-import { F } from '../src/lib/theme';
+import { F } from '../src/lib/dark';
 import { COACHING_URL } from '../src/lib/access';
 import { track } from '../src/lib/track';
 
@@ -15,7 +15,7 @@ import { track } from '../src/lib/track';
  * so this page only leads to the application. No prices here.
  */
 
-const L = { bg: '#f3f4f8', ink: '#141c33', body: '#3b4664', muted: '#6d7894', line: '#e3e6ee', red: '#d0362f', redDeep: '#b92d27', green: '#1f9d5f', greenTint: '#e9f7f0' };
+const L = { bg: '#000000', ink: '#ffffff', body: '#9aa0b2', muted: '#6d7389', line: '#191c24', red: '#ff5a4f', redDeep: '#b92d27', green: '#1f9d5f', greenTint: '#123322' };
 const BOON = require('../assets/hero/boon_avatar.jpg');
 const PAIRS = [
   [require('../assets/clients/robert-b.jpg'), require('../assets/clients/robert-a.jpg')],
@@ -145,7 +145,7 @@ export default function Coaching() {
   const tick = <View style={s.tick}><Svg width={12} height={12} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg></View>;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#fff' }}>
+    <View style={{ flex: 1, backgroundColor: L.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 150 + insets.bottom }} showsVerticalScrollIndicator={false}>
         {/* HERO: clients moving behind a live chat */}
         <View style={[s.hero, { paddingTop: insets.top + 10 }]}>
@@ -154,7 +154,7 @@ export default function Coaching() {
             <WallCol order={[2, 4, 0, 3, 1]} w={colW} dur={42000} down />
             <WallCol order={[3, 1, 4, 0, 2]} w={colW} dur={48000} />
           </View>
-          <LinearGradient colors={['rgba(243,244,248,0.45)', 'rgba(243,244,248,0.88)', 'rgba(243,244,248,0.94)', L.bg]} locations={[0, 0.22, 0.6, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+          <LinearGradient colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0.85)', 'rgba(0,0,0,0.94)', L.bg]} locations={[0, 0.22, 0.6, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
           <View style={s.inner}>
             <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/you'))} style={s.close} hitSlop={8}>
               <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M6 6l12 12M18 6L6 18" stroke={L.ink} strokeWidth={2.6} strokeLinecap="round" /></Svg>
@@ -191,7 +191,7 @@ export default function Coaching() {
 
         <View style={s.body}>
           {/* GUARANTEE */}
-          <LinearGradient colors={['#141c33', '#1d2a52', '#2a1530']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.guar}>
+          <LinearGradient colors={['#14171f', '#1a1d2b', '#2a1520']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.guar}>
             <Seal />
             <Text style={s.kLight}>THE GUARANTEE</Text>
             <Text style={s.h2Light}>Abs or It's Free.</Text>
@@ -273,13 +273,13 @@ const s = StyleSheet.create({
   pair: { flexDirection: 'row', gap: 2, borderRadius: 10, overflow: 'hidden' },
   pairImg: { flex: 1, height: '100%' },
   inner: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 18, paddingBottom: 26, gap: 14 },
-  close: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', shadowColor: L.ink, shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3, marginBottom: 4 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: L.line },
+  close: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#1a1d24', alignItems: 'center', justifyContent: 'center', shadowColor: L.ink, shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3, marginBottom: 4 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: '#0e1015', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: L.line },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: L.green },
   pillT: { fontFamily: F.bold, fontSize: 13, color: L.ink },
   h1: { fontFamily: F.black, fontSize: 40, lineHeight: 42, letterSpacing: -1.2, color: L.ink },
   lede: { fontFamily: F.medium, fontSize: 16.5, lineHeight: 24, color: L.body },
-  chat: { backgroundColor: '#fff', borderRadius: 24, padding: 16, gap: 12, shadowColor: L.ink, shadowOpacity: 0.16, shadowRadius: 30, shadowOffset: { width: 0, height: 16 }, elevation: 8, borderWidth: 1, borderColor: 'rgba(20,28,51,0.05)' },
+  chat: { backgroundColor: '#0e1015', borderRadius: 24, padding: 16, gap: 12, shadowColor: L.ink, shadowOpacity: 0.16, shadowRadius: 30, shadowOffset: { width: 0, height: 16 }, elevation: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
   chatHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: L.line },
   avatar: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: L.red },
   chatName: { fontFamily: F.black, fontSize: 15, color: L.ink },
@@ -287,8 +287,8 @@ const s = StyleSheet.create({
   online: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: L.greenTint, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10 },
   onlineT: { fontFamily: F.xbold, fontSize: 10.5, color: L.green, letterSpacing: 0.6 },
   bub: { paddingHorizontal: 13, paddingVertical: 10, fontFamily: F.semi, fontSize: 14.5, lineHeight: 20, overflow: 'hidden' },
-  bubMe: { backgroundColor: '#eef0f5', color: L.ink, borderRadius: 18, borderBottomRightRadius: 5 },
-  bubHim: { backgroundColor: L.ink, color: '#fff', borderRadius: 18, borderBottomLeftRadius: 5 },
+  bubMe: { backgroundColor: '#262a34', color: L.ink, borderRadius: 18, borderBottomRightRadius: 5 },
+  bubHim: { backgroundColor: '#1a1d24', color: '#fff', borderRadius: 18, borderBottomLeftRadius: 5 },
   example: { fontFamily: F.medium, fontSize: 11, color: L.muted, textAlign: 'center' },
   cta: { height: 60, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', shadowColor: L.red, shadowOpacity: 0.38, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 6, marginTop: 4 },
   ctaT: { fontFamily: F.black, fontSize: 18, color: '#fff' },
@@ -315,21 +315,21 @@ const s = StyleSheet.create({
   k: { fontFamily: F.xbold, fontSize: 12, letterSpacing: 1.6, color: L.red },
   h2: { fontFamily: F.black, fontSize: 28, lineHeight: 32, color: L.ink, letterSpacing: -0.5 },
   p: { fontFamily: F.medium, fontSize: 14.5, lineHeight: 21, color: L.body },
-  rcard: { backgroundColor: '#fff', borderRadius: 22, borderWidth: 1, borderColor: L.line, overflow: 'hidden', shadowColor: L.ink, shadowOpacity: 0.07, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 3 },
+  rcard: { backgroundColor: '#0e1015', borderRadius: 22, borderWidth: 1, borderColor: L.line, overflow: 'hidden', shadowColor: L.ink, shadowOpacity: 0.07, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 3 },
   rph: { flexDirection: 'row', gap: 3, height: 210 },
   rimg: { flex: 1, height: '100%' },
-  tag: { position: 'absolute', top: 10, fontFamily: F.black, fontSize: 10, letterSpacing: 1, backgroundColor: '#fff', color: L.ink, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, overflow: 'hidden' },
+  tag: { position: 'absolute', top: 10, fontFamily: F.black, fontSize: 10, letterSpacing: 1, backgroundColor: '#1a1d24', color: L.ink, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, overflow: 'hidden' },
   tagA: { left: '52%', backgroundColor: L.red, color: '#fff' },
   rname: { fontFamily: F.black, fontSize: 17, color: L.ink },
   rres: { fontFamily: F.black, fontSize: 21, color: L.green },
   rwhen: { fontFamily: F.bold, fontSize: 14, color: L.muted },
   fine: { fontFamily: F.medium, fontSize: 12, lineHeight: 17, color: L.muted, textAlign: 'center' },
-  mstep: { flexDirection: 'row', gap: 14, backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: L.line, padding: 16 },
+  mstep: { flexDirection: 'row', gap: 14, backgroundColor: '#0e1015', borderRadius: 20, borderWidth: 1, borderColor: L.line, padding: 16 },
   mn: { width: 48, height: 48, borderRadius: 14, backgroundColor: L.ink, alignItems: 'center', justifyContent: 'center' },
   mnT: { fontFamily: F.black, fontSize: 21, color: '#fff' },
   mw: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.2, color: L.muted },
   mt: { fontFamily: F.black, fontSize: 20, color: L.ink },
-  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: L.line, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 4 },
+  card: { backgroundColor: '#0e1015', borderWidth: 1, borderColor: L.line, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 4 },
   get: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingVertical: 14 },
   getB: { fontFamily: F.black, fontSize: 15.5, color: L.ink, marginBottom: 2 },
   tick: { width: 24, height: 24, borderRadius: 12, backgroundColor: L.red, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
@@ -337,7 +337,7 @@ const s = StyleSheet.create({
   boonTx: { padding: 20, gap: 8, alignItems: 'center' },
   ghost: { height: 52, borderRadius: 16, borderWidth: 1.5, borderColor: '#d7dbe6', alignItems: 'center', justifyContent: 'center' },
   ghostT: { fontFamily: F.bold, fontSize: 15.5, color: L.ink },
-  sticky: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, backgroundColor: 'rgba(255,255,255,0.97)', borderTopWidth: 1, borderTopColor: L.line },
+  sticky: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, backgroundColor: 'rgba(0,0,0,0.96)', borderTopWidth: 1, borderTopColor: L.line },
   stickyT: { fontFamily: F.black, fontSize: 15, color: L.ink },
   stickyS: { fontFamily: F.medium, fontSize: 12.5, color: L.muted },
   stickyBtn: { height: 52, borderRadius: 14, paddingHorizontal: 26, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },

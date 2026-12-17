@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { useAppWidth } from '../lib/frame';
-import { C, F } from '../lib/theme';
+import { C, F } from '../lib/dark';
 import { PlayIcon } from './icons';
 
 /**

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { C, F } from '../lib/theme';
+import { C, F } from '../lib/dark';
 import { CheckIcon } from './icons';
 import { CAT_LABEL, CAT_ORDER, FOOD_DB, foodById, makeCustomFood, QUICK_START, type Food, type FoodCat } from '../data/foods';
 import { whatsMissing } from '../lib/mealplan';
@@ -147,19 +147,19 @@ const st = StyleSheet.create({
   tabText: { fontFamily: F.bold, fontSize: 13, color: C.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 14 },
   cell: { width: '31.5%', gap: 6 },
-  pic: { width: '100%', aspectRatio: 1, borderRadius: 16, overflow: 'hidden', backgroundColor: '#eef1f8', borderWidth: 2.5, borderColor: 'transparent' },
+  pic: { width: '100%', aspectRatio: 1, borderRadius: 16, overflow: 'hidden', backgroundColor: '#1a1d24', borderWidth: 2.5, borderColor: 'transparent' },
   picOn: { borderColor: C.red },
   fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   veil: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(16,23,42,0.18)' },
   tick: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
   cellT: { fontFamily: F.semi, fontSize: 13, lineHeight: 17, color: C.ink },
-  own0: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#e6e8ef' },
+  own0: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#191c24' },
   own0T: { fontFamily: F.black, fontSize: 28, color: C.ink },
   addBtn: { height: 50, borderRadius: 14, borderWidth: 1.5, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' },
   addText: { fontFamily: F.black, fontSize: 14, color: C.ink, letterSpacing: 0.4, textTransform: 'uppercase' },
   summary: { borderRadius: 16, borderWidth: 1.5, borderColor: C.line, backgroundColor: 'rgba(20,38,69,0.6)', padding: 14, gap: 4 },
   sumTitle: { fontFamily: F.black, fontSize: 16, color: C.ink },
-  note: { fontFamily: F.semi, fontSize: 13, lineHeight: 19, color: 'rgba(27,36,64,0.75)' },
+  note: { fontFamily: F.semi, fontSize: 13, lineHeight: 19, color: 'rgba(255,255,255,0.75)' },
   quick: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, borderWidth: 2, borderColor: C.red, backgroundColor: 'rgba(226,67,59,0.12)', padding: 16 },
   quickK: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.4, textTransform: 'uppercase', color: C.red },
   quickT: { fontFamily: F.black, fontSize: 16, color: C.ink },

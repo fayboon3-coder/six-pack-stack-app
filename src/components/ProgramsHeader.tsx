@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { E, F } from '../lib/theme';
+import { E, F } from '../lib/dark';
 
 /** "Programs" title with the Training / Meals switch (both tabs share it). Sits under the status bar. */
 export default function ProgramsHeader({ active }: { active: 'train' | 'meals'; sub?: string }) {
@@ -18,7 +18,7 @@ export default function ProgramsHeader({ active }: { active: 'train' | 'meals'; 
             return (
               <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }}
                 onPress={() => !on && router.replace(k === 'train' ? '/train' : '/plan')} style={[st.btn, on && st.on]}>
-                <Text style={[st.btnT, on && { color: '#fff' }]}>{l}</Text>
+                <Text style={[st.btnT, on && { color: '#000' }]}>{l}</Text>
               </Pressable>
             );
           })}

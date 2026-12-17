@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { useAuth } from '../src/lib/auth';
-import { C, F } from '../src/lib/theme';
+import { C, F } from '../src/lib/dark';
 import Page from '../src/components/Page';
 import { RoundBtn } from '../src/components/PageTitle';
 import { phaseOf, repsOf, setsFor, weekOf } from '../src/lib/program';
@@ -91,12 +91,12 @@ export default function Day() {
 }
 
 const st = StyleSheet.create({
-  head: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: '#e6e8ef', backgroundColor: C.bg, gap: 0 },
+  head: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: '#191c24', backgroundColor: C.bg, gap: 0 },
   crumb: { fontFamily: F.semi, fontSize: 14, color: C.ink },
   title: { fontFamily: F.black, fontSize: 28, letterSpacing: -0.5, color: C.ink, marginTop: 14, marginBottom: 6 },
-  chip: { paddingVertical: 6, paddingHorizontal: 11, borderRadius: 14, backgroundColor: '#e8eaf0', fontFamily: F.semi, fontSize: 13, color: C.ink, overflow: 'hidden' },
-  warm: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#f1f3f7', borderWidth: 1, borderStyle: 'dashed', borderColor: '#cfd4de' },
-  warmIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#e8eaf0', alignItems: 'center', justifyContent: 'center' },
+  chip: { paddingVertical: 6, paddingHorizontal: 11, borderRadius: 14, backgroundColor: '#1a1d24', fontFamily: F.semi, fontSize: 13, color: C.ink, overflow: 'hidden' },
+  warm: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#0e1015', borderWidth: 1, borderStyle: 'dashed', borderColor: '#3a3f4d' },
+  warmIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#1a1d24', alignItems: 'center', justifyContent: 'center' },
   warmT: { fontFamily: F.bold, fontSize: 15, color: C.ink },
   warmS: { fontFamily: F.medium, fontSize: 13, color: C.ink },
   ex: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.card, borderWidth: 1, borderColor: C.line },

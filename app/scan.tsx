@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { E, F } from '../src/lib/theme';
+import { E, F } from '../src/lib/dark';
 import LiveCamera, { type LiveCameraHandle } from '../src/components/LiveCamera';
 import FoodSheet, { type SheetFood } from '../src/components/FoodSheet';
 import { addFood, SLOTS, SLOT_NAME, sized, slotNow, type MealSlot } from '../src/lib/food';
@@ -137,7 +137,7 @@ export default function Scan() {
             <TextInput value={code} onChangeText={(t) => setCode(t.replace(/\D/g, ''))} placeholder="Barcode number" placeholderTextColor="rgba(255,255,255,0.55)"
               keyboardType="number-pad" style={st.codeIn} accessibilityLabel="Barcode number" onSubmitEditing={() => code.length >= 6 && look(code)} />
             <Pressable accessibilityRole="button" disabled={code.length < 6 || busy} onPress={() => look(code)} style={[st.codeGo, (code.length < 6 || busy) && { opacity: 0.5 }]}>
-              {busy ? <ActivityIndicator color={E.ink} /> : <Text style={st.codeGoT}>Look up</Text>}
+              {busy ? <ActivityIndicator color="#000" /> : <Text style={st.codeGoT}>Look up</Text>}
             </Pressable>
           </View>
         )}
@@ -147,7 +147,7 @@ export default function Scan() {
             {MODES.map((m) => (
               <Pressable key={m.k} accessibilityRole="button" accessibilityState={{ selected: mode === m.k }} onPress={() => pick(m.k)} style={[st.mode, mode === m.k && st.modeOn]}>
                 <ModeIcon k={m.k} on={mode === m.k} />
-                <Text style={[st.modeT, mode === m.k && { color: E.ink }]}>{m.t}</Text>
+                <Text style={[st.modeT, mode === m.k && { color: '#000' }]}>{m.t}</Text>
               </Pressable>
             ))}
           </View>
@@ -197,7 +197,7 @@ export default function Scan() {
 }
 
 function ModeIcon({ k, on }: { k: Mode | 'search'; on: boolean }) {
-  const c = on ? E.ink : '#fff';
+  const c = on ? '#000' : '#fff';
   if (k === 'scan') return <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" stroke={c} strokeWidth={2} fill="none" strokeLinecap="round" /><Circle cx={12} cy={12} r={3.5} stroke={c} strokeWidth={2} fill="none" /></Svg>;
   if (k === 'barcode') return <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12" stroke={c} strokeWidth={2} strokeLinecap="round" /></Svg>;
   if (k === 'label') return <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z" stroke={c} strokeWidth={2} fill="none" strokeLinejoin="round" /><Circle cx={8} cy={8} r={1.6} fill={c} /></Svg>;
@@ -210,7 +210,7 @@ const st = StyleSheet.create({
   round: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
   mealB: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)' },
   mealT: { fontFamily: F.bold, fontSize: 16, color: '#fff' },
-  menu: { alignSelf: 'center', marginTop: 8, width: 200, borderRadius: 16, backgroundColor: '#fff', padding: 6 },
+  menu: { alignSelf: 'center', marginTop: 8, width: 200, borderRadius: 16, backgroundColor: '#0e1015', borderWidth: 1, borderColor: '#191c24', padding: 6 },
   menuI: { paddingVertical: 12, paddingHorizontal: 14 },
   menuT: { fontFamily: F.bold, fontSize: 16, color: E.ink },
   frame: { position: 'absolute', left: '10%', right: '10%', top: '18%', height: '42%' },
@@ -226,7 +226,7 @@ const st = StyleSheet.create({
   codeRow: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 10 },
   codeIn: { flex: 1, minWidth: 0, height: 48, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', paddingHorizontal: 14, fontFamily: F.semi, fontSize: 16, color: '#fff', outlineWidth: 0 } as any,
   codeGo: { height: 48, paddingHorizontal: 18, borderRadius: 24, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  codeGoT: { fontFamily: F.bold, fontSize: 15, color: E.ink },
+  codeGoT: { fontFamily: F.bold, fontSize: 15, color: '#000' },
   panel: { backgroundColor: 'rgba(0,0,0,0.55)', paddingTop: 14, paddingBottom: 10, gap: 18 },
   modes: { flexDirection: 'row', gap: 8, paddingHorizontal: 16 },
   mode: { flex: 1, height: 52, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center', gap: 3 },
@@ -238,10 +238,10 @@ const st = StyleSheet.create({
   shutter: { width: 66, height: 66, borderRadius: 33, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   hint: { fontFamily: F.semi, fontSize: 11, color: '#fff', textAlign: 'center' },
   consentWrap: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 20 } as any,
-  consent: { padding: 18, borderRadius: 20, backgroundColor: '#fff', gap: 12 },
+  consent: { padding: 18, borderRadius: 20, backgroundColor: '#0e1015', borderWidth: 1, borderColor: '#191c24', gap: 12 },
   consentT: { fontFamily: F.xbold, fontSize: 17, color: E.ink },
   consentB: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: E.ink },
   consentBtn: { height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: E.ink, justifyContent: 'center' },
-  consentBtnT: { fontFamily: F.bold, fontSize: 15, color: '#fff' },
+  consentBtnT: { fontFamily: F.bold, fontSize: 15, color: '#000' },
   link: { fontFamily: F.semi, fontSize: 14, color: E.ink, textDecorationLine: 'underline' },
 });

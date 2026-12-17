@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { useAuth } from '../src/lib/auth';
-import { C, F } from '../src/lib/theme';
+import { C, F } from '../src/lib/dark';
 import Backdrop from '../src/components/Backdrop';
 import { BackIcon } from '../src/components/icons';
 import { twoTone } from '../src/components/TwoTone';
@@ -104,7 +104,6 @@ export default function Ask() {
 
   return (
     <SafeAreaView edges={inTab ? ['top'] : ['top', 'bottom']} style={{ flex: 1, backgroundColor: C.bg, paddingBottom: inTab ? 96 : 0 }}>
-      <Backdrop />
       <View style={st.top}>
         {!inTab && <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => goBack(router, '/stack')} hitSlop={12} style={st.back}><BackIcon /></Pressable>}
         <Image source={FACE} style={st.avatar} />
@@ -246,7 +245,7 @@ const st = StyleSheet.create({
   consentBtn: { height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center' },
   consentBtnT: { fontFamily: F.bold, fontSize: 15, color: '#ffffff' },
   consentLink: { fontFamily: F.semi, fontSize: 14, color: C.ink, textDecorationLine: 'underline' },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: '#e6e8ef' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: '#191c24' },
   back: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   avatar: { width: 42, height: 42, borderRadius: 11 },
   topT: { fontFamily: F.black, fontSize: 26, letterSpacing: -0.5, color: C.ink },
@@ -259,12 +258,12 @@ const st = StyleSheet.create({
   me: { backgroundColor: C.navy, maxWidth: '84%' },
   msg: { fontFamily: F.medium, fontSize: 15, lineHeight: 23, color: C.ink },
   starters: { gap: 8, paddingBottom: 10 },
-  chip: { borderWidth: 1, borderColor: '#d5d9e3', borderRadius: 999, paddingHorizontal: 14, height: 38, justifyContent: 'center', backgroundColor: C.bg },
+  chip: { borderWidth: 1, borderColor: '#262a34', borderRadius: 999, paddingHorizontal: 14, height: 38, justifyContent: 'center', backgroundColor: C.bg },
   chipT: { fontFamily: F.semi, fontSize: 14, color: C.ink },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.ink },
   wall: { backgroundColor: C.card, borderWidth: 1.5, borderColor: C.red, borderRadius: 18, padding: 16, gap: 8, marginTop: 4 },
   wallT: { fontFamily: F.black, fontSize: 16, color: C.ink },
-  wallB: { fontFamily: F.semi, fontSize: 14, lineHeight: 20, color: 'rgba(27,36,64,0.8)' },
+  wallB: { fontFamily: F.semi, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.75)' },
   wallBtn: { backgroundColor: C.red, borderRadius: 14, paddingVertical: 13, alignItems: 'center', marginTop: 6 },
   wallBtnT: { fontFamily: F.bold, fontSize: 16, color: C.onAccent },
   bar: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6, backgroundColor: C.bg },
@@ -276,7 +275,7 @@ const st = StyleSheet.create({
   attached: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, marginBottom: 8, borderRadius: 16, backgroundColor: C.card, borderWidth: 1, borderColor: C.line },
   attachedImg: { width: 44, height: 44, borderRadius: 10 },
   attachedT: { flex: 1, fontFamily: F.semi, fontSize: 13, color: C.ink },
-  attachedX: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#e8eaf0', alignItems: 'center', justifyContent: 'center' },
+  attachedX: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#1a1d24', alignItems: 'center', justifyContent: 'center' },
   msgImg: { width: 200, height: 200, borderRadius: 12, marginBottom: 8 },
   photoTag: { fontFamily: F.bold, fontSize: 10, letterSpacing: 1, color: 'rgba(255,255,255,0.7)', marginBottom: 4 },
 });

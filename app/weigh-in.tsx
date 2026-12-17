@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { C, F } from '../src/lib/theme';
+import { C, F } from '../src/lib/dark';
 import Page from '../src/components/Page';
 import PageTitle from '../src/components/PageTitle';
 import Panel from '../src/components/Panel';
@@ -129,22 +129,22 @@ const st = StyleSheet.create({
   card: { backgroundColor: C.card, borderRadius: 22, borderWidth: 1, borderColor: C.line, padding: 20, gap: 12 },
   k: { fontFamily: F.bold, fontSize: 12, letterSpacing: 1, color: C.ink, textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  step: { width: 52, height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: '#d5d9e3', backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
+  step: { width: 52, height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: '#262a34', backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
   big: { fontFamily: F.black, fontSize: 64, letterSpacing: -2, color: C.ink, textAlign: 'center', width: '100%', padding: 0, outlineWidth: 0 } as any,
   unit: { fontFamily: F.bold, fontSize: 15, color: C.muted, marginTop: -4 },
   hint: { fontFamily: F.medium, fontSize: 13, lineHeight: 19, color: C.ink, textAlign: 'center' },
-  result: { borderRadius: 16, backgroundColor: '#e7f6ee', padding: 14, alignItems: 'center', gap: 2 },
+  result: { borderRadius: 16, backgroundColor: '#123322', padding: 14, alignItems: 'center', gap: 2 },
   resK: { fontFamily: F.bold, fontSize: 11, letterSpacing: 1, color: C.green },
   resV: { fontFamily: F.black, fontSize: 28, color: C.ink },
   resS: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.ink, textAlign: 'center' },
-  remind: { height: 46, borderRadius: 23, borderWidth: 1.5, borderColor: '#d5d9e3', alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
+  remind: { height: 46, borderRadius: 23, borderWidth: 1.5, borderColor: '#262a34', alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
   remindT: { fontFamily: F.bold, fontSize: 15, color: C.ink },
   cta: { flex: 1, height: 54, borderRadius: 27, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' },
   ctaT: { fontFamily: F.bold, fontSize: 18, color: '#fff' },
   r: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 },
-  line: { borderBottomWidth: 1, borderBottomColor: '#e9ebf1' },
+  line: { borderBottomWidth: 1, borderBottomColor: '#191c24' },
   rD: { flex: 1, fontFamily: F.medium, fontSize: 15, color: C.ink },
   rW: { width: 56, textAlign: 'right', fontFamily: F.medium, fontSize: 15, color: C.muted },
   rT: { width: 56, textAlign: 'right', fontFamily: F.bold, fontSize: 15, color: C.ink },
-  x: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#e8eaf0', alignItems: 'center', justifyContent: 'center', marginLeft: 4 },
+  x: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#1a1d24', alignItems: 'center', justifyContent: 'center', marginLeft: 4 },
 });

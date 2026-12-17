@@ -8,7 +8,7 @@ import Svg, { Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import { useAuth } from '../src/lib/auth';
-import { C, E, F } from '../src/lib/theme';
+import { C, E, F } from '../src/lib/dark';
 import { Button } from '../src/components/ui';
 import { CheckIcon, FlameIcon, TrophyIcon } from '../src/components/icons';
 import { exercises, repsOf, setsFor, weekOf } from '../src/lib/program';
@@ -234,7 +234,7 @@ export default function Workout() {
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
         <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: 48 }}>
           <View style={st.doneHero}>
-            <View style={st.doneBadge}><CheckIcon color="#fff" size={28} /></View>
+            <View style={st.doneBadge}><CheckIcon color="#000" size={28} /></View>
             <Text style={st.doneK}>{dayName} · done</Text>
             <Text style={st.doneH}>{prs.length ? `${prs.length} new personal record${prs.length > 1 ? 's' : ''}.` : 'Another one in the bank.'}</Text>
             <View style={st.doneGrid}>
@@ -270,7 +270,7 @@ export default function Workout() {
             <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" stroke={C.ink} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
             <Text style={st.shareT}>Share this workout</Text>
           </Pressable>
-          <CoachCard where="workout_done" title="Want me in your corner for the next 12 weeks?"
+          <CoachCard dark where="workout_done" title="Want me in your corner for the next 12 weeks?"
             body="Your plan in 48 hours, Sunday check-ins with me, and you can text me anytime on WhatsApp." />
           <Button title="Done" onPress={() => goBack(router, '/')} />
         </ScrollView>
@@ -338,7 +338,7 @@ export default function Workout() {
                   <Text style={st.exSub}>{allDone ? `${list.length} sets done` : `${nSets} sets · ${repsOf(ex[1])} reps`}{pair ? ' · Superset' : ''}</Text>
                 </Pressable>
                 {allDone ? (
-                  <View style={st.doneDot}><CheckIcon color="#fff" size={14} /></View>
+                  <View style={st.doneDot}><CheckIcon color="#000" size={14} /></View>
                 ) : (
                   <Pressable accessibilityRole="button" accessibilityLabel="More options" onPress={() => setMoreFor(k)} hitSlop={10} style={st.iconBtn}>
                     <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M5 12h.01M12 12h.01M19 12h.01" stroke={C.ink} strokeWidth={3.6} strokeLinecap="round" /></Svg>
@@ -350,7 +350,7 @@ export default function Workout() {
               {/* Target, one line */}
               {!!sug && !allDone && (
                 <View style={[st.targetRow, sug.tag === 'up' && { backgroundColor: E.greenTint }]}>
-                  <View style={[st.dot, { backgroundColor: sug.tag === 'up' ? C.green : sug.swap ? '#c47a00' : C.navy }]} />
+                  <View style={[st.dot, { backgroundColor: sug.tag === 'up' ? C.green : sug.swap ? '#c47a00' : C.muted }]} />
                   <Text style={st.targetT} numberOfLines={2}>
                     <Text style={{ fontFamily: F.bold, color: sug.tag === 'up' ? C.green : C.ink }}>{sug.weight != null ? `${sug.weight} × ${sug.reps}` : `${sug.reps} reps`}</Text>
                     {'  '}{sug.note}
@@ -399,10 +399,10 @@ export default function Workout() {
                       <Text style={st.prevT} numberOfLines={1}>{e.pr ? '🏆 PR' : p ? `${p.weight ?? 'BW'} × ${p.reps ?? '–'}` : '–'}</Text>
                     </Pressable>
                     <TextInput value={e.w} editable={!e.done} onChangeText={(t) => setEntry(id, j, { w: t.replace(/[^\d.]/g, '') }, nSets)} keyboardType="decimal-pad"
-                      placeholder={wPh} placeholderTextColor="#141c3366" returnKeyType="done" inputAccessoryViewID={ACC} selectTextOnFocus
+                      placeholder={wPh} placeholderTextColor="#ffffff55" returnKeyType="done" inputAccessoryViewID={ACC} selectTextOnFocus
                       accessibilityLabel={`${exName(id, plan)} set ${j + 1} weight`} style={[st.input, st.cIn, e.done && st.inputDone]} />
                     <TextInput value={e.r} editable={!e.done} onChangeText={(t) => setEntry(id, j, { r: t.replace(/\D/g, '') }, nSets)} keyboardType="number-pad"
-                      placeholder={rPh} placeholderTextColor="#141c3366" returnKeyType="done" inputAccessoryViewID={ACC} selectTextOnFocus
+                      placeholder={rPh} placeholderTextColor="#ffffff55" returnKeyType="done" inputAccessoryViewID={ACC} selectTextOnFocus
                       accessibilityLabel={`${exName(id, plan)} set ${j + 1} reps`} style={[st.input, st.cIn, e.done && st.inputDone]} />
                     <Tick on={e.done} label={`Complete ${exName(id, plan)} set ${j + 1}`} onPress={() => tick(k, j)} />
                   </View>
@@ -420,7 +420,7 @@ export default function Workout() {
                   <View style={st.feelRow}>
                     {FEELS.map((x) => (
                       <Pressable key={x.k} accessibilityRole="radio" accessibilityState={{ selected: f.feel === x.k }} onPress={() => { setOpenDone({ ...openDone, [id]: false }); setFeel(id, { feel: x.k }); }} style={[st.feelB, f.feel === x.k && st.feelOn]}>
-                        <Text style={[st.feelT, f.feel === x.k && { color: '#fff' }]}>{x.label}</Text>
+                        <Text style={[st.feelT, f.feel === x.k && { color: '#000' }]}>{x.label}</Text>
                       </Pressable>
                     ))}
                   </View>
@@ -540,7 +540,7 @@ function Stat({ v, l }: { v: string; l: string }) {
 function Tick({ on, onPress, label }: { on: boolean; onPress: () => void; label: string }) {
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} hitSlop={8} onPress={onPress} style={[st.cTick, st.tick, on && { backgroundColor: C.green }]}>
-      <CheckIcon color={on ? '#fff' : '#8b93a8'} size={15} />
+      <CheckIcon color={on ? '#000' : '#5d6377'} size={15} />
     </Pressable>
   );
 }
@@ -550,27 +550,27 @@ const st = StyleSheet.create({
   iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   topT: { flex: 1, fontFamily: F.black, fontSize: 20, letterSpacing: -0.4, color: C.ink },
   finishBtn: { height: 40, paddingHorizontal: 20, borderRadius: 20, backgroundColor: C.green, justifyContent: 'center' },
-  finishT: { fontFamily: F.bold, fontSize: 15, color: '#fff' },
+  finishT: { fontFamily: F.bold, fontSize: 15, color: '#000' },
   stats: { marginHorizontal: 16, marginTop: 6, paddingVertical: 16, paddingHorizontal: 18, borderRadius: 20, backgroundColor: E.surface, borderWidth: 1, borderColor: E.hair, gap: 14 },
   progTrack: { height: 6, borderRadius: 3, backgroundColor: E.soft, overflow: 'hidden' },
   progFill: { height: 6, borderRadius: 3, backgroundColor: C.green },
   statL: { fontFamily: F.semi, fontSize: 12, color: E.faint },
   statV: { fontFamily: F.xbold, fontSize: 18, color: C.ink, fontVariant: ['tabular-nums'] },
   ex: { backgroundColor: E.surface, borderRadius: 22, borderWidth: 1, borderColor: E.hair, paddingTop: 16, paddingBottom: 14, overflow: 'hidden' },
-  exDone: { borderColor: '#cfe8da' },
+  exDone: { borderColor: '#1d4a33' },
   exSub: { fontFamily: F.medium, fontSize: 13, color: E.faint, marginTop: 2 },
   doneDot: { width: 30, height: 30, borderRadius: 15, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', marginRight: 6 },
   thumbWrap: { width: 52, height: 52, borderRadius: 14, overflow: 'hidden', backgroundColor: E.soft },
-  play: { position: 'absolute', right: 4, bottom: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(20,28,51,0.75)', alignItems: 'center', justifyContent: 'center', paddingLeft: 1 },
+  play: { position: 'absolute', right: 4, bottom: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.75)', alignItems: 'center', justifyContent: 'center', paddingLeft: 1 },
 
   exHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14 },
   thumb: { width: 52, height: 52 },
   exName: { fontFamily: F.xbold, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: C.ink },
   superT: { fontFamily: F.semi, fontSize: 12.5, color: C.red, marginTop: 2 },
-  targetRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginHorizontal: 14, marginTop: 14, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: E.paper },
+  targetRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginHorizontal: 14, marginTop: 14, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#1a1d24' },
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
   targetT: { flex: 1, fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.muted },
-  note: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: '#8a5a00', paddingHorizontal: 16, marginTop: 10 },
+  note: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: '#f5c542', paddingHorizontal: 16, marginTop: 10 },
   hRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginTop: 14, height: 28 },
   h: { fontFamily: F.semi, fontSize: 11.5, letterSpacing: 0.6, color: C.muted },
   cSet: { width: 34, textAlign: 'center' },
@@ -578,32 +578,32 @@ const st = StyleSheet.create({
   cIn: { width: 66, marginHorizontal: 4, textAlign: 'center' },
   cTick: { width: 40, alignItems: 'center', justifyContent: 'center', marginLeft: 4 },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, height: 54 },
-  rowDone: { backgroundColor: '#e9f6ef' },
+  rowDone: { backgroundColor: '#123322' },
   setNo: { fontFamily: F.bold, fontSize: 15, color: C.ink },
   prevT: { fontFamily: F.medium, fontSize: 14, color: C.muted, fontVariant: ['tabular-nums'] },
   val: { fontFamily: F.semi, fontSize: 15, color: C.ink, fontVariant: ['tabular-nums'] },
   link: { fontFamily: F.semi, fontSize: 14, color: C.muted, paddingRight: 8 },
-  input: { height: 38, borderRadius: 10, backgroundColor: E.paper, color: C.ink, fontFamily: F.bold, fontSize: 16, paddingHorizontal: 4, fontVariant: ['tabular-nums'] },
+  input: { height: 38, borderRadius: 10, backgroundColor: '#1a1d24', color: C.ink, fontFamily: F.bold, fontSize: 16, paddingHorizontal: 4, fontVariant: ['tabular-nums'] },
   inputDone: { backgroundColor: 'transparent', fontFamily: F.bold },
-  tick: { height: 36, borderRadius: 10, backgroundColor: E.paper },
-  addSet: { marginHorizontal: 14, marginTop: 8, height: 40, borderRadius: 12, backgroundColor: E.paper, alignItems: 'center', justifyContent: 'center' },
+  tick: { height: 36, borderRadius: 10, backgroundColor: '#1a1d24' },
+  addSet: { marginHorizontal: 14, marginTop: 8, height: 40, borderRadius: 12, backgroundColor: '#1a1d24', alignItems: 'center', justifyContent: 'center' },
   addSetT: { fontFamily: F.semi, fontSize: 14, color: C.ink },
   feel: { marginHorizontal: 14, marginTop: 6, gap: 10 },
   feelH: { fontFamily: F.semi, fontSize: 14, color: C.muted },
   feelRow: { flexDirection: 'row', gap: 8 },
-  feelB: { flex: 1, height: 42, borderRadius: 12, backgroundColor: E.paper, alignItems: 'center', justifyContent: 'center' },
-  feelOn: { backgroundColor: C.navy, borderColor: C.navy },
+  feelB: { flex: 1, height: 42, borderRadius: 12, backgroundColor: '#1a1d24', alignItems: 'center', justifyContent: 'center' },
+  feelOn: { backgroundColor: '#ffffff', borderColor: '#ffffff' },
   feelT: { fontFamily: F.semi, fontSize: 14, color: C.ink },
   jointRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  box: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: '#c9ced9', alignItems: 'center', justifyContent: 'center' },
+  box: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: '#3a3f4d', alignItems: 'center', justifyContent: 'center' },
   jointT: { fontFamily: F.medium, fontSize: 14, color: C.ink },
-  bigFinish: { height: 52, borderRadius: 14, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center' },
-  bigFinishT: { fontFamily: F.bold, fontSize: 16, color: '#fff' },
+  bigFinish: { height: 54, borderRadius: 27, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' },
+  bigFinishT: { fontFamily: F.bold, fontSize: 16, color: '#000' },
   ghost: { height: 48, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   ghostT: { fontFamily: F.semi, fontSize: 15, color: C.muted },
   restWrap: { position: 'absolute', left: 16, right: 16, bottom: 28 },
-  restBar: { height: 62, borderRadius: 31, backgroundColor: C.navy, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 8, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
-  restFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: 'rgba(255,255,255,0.1)' },
+  restBar: { height: 62, borderRadius: 31, backgroundColor: '#1a1d24', borderWidth: 1, borderColor: '#262a34', overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 8, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  restFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: 'rgba(255,90,79,0.22)' },
   restBtn: { height: 44, minWidth: 52, paddingHorizontal: 12, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   restBtnT: { fontFamily: F.bold, fontSize: 15, color: '#fff' },
   restV: { flex: 1, textAlign: 'center', fontFamily: F.black, fontSize: 24, color: '#fff', fontVariant: ['tabular-nums'] },
@@ -613,19 +613,19 @@ const st = StyleSheet.create({
   acc: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line, paddingHorizontal: 16, paddingVertical: 8 },
   accBtn: { backgroundColor: C.navy, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8 },
   accBtnText: { fontFamily: F.bold, fontSize: 14, color: '#fff' },
-  scrim: { flex: 1, backgroundColor: 'rgba(10,14,30,0.45)' },
-  sheet: { backgroundColor: C.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 24, paddingTop: 14, paddingBottom: 40 },
-  grab: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#d5d9e3', marginBottom: 14 },
+  scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)' },
+  sheet: { backgroundColor: C.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 24, paddingTop: 14, paddingBottom: 40 },
+  grab: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#262a34', marginBottom: 14 },
   sheetH: { fontFamily: F.black, fontSize: 21, color: C.ink, marginBottom: 6 },
   sheetS: { fontFamily: F.medium, fontSize: 15, color: C.muted },
   optRow: { paddingVertical: 18 },
   optT: { fontFamily: F.semi, fontSize: 17, color: C.ink },
-  hair: { borderTopWidth: 1, borderTopColor: '#eceef3' },
+  hair: { borderTopWidth: 1, borderTopColor: '#191c24' },
   cueN: { fontFamily: F.bold, fontSize: 15, color: C.red, width: 14 },
   cue: { flex: 1, fontFamily: F.medium, fontSize: 15, lineHeight: 21, color: C.ink },
-  noteIn: { minHeight: 110, borderRadius: 14, backgroundColor: C.card, padding: 14, fontFamily: F.medium, fontSize: 16, color: C.ink, textAlignVertical: 'top' },
+  noteIn: { minHeight: 110, borderRadius: 14, backgroundColor: '#1a1d24', padding: 14, fontFamily: F.medium, fontSize: 16, color: C.ink, textAlignVertical: 'top' },
   // Finish screen
-  doneHero: { borderRadius: 24, backgroundColor: C.navy, padding: 22, gap: 8 },
+  doneHero: { borderRadius: 24, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, padding: 22, gap: 8 },
   doneBadge: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   doneK: { fontFamily: F.xbold, fontSize: 12, letterSpacing: 1.6, textTransform: 'uppercase', color: '#7fe0ac' },
   doneH: { fontFamily: F.black, fontSize: 28, lineHeight: 32, color: '#fff', letterSpacing: -0.5 },
@@ -638,13 +638,13 @@ const st = StyleSheet.create({
   card: { borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, paddingHorizontal: 16, paddingVertical: 6 },
   cardK: { fontFamily: F.bold, fontSize: 11, letterSpacing: 1.2, color: C.muted, paddingTop: 12, paddingBottom: 4 },
   prRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
-  prIco: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#fff3da', alignItems: 'center', justifyContent: 'center' },
+  prIco: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#2a2110', alignItems: 'center', justifyContent: 'center' },
   prT: { fontFamily: F.bold, fontSize: 15, color: C.ink },
   prS: { fontFamily: F.medium, fontSize: 13, color: C.muted, marginTop: 2 },
   sumRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
   sumT: { flex: 1, fontFamily: F.bold, fontSize: 15, color: C.ink },
   sumS: { fontFamily: F.medium, fontSize: 13, color: C.muted },
-  up: { fontFamily: F.bold, fontSize: 12, color: C.green, backgroundColor: '#e7f6ee', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, overflow: 'hidden' },
-  shareBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: '#dfe2ea' },
+  up: { fontFamily: F.bold, fontSize: 12, color: C.green, backgroundColor: '#123322', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, overflow: 'hidden' },
+  shareBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: '#262a34' },
   shareT: { fontFamily: F.bold, fontSize: 16, color: C.ink },
 });

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
-import { C, F } from '../lib/theme';
+import { C, F } from '../lib/dark';
 
 /** Sweat-style segmented pills that scroll sideways. */
 export default function Pills<T extends string>({ items, value, onChange }: { items: readonly T[]; value: T; onChange: (v: T) => void }) {

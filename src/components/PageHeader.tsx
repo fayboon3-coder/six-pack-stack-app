@@ -2,7 +2,7 @@ import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../lib/auth';
-import { C, F } from '../lib/theme';
+import { C, F } from '../lib/dark';
 import { twoTone } from './TwoTone';
 
 /**

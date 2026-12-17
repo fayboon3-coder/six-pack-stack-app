@@ -5,7 +5,7 @@ import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { isCoached } from '../src/lib/access';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../src/lib/auth';
-import { C, F } from '../src/lib/theme';
+import { C, F } from '../src/lib/dark';
 import { Body, Card, Eyebrow, H1, s as ui } from '../src/components/ui';
 import Screen from '../src/components/Screen';
 import NoPlan from '../src/components/NoPlan';
@@ -22,7 +22,7 @@ import { productImage } from '../src/lib/images';
 import { mealImage } from '../src/lib/meals';
 import FoodTiles, { FoodThumb } from '../src/components/FoodTiles';
 import { picFor } from '../src/lib/foodMatch';
-import { E } from '../src/lib/theme';
+import { E } from '../src/lib/dark';
 import StackCheckCard from '../src/components/StackCheckCard';
 
 const TABS = ['Stack', 'Meals', 'Eating out', 'Groceries', 'Overview'] as const;
@@ -66,8 +66,8 @@ export default function PlanDetails() {
           </Card>
           {!!plan.goal_long && <Card><Text style={ui.label}>Your goal</Text><Body>{plain(plan.goal_long)}</Body></Card>}
           {!!plan.personal?.length && (
-            <Card style={{ borderColor: '#cfe9db' }}>
-              <Text style={[ui.label, { color: '#12804f' }]}>Built around you</Text>
+            <Card style={{ borderColor: '#1d4a33' }}>
+              <Text style={[ui.label, { color: '#2fd17f' }]}>Built around you</Text>
               {plan.personal.map((r, k) => <Body key={k}>✓ {plain(r)}</Body>)}
             </Card>
           )}
@@ -214,8 +214,8 @@ const Num = ({ v, l }: { v: string; l: string }) => (
 );
 
 const st = StyleSheet.create({
-  yours: { alignSelf: 'flex-start', fontFamily: F.xbold, fontSize: 10, letterSpacing: 1.1, color: '#12804f', backgroundColor: '#e6f4ec', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
-  yourNote: { fontFamily: F.semi, fontSize: 13, lineHeight: 18, color: '#12804f' },
+  yours: { alignSelf: 'flex-start', fontFamily: F.xbold, fontSize: 10, letterSpacing: 1.1, color: '#2fd17f', backgroundColor: '#123322', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
+  yourNote: { fontFamily: F.semi, fontSize: 13, lineHeight: 18, color: '#2fd17f' },
   editFoods: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, borderWidth: 1.5, borderColor: C.red, backgroundColor: C.card, padding: 16 },
   editK: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.4, textTransform: 'uppercase', color: C.red },
   editT: { fontFamily: F.black, fontSize: 15, color: C.ink },

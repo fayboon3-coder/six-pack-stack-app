@@ -5,7 +5,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useAuth } from '../../src/lib/auth';
-import { E, F } from '../../src/lib/theme';
+import { E, F } from '../../src/lib/dark';
 import NoPlan from '../../src/components/NoPlan';
 import ProgramsHeader from '../../src/components/ProgramsHeader';
 import { addProtein, num, proteinGoal, readDay } from '../../src/lib/daily';
@@ -239,14 +239,14 @@ const st = StyleSheet.create({
   lifeTipT: { fontFamily: F.medium, fontSize: 15, lineHeight: 21, color: E.ink },
   hLink: { fontFamily: F.semi, fontSize: 14, color: E.ink },
   log: { borderRadius: 24, overflow: 'hidden' },
-  logPic: { height: 180, backgroundColor: E.ink, justifyContent: 'flex-end' },
+  logPic: { height: 180, backgroundColor: '#1a1d24', justifyContent: 'flex-end' },
   logIn: { padding: 18, paddingRight: 80 },
   logK: { fontFamily: F.bold, fontSize: 10.5, letterSpacing: 1.4, color: '#ff8a80' },
   logT: { fontFamily: F.black, fontSize: 24, letterSpacing: -0.6, color: '#fff', marginTop: 4 },
   logS: { fontFamily: F.medium, fontSize: 13.5, lineHeight: 19, color: 'rgba(255,255,255,0.86)', marginTop: 3 },
   cam: { position: 'absolute', right: 18, bottom: 18, width: 50, height: 50, borderRadius: 25, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   out: { width: 230, borderRadius: 20, overflow: 'hidden', backgroundColor: E.surface, borderWidth: 1, borderColor: E.hair },
-  outPic: { height: 120, backgroundColor: E.ink, justifyContent: 'flex-end' },
+  outPic: { height: 120, backgroundColor: '#1a1d24', justifyContent: 'flex-end' },
   outW: { fontFamily: F.black, fontSize: 19, letterSpacing: -0.4, color: '#fff', padding: 12 },
   outO: { fontFamily: F.medium, fontSize: 13.5, lineHeight: 19, color: E.ink },
   outM: { fontFamily: F.bold, fontSize: 12.5, color: E.sub },

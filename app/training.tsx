@@ -4,7 +4,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../src/lib/auth';
-import { C, F } from '../src/lib/theme';
+import { C, F } from '../src/lib/dark';
 import { Button } from '../src/components/ui';
 import { BackIcon, CheckIcon, PlusIcon, SwapIcon } from '../src/components/icons';
 import Backdrop from '../src/components/Backdrop';
@@ -67,7 +67,6 @@ export default function Training() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <Backdrop />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => goBack(router, '/')} hitSlop={10} style={{ width: 40, height: 40, justifyContent: 'center' }}>
           <BackIcon />
@@ -241,7 +240,7 @@ const st = StyleSheet.create({
   k: { fontFamily: F.xbold, fontSize: 12, letterSpacing: 1.6, textTransform: 'uppercase', color: C.red },
   h: { fontFamily: F.black, fontSize: 32, lineHeight: 36, color: C.ink, letterSpacing: -0.5 },
   body: { fontFamily: F.semi, fontSize: 15, lineHeight: 22, color: C.ink },
-  small: { fontFamily: F.semi, fontSize: 13, lineHeight: 19, color: 'rgba(27,36,64,0.75)' },
+  small: { fontFamily: F.semi, fontSize: 13, lineHeight: 19, color: 'rgba(255,255,255,0.75)' },
   secT: { fontFamily: F.xbold, fontSize: 12, letterSpacing: 1.4, textTransform: 'uppercase', color: C.ink },
   row: { flexDirection: 'row', gap: 8 },
   seg: { flex: 1, height: 48, borderRadius: 14, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
@@ -256,7 +255,7 @@ const st = StyleSheet.create({
   dayRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
   dayDot: { flex: 1, maxWidth: 46, aspectRatio: 1, borderRadius: 999, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
   dayDotOn: { backgroundColor: C.red, borderColor: C.red },
-  dayDotT: { fontFamily: F.black, fontSize: 14, color: 'rgba(27,36,64,0.7)' },
+  dayDotT: { fontFamily: F.black, fontSize: 14, color: 'rgba(255,255,255,0.7)' },
   link: { fontFamily: F.bold, fontSize: 13, color: C.ink, textDecorationLine: 'underline' },
   err: { fontFamily: F.bold, fontSize: 14, color: C.red },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, paddingVertical: 10, borderRadius: 14, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.card },
@@ -270,7 +269,7 @@ const st = StyleSheet.create({
   ex: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   thumb: { width: 64, height: 40, borderRadius: 8, backgroundColor: C.bg },
   exN: { fontFamily: F.xbold, fontSize: 14, lineHeight: 18, color: C.ink },
-  exT: { fontFamily: F.semi, fontSize: 12, color: 'rgba(27,36,64,0.75)' },
+  exT: { fontFamily: F.semi, fontSize: 12, color: 'rgba(255,255,255,0.75)' },
   mini: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 34, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1.5, borderColor: C.line },
   miniT: { fontFamily: F.xbold, fontSize: 12, color: C.ink },
   add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.line },

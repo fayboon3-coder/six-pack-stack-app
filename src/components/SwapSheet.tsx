@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import Thumb from '../components/Thumb';
 import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { C, F } from '../lib/theme';
+import { C, F } from '../lib/dark';
 import { exercises } from '../lib/program';
 import { thumb } from '../lib/workoutMeta';
 import { buildWeek, isSwapped, PATTERN_LABEL, swapsFor, type TrainCfg } from '../lib/training';
@@ -89,7 +89,7 @@ const st = StyleSheet.create({
   grab: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: C.line, marginTop: 10 },
   k: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.4, textTransform: 'uppercase', color: C.red },
   h: { fontFamily: F.black, fontSize: 24, color: C.ink },
-  body: { fontFamily: F.semi, fontSize: 14, lineHeight: 20, color: 'rgba(27,36,64,0.85)' },
+  body: { fontFamily: F.semi, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.75)' },
   reasons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   reason: { paddingHorizontal: 13, paddingVertical: 9, borderRadius: 999, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.card },
   reasonOn: { borderColor: C.ink },
@@ -97,12 +97,12 @@ const st = StyleSheet.create({
   reasonT: { fontFamily: F.bold, fontSize: 13, color: C.ink },
   warn: { borderRadius: 14, borderWidth: 1.5, borderColor: C.red, backgroundColor: 'rgba(226,67,59,0.1)', padding: 12, gap: 6 },
   warnT: { fontFamily: F.bold, fontSize: 14, lineHeight: 20, color: C.ink },
-  warnS: { fontFamily: F.semi, fontSize: 12, lineHeight: 18, color: 'rgba(27,36,64,0.8)' },
+  warnS: { fontFamily: F.semi, fontSize: 12, lineHeight: 18, color: 'rgba(255,255,255,0.75)' },
   opt: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 16, padding: 10 },
   thumb: { width: 96, height: 58, borderRadius: 10, backgroundColor: C.bg },
   play: { position: 'absolute', right: 5, bottom: 5, width: 22, height: 22, borderRadius: 11, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' },
   name: { fontFamily: F.black, fontSize: 15, color: C.ink },
-  cue: { fontFamily: F.semi, fontSize: 12, lineHeight: 16, color: 'rgba(27,36,64,0.75)' },
+  cue: { fontFamily: F.semi, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.75)' },
   use: { backgroundColor: C.red, borderRadius: 12, paddingHorizontal: 14, height: 40, justifyContent: 'center' },
   useT: { fontFamily: F.black, fontSize: 13, color: C.ink, textTransform: 'uppercase', letterSpacing: 0.5 },
   reset: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', height: 48, borderRadius: 14, borderWidth: 1.5, borderColor: C.line },

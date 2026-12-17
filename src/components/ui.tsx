@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View, ViewStyle, TextStyle, ActivityIndicator } from 'react-native';
-import { C, F, R } from '../lib/theme';
+import { C, F, R } from '../lib/dark';
 
 export const Eyebrow = ({ children, color = C.red, style }: { children: React.ReactNode; color?: string; style?: TextStyle }) => (
   <Text style={[s.eyebrow, { color }, style]}>{children}</Text>
@@ -22,7 +22,7 @@ export function Button({ title, onPress, disabled, loading, variant = 'red', sty
   title: string; onPress?: () => void; disabled?: boolean; loading?: boolean;
   variant?: 'red' | 'navy' | 'ghost'; style?: ViewStyle;
 }) {
-  const bg = variant === 'red' ? C.red : variant === 'navy' ? C.navy : C.bg;
+  const bg = variant === 'red' ? C.red : variant === 'navy' ? '#ffffff' : C.bg;
   return (
     <Pressable
       accessibilityRole="button"
@@ -32,7 +32,7 @@ export function Button({ title, onPress, disabled, loading, variant = 'red', sty
       style={({ pressed }) => [s.btn, { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
         variant === 'ghost' && { borderWidth: 1, borderColor: C.line }, style]}
     >
-      {loading ? <ActivityIndicator color={variant === 'ghost' ? C.ink : C.onAccent} /> : <Text style={[s.btnText, variant === 'ghost' && { color: C.ink }]}>{title}</Text>}
+      {loading ? <ActivityIndicator color={variant === 'ghost' ? C.ink : C.onAccent} /> : <Text style={[s.btnText, variant === 'ghost' && { color: C.ink }, variant === 'navy' && { color: '#000' }]}>{title}</Text>}
     </Pressable>
   );
 }
@@ -51,7 +51,7 @@ export const s = StyleSheet.create({
   card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: R.card, padding: 16, gap: 10 },
   btn: { height: 54, borderRadius: R.btn, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   btnText: { fontFamily: F.bold, fontSize: 18, color: C.onAccent },
-  barBg: { height: 8, borderRadius: 4, backgroundColor: '#e8eaf0', overflow: 'hidden' },
+  barBg: { height: 8, borderRadius: 4, backgroundColor: '#1a1d24', overflow: 'hidden' },
   barFg: { height: 8, borderRadius: 4 },
   label: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.4, textTransform: 'uppercase', color: C.ink },
 });

@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { C, F } from '../lib/theme';
+import { C, F } from '../lib/dark';
 import type { Plan } from '../lib/types';
 import { isoDate, loggedDays } from '../lib/logs';
 import { allTimeStacked, phoneStepsAvailable, setSteps, stepGoal, proteinGoal, trainingDows, weekStatus, type Day } from '../lib/daily';
@@ -128,8 +128,8 @@ const st = StyleSheet.create({
   of: { fontFamily: F.semi, fontSize: 18, color: C.ink },
   weekRow: { flexDirection: 'row', paddingHorizontal: 12, paddingBottom: 14 },
   dow: { fontFamily: F.semi, fontSize: 12, color: C.ink },
-  dot: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: '#d5d9e3', alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
-  tip: { flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 18, backgroundColor: '#e7f6ee' },
+  dot: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: '#262a34', alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
+  tip: { flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 18, backgroundColor: '#123322' },
   tipI: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#1f9a63', alignItems: 'center', justifyContent: 'center' },
   tipIT: { fontFamily: F.xbold, fontSize: 13, color: '#ffffff' },
   tipT: { flex: 1, fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.ink },
@@ -141,7 +141,7 @@ const st = StyleSheet.create({
   ringV: { fontFamily: F.black, fontSize: 22, color: C.ink },
   ringO: { fontFamily: F.bold, fontSize: 12, color: C.muted },
   tileV: { fontFamily: F.xbold, fontSize: 20 },
-  bar: { height: 5, borderRadius: 3, backgroundColor: '#e8eaf0', overflow: 'hidden', marginTop: 2 },
+  bar: { height: 5, borderRadius: 3, backgroundColor: '#1a1d24', overflow: 'hidden', marginTop: 2 },
   barF: { height: 5, borderRadius: 3 },
   edit: { flexDirection: 'row', gap: 8 },
   input: { flex: 1, height: 48, borderRadius: 12, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.bg, paddingHorizontal: 14, fontFamily: F.semi, fontSize: 17, color: C.ink, outlineWidth: 0 } as any,

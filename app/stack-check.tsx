@@ -8,7 +8,7 @@ import { plain } from '../src/lib/program';
 import Page from '../src/components/Page';
 import PageTitle from '../src/components/PageTitle';
 import { CoachCard } from '../src/components/Coach';
-import { C, F } from '../src/lib/theme';
+import { C, F } from '../src/lib/dark';
 import { BackIcon, SearchIcon } from '../src/components/icons';
 import AskBoonCard from '../src/components/AskBoonCard';
 import { STACK_SCORE_URL } from '../src/lib/access';
@@ -21,9 +21,9 @@ import { goBack } from '../src/lib/nav';
 const FILTERS = ['All', 'Worth it', 'Depends', 'Skip it'] as const;
 
 const TAG: Record<string, { label: string; fg: string; bg: string }> = {
-  KEEP: { label: 'WORTH IT', fg: '#12804f', bg: '#e7f6ee' },
-  SWAP: { label: 'SWAP', fg: '#a86400', bg: '#fdf3dc' },
-  CUT: { label: 'WASTE', fg: '#c62f27', bg: '#fdeceb' },
+  KEEP: { label: 'WORTH IT', fg: '#2fd17f', bg: '#123322' },
+  SWAP: { label: 'SWAP', fg: '#a86400', bg: '#2a2110' },
+  CUT: { label: 'WASTE', fg: '#c62f27', bg: '#2a1715' },
 };
 
 /** Stack Check: their own audit (what's worth it and what's a waste), with the full library one tap away. */
@@ -45,7 +45,7 @@ export default function StackCheck() {
           <Text><Text style={st2.save}>${save}</Text><Text style={st2.per}> / month</Text></Text>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
-          <Text style={st2.small}><Text style={{ color: '#12804f', fontFamily: F.xbold }}>{n('KEEP')}</Text> worth it</Text>
+          <Text style={st2.small}><Text style={{ color: '#2fd17f', fontFamily: F.xbold }}>{n('KEEP')}</Text> worth it</Text>
           {!!n('SWAP') && <Text style={st2.small}><Text style={{ color: '#a86400', fontFamily: F.xbold }}>{n('SWAP')}</Text> swap</Text>}
           <Text style={st2.small}><Text style={{ color: '#c62f27', fontFamily: F.xbold }}>{n('CUT')}</Text> waste</Text>
         </View>
@@ -93,7 +93,7 @@ const st2 = StyleSheet.create({
   name: { flex: 1, fontFamily: F.bold, fontSize: 17, color: C.ink },
   tag: { fontFamily: F.xbold, fontSize: 12, letterSpacing: 0.8, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, overflow: 'hidden' },
   why: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.ink },
-  add: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderStyle: 'dashed', borderColor: '#cfd4de', backgroundColor: '#f1f3f7' },
+  add: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderStyle: 'dashed', borderColor: '#3a3f4d', backgroundColor: '#0e1015' },
   fine: { fontFamily: F.medium, fontSize: 13, lineHeight: 18, color: C.ink, paddingHorizontal: 4, marginTop: 4 },
 });
 
@@ -109,7 +109,6 @@ function Library() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <Backdrop />
       <FlatList
         data={list}
         keyExtractor={(v) => v.id}

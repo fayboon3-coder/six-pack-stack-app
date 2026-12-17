@@ -70,7 +70,7 @@ function Gate() {
   }
   return (
     <DesktopFrame enabled={framed}>
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000000' } }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="welcome" />
       <Stack.Screen name="lead" />

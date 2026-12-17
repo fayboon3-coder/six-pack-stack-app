@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { C, F } from '../lib/theme';
+import { C, F } from '../lib/dark';
 import { useAuth } from '../lib/auth';
 import Page from './Page';
 import PageTitle from './PageTitle';
@@ -86,7 +86,7 @@ const st = StyleSheet.create({
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.green },
   sentT: { flex: 1, fontFamily: F.semi, fontSize: 14, color: C.ink },
   empty: { fontFamily: F.medium, fontSize: 15, lineHeight: 22, color: C.ink, textAlign: 'center', padding: 20 },
-  review: { marginRight: 18, padding: 16, gap: 12, borderRadius: 22, borderTopLeftRadius: 6, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, shadowColor: '#141c33', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+  review: { marginRight: 18, padding: 16, gap: 12, borderRadius: 22, borderTopLeftRadius: 6, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, shadowColor: '#ffffff', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
   rAv: { width: 36, height: 36, borderRadius: 18 },
   rK: { fontFamily: F.bold, fontSize: 11, letterSpacing: 0.8, color: C.red },
   rD: { fontFamily: F.semi, fontSize: 13, color: C.ink },

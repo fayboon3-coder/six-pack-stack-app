@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { E, F } from '../lib/theme';
+import { E, F } from '../lib/dark';
 import { num } from '../lib/daily';
 import FoodTiles from './FoodTiles';
 import { Pop, Press } from './motion';
@@ -72,7 +72,7 @@ const st = StyleSheet.create({
   done: { position: 'absolute', top: 12, right: 12, height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: E.green, flexDirection: 'row', alignItems: 'center', gap: 5 },
   doneT: { fontFamily: F.bold, fontSize: 12.5, color: '#fff' },
   body: { padding: 16, gap: 6 },
-  yours: { alignSelf: 'flex-start', fontFamily: F.xbold, fontSize: 10, letterSpacing: 1.1, color: '#12804f', backgroundColor: '#e6f4ec', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden', marginBottom: 4 },
+  yours: { alignSelf: 'flex-start', fontFamily: F.xbold, fontSize: 10, letterSpacing: 1.1, color: '#2fd17f', backgroundColor: '#e6f4ec', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden', marginBottom: 4 },
   name: { fontFamily: F.xbold, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: E.ink },
   detail: { fontFamily: F.medium, fontSize: 13.5, lineHeight: 19, color: E.sub },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },

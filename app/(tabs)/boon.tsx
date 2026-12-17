@@ -3,7 +3,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useAuth } from '../../src/lib/auth';
 import { supabase } from '../../src/lib/supabase';
-import { C, F } from '../../src/lib/theme';
+import { C, F } from '../../src/lib/dark';
 import { Body, Button, Card, Eyebrow, H1, s as ui } from '../../src/components/ui';
 import Screen from '../../src/components/Screen';
 import { WHATSAPP } from '../../src/components/NoPlan';

@@ -33,7 +33,7 @@ export function CoachFab({ bottom }: { bottom: number }) {
 }
 
 /** In-context coaching offer card: Boon's face, one line on what coaching fixes here, Apply. */
-export function CoachCard({ where, title, body, cta = 'See how coaching works', dark }: { where: string; title: string; body: string; cta?: string; dark?: boolean }) {
+export function CoachCard({ where, title, body, cta = 'See how coaching works', dark = true }: { where: string; title: string; body: string; cta?: string; dark?: boolean }) {
   const { profile } = useAuth();
   const open = useOpen(where);
   if (!showCoaching(profile)) return null;

@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useAuth } from '../../src/lib/auth';
-import { C, F } from '../../src/lib/theme';
+import { C, F } from '../../src/lib/dark';
 import NoPlan, { WHATSAPP } from '../../src/components/NoPlan';
 import { PHOTO_WEEKS, phaseOf, plain, todayIndex, weekOf } from '../../src/lib/program';
 import { dayMeta } from '../../src/lib/workoutMeta';
@@ -73,7 +73,7 @@ export default function Corner() {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingBottom: 130 }}>
         {/* Hero */}
-        <LinearGradient colors={['#141c33', '#141c33']} style={[st.hero, { paddingTop: insets.top + 16 }]}>
+        <LinearGradient colors={['#ffffff', '#ffffff']} style={[st.hero, { paddingTop: insets.top + 16 }]}>
           <View style={st.badgeRow}>
             <View style={st.badge}><Text style={st.badgeT}>1:1 COACHING</Text></View>
             <Text style={st.heroWeek}>Week {week} of 12 · {phase.name}</Text>
@@ -272,7 +272,7 @@ const st = StyleSheet.create({
   wkNow: { backgroundColor: '#e2433b' },
   ph: { fontFamily: F.medium, fontSize: 12, color: 'rgba(255,255,255,0.6)' },
   body: { paddingHorizontal: 16, marginTop: -36, gap: 12 },
-  note: { backgroundColor: C.bg, borderRadius: 24, padding: 18, gap: 14, shadowColor: '#141c33', shadowOpacity: 0.14, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
+  note: { backgroundColor: C.bg, borderRadius: 24, padding: 18, gap: 14, shadowColor: '#ffffff', shadowOpacity: 0.14, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
   noteAv: { width: 40, height: 40, borderRadius: 20 },
   noteK: { fontFamily: F.bold, fontSize: 11, letterSpacing: 1, color: C.red },
   noteW: { fontFamily: F.bold, fontSize: 15, color: C.ink },
@@ -284,7 +284,7 @@ const st = StyleSheet.create({
   btn: { height: 48, borderRadius: 24, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   btnNavy: { backgroundColor: C.navy },
   btnT: { fontFamily: F.bold, fontSize: 15, color: '#fff' },
-  btnGhost: { borderWidth: 1.5, borderColor: '#d5d9e3' },
+  btnGhost: { borderWidth: 1.5, borderColor: '#262a34' },
   btnGT: { fontFamily: F.bold, fontSize: 15, color: C.ink },
   card: { backgroundColor: C.card, borderRadius: 22, borderWidth: 1, borderColor: C.line, overflow: 'hidden' },
   ci: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
@@ -302,16 +302,16 @@ const st = StyleSheet.create({
   miniL: { fontFamily: F.bold, fontSize: 12.5, color: C.ink },
   miniV: { fontFamily: F.xbold, fontSize: 13, color: C.ink },
   miniOf: { fontFamily: F.medium, fontSize: 12, color: C.muted },
-  miniT: { height: 5, borderRadius: 3, backgroundColor: '#e3e6ee', marginTop: 6, overflow: 'hidden' },
+  miniT: { height: 5, borderRadius: 3, backgroundColor: '#191c24', marginTop: 6, overflow: 'hidden' },
   q: { flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' },
   qT: { fontFamily: F.bold, fontSize: 14, color: C.ink },
   goal: { fontFamily: F.xbold, fontSize: 17, lineHeight: 23, color: C.ink },
-  track: { height: 8, borderRadius: 4, backgroundColor: '#e3e6ee', overflow: 'hidden' },
+  track: { height: 8, borderRadius: 4, backgroundColor: '#191c24', overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: '#e2433b' },
-  guar: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: '#e7f6ee', borderRadius: 14, padding: 12 },
+  guar: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: '#123322', borderRadius: 14, padding: 12 },
   tileT: { fontFamily: F.xbold, fontSize: 18, color: C.ink, marginTop: 4 },
   ms: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-  msLine: { borderBottomWidth: 1, borderBottomColor: '#e9ebf1' },
+  msLine: { borderBottomWidth: 1, borderBottomColor: '#191c24' },
   msDot: { width: 34, height: 34, borderRadius: 17, borderWidth: 1.5, borderColor: '#c3c8d4', alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
   msW: { fontFamily: F.black, fontSize: 13, color: C.ink },
   msT: { fontFamily: F.bold, fontSize: 15, color: C.ink },

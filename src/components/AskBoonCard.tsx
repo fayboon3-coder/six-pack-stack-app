@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { C, F } from '../lib/theme';
+import { C, F } from '../lib/dark';
 import { useAuth } from '../lib/auth';
 import { useAskBoonLive } from '../lib/askboon';
 
@@ -32,6 +32,6 @@ const st = StyleSheet.create({
   logo: { width: 44, height: 44, borderRadius: 12 },
   k: { fontFamily: F.xbold, fontSize: 11, letterSpacing: 1.4, textTransform: 'uppercase', color: C.red },
   t: { fontFamily: F.black, fontSize: 15, lineHeight: 20, color: C.ink },
-  s: { fontFamily: F.semi, fontSize: 13, lineHeight: 18, color: 'rgba(27,36,64,0.7)' },
+  s: { fontFamily: F.semi, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.7)' },
   chev: { fontFamily: F.bold, fontSize: 30, color: C.ink, marginTop: -4 },
 });

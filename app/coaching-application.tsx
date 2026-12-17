@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { readLead } from '../src/lib/lead';
 import { useAuth } from '../src/lib/auth';
-import { C, F } from '../src/lib/theme';
+import { C, F } from '../src/lib/dark';
 import { Button } from '../src/components/ui';
 import { CheckIcon } from '../src/components/icons';
 import { KIT_FORMS, kitForm } from '../src/lib/kit';
@@ -155,5 +155,5 @@ const st = StyleSheet.create({
   chipOn: { borderColor: C.red, backgroundColor: C.red },
   chipText: { fontFamily: F.semi, fontSize: 16, color: C.ink },
   err: { fontFamily: F.bold, fontSize: 14, color: C.red },
-  doneIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', borderWidth: 8, borderColor: '#e7f6ee' },
+  doneIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', borderWidth: 8, borderColor: '#123322' },
 });

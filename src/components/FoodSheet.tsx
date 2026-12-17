@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { E, F } from '../lib/theme';
+import { E, F } from '../lib/dark';
 import { SLOTS, SLOT_NAME, sized, type MealSlot, type Per } from '../lib/food';
 import { FoodThumb } from './FoodTiles';
 import { picFor } from '../lib/foodMatch';
@@ -102,7 +102,7 @@ export default function FoodSheet({ food, meal, open, mode = 'add', busy, failed
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                     {STEPS.map((s) => (
                       <Pressable key={s} accessibilityRole="button" onPress={() => set(s)} style={[st.chip, qty === s && st.chipOn]}>
-                        <Text style={[st.chipT, qty === s && { color: '#fff' }]}>{s === 0.25 ? '¼' : s === 0.5 ? '½' : s === 0.75 ? '¾' : String(s)}</Text>
+                        <Text style={[st.chipT, qty === s && { color: '#000' }]}>{s === 0.25 ? '¼' : s === 0.5 ? '½' : s === 0.75 ? '¾' : String(s)}</Text>
                       </Pressable>
                     ))}
                   </ScrollView>
@@ -113,7 +113,7 @@ export default function FoodSheet({ food, meal, open, mode = 'add', busy, failed
                   <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                     {SLOTS.map((s) => (
                       <Pressable key={s} accessibilityRole="button" accessibilityState={{ selected: slot === s }} onPress={() => setSlot(s)} style={[st.chip, slot === s && st.chipOn]}>
-                        <Text style={[st.chipT, slot === s && { color: '#fff' }]}>{SLOT_NAME[s]}</Text>
+                        <Text style={[st.chipT, slot === s && { color: '#000' }]}>{SLOT_NAME[s]}</Text>
                       </Pressable>
                     ))}
                   </View>
@@ -129,7 +129,7 @@ export default function FoodSheet({ food, meal, open, mode = 'add', busy, failed
             )}
             {!failed && (
               <Pressable accessibilityRole="button" disabled={busy} onPress={save} style={[st.go, busy && { opacity: 0.6 }]}>
-                {busy ? <ActivityIndicator color="#fff" /> : <Text style={st.goT}>{mode === 'edit' ? 'Save' : '+ Log'}</Text>}
+                {busy ? <ActivityIndicator color="#000" /> : <Text style={st.goT}>{mode === 'edit' ? 'Save' : '+ Log'}</Text>}
               </Pressable>
             )}
           </View>
@@ -180,12 +180,12 @@ const st = StyleSheet.create({
   fixIn: { height: 44, borderRadius: 12, borderWidth: 1, borderColor: E.hair, backgroundColor: E.paper, textAlign: 'center', fontFamily: F.bold, fontSize: 16, color: E.ink, outlineWidth: 0 } as any,
   fixLink: { fontFamily: F.semi, fontSize: 13.5, color: E.ink, textDecorationLine: 'underline' },
   note: { fontFamily: F.medium, fontSize: 13, lineHeight: 19, color: E.sub },
-  fail: { padding: 14, borderRadius: 16, backgroundColor: '#fdecea', gap: 10 },
+  fail: { padding: 14, borderRadius: 16, backgroundColor: '#2a1715', gap: 10 },
   failT: { fontFamily: F.semi, fontSize: 14, lineHeight: 20, color: E.ink },
   retry: { alignSelf: 'flex-start', height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: E.ink, justifyContent: 'center' },
-  retryT: { fontFamily: F.bold, fontSize: 14, color: '#fff' },
+  retryT: { fontFamily: F.bold, fontSize: 14, color: '#000' },
   go: { flex: 1, height: 54, borderRadius: 27, backgroundColor: E.ink, alignItems: 'center', justifyContent: 'center' },
-  goT: { fontFamily: F.bold, fontSize: 17, color: '#fff' },
+  goT: { fontFamily: F.bold, fontSize: 17, color: '#000' },
   del: { height: 54, paddingHorizontal: 22, borderRadius: 27, backgroundColor: E.paper, alignItems: 'center', justifyContent: 'center' },
   delT: { fontFamily: F.bold, fontSize: 16, color: E.red },
 });

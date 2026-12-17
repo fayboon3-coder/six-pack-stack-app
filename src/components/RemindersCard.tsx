@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
-import { C, F } from '../lib/theme';
+import { C, F } from '../lib/dark';
 import { applyReminders, askPermission, DEFAULT_PREFS, hasPermission, readPrefs, ReminderPrefs, timeLabel } from '../lib/reminders';
 import { registerPush } from '../lib/push';
 import { isFree } from '../lib/access';
@@ -79,7 +79,7 @@ const st = StyleSheet.create({
   card: { backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 16, gap: 12 },
   k: { fontFamily: F.bold, fontSize: 13, letterSpacing: 0.8, color: C.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  line: { height: 1, backgroundColor: '#e9ebf1' },
+  line: { height: 1, backgroundColor: '#191c24' },
   t: { fontFamily: F.black, fontSize: 16, color: C.ink },
   sub: { fontFamily: F.semi, fontSize: 13, lineHeight: 18, color: C.ink },
   chip: { minHeight: 40, borderRadius: 999, borderWidth: 1.5, borderColor: C.line, paddingHorizontal: 14, justifyContent: 'center' },

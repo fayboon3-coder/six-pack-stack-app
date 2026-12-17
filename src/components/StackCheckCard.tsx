@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { C, F } from '../lib/theme';
+import { C, F } from '../lib/dark';
 import { SearchIcon } from './icons';
 import { VERDICTS } from '../lib/stackcheck';
 

@@ -3,7 +3,7 @@ import { Animated, Easing, Keyboard, Platform, Pressable, ScrollView, StyleSheet
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { E, F } from '../lib/theme';
+import { E, F } from '../lib/dark';
 import { addFood, QUICK, recentFoods, removeFood } from '../lib/food';
 import { foodName, itemFor, parseFoods, portionLabel, type ParsedItem } from '../lib/parseFood';
 import { foodPhoto } from '../lib/foodPhotos';
@@ -148,7 +148,7 @@ const pb = StyleSheet.create({
   v: { fontFamily: F.black, fontSize: 20, letterSpacing: -0.6, color: E.ink, fontVariant: ['tabular-nums'] },
   of: { fontFamily: F.semi, fontSize: 13, color: E.sub },
   add: { marginLeft: 10, height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: E.ink, justifyContent: 'center', alignSelf: 'center' },
-  addT: { fontFamily: F.bold, fontSize: 12, color: '#fff' },
+  addT: { fontFamily: F.bold, fontSize: 12, color: '#000' },
   track: { height: 12, borderRadius: 6, backgroundColor: E.soft, overflow: 'hidden' },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 6 },
   tick: { position: 'absolute', top: 3, bottom: 3, width: 1.5, marginLeft: -0.75, backgroundColor: 'rgba(255,255,255,0.7)' },
@@ -200,8 +200,8 @@ export function FoodButtons({ where }: { where: string }) {
   const b = (label: string, sub: string, dark: boolean, go: () => void) => (
     <Pressable accessibilityRole="button" onPress={() => { Haptics.selectionAsync().catch(() => {}); track('food_entry', { where, to: label }); go(); }}
       style={({ pressed }) => [fb.btn, dark ? { backgroundColor: E.ink } : { backgroundColor: E.surface, borderWidth: 1, borderColor: E.hair }, pressed && { opacity: 0.85 }]}>
-      <Text style={[fb.t, { color: dark ? '#fff' : E.ink }]}>{label}</Text>
-      <Text style={[fb.s, { color: dark ? 'rgba(255,255,255,0.7)' : E.sub }]}>{sub}</Text>
+      <Text style={[fb.t, { color: dark ? '#000' : E.ink }]}>{label}</Text>
+      <Text style={[fb.s, { color: dark ? 'rgba(0,0,0,0.6)' : E.sub }]}>{sub}</Text>
     </Pressable>
   );
   return (
@@ -395,7 +395,7 @@ const lb = StyleSheet.create({
   missT: { fontFamily: F.medium, fontSize: 13.5, lineHeight: 19, color: E.sub },
   hint: { fontFamily: F.medium, fontSize: 13.5, lineHeight: 19, color: E.sub, paddingHorizontal: 4 },
   addBtn: { height: 54, borderRadius: 27, backgroundColor: E.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 2 },
-  addT: { fontFamily: F.xbold, fontSize: 16, color: '#fff' },
+  addT: { fontFamily: F.xbold, fontSize: 16, color: '#000' },
   addS: { fontFamily: F.semi, fontSize: 13.5, color: 'rgba(255,255,255,0.72)', fontVariant: ['tabular-nums'] },
   chips: { gap: 8, paddingHorizontal: 18, alignItems: 'center' },
   chipsK: { fontFamily: F.bold, fontSize: 9.5, letterSpacing: 1.3, color: E.faint, marginRight: 2 },
