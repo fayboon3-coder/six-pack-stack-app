@@ -9,7 +9,7 @@ import { PlayIcon } from './icons';
  * then what it is, then the ONE thing to do.
  */
 export default function HeroCard({ image, badge, title, subtitle, cta, onPress, imageRatio = 1200 / 540, style, children }: {
-  image: ImageSourcePropType; badge?: string; title: string; subtitle?: string; cta?: string; onPress?: () => void;
+  image?: ImageSourcePropType; badge?: string; title: string; subtitle?: string; cta?: string; onPress?: () => void;
   imageRatio?: number; style?: ViewStyle; children?: React.ReactNode;
 }) {
   const long = title.length > 18;
@@ -19,10 +19,12 @@ export default function HeroCard({ image, badge, title, subtitle, cta, onPress, 
   return (
     <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={cta ? `${cta}: ${title}` : title}
       onPress={onPress} disabled={!onPress} style={({ pressed }) => [st.card, { transform: [{ scale: pressed ? 0.985 : 1 }] }, style]}>
-      <View style={{ width: w, height: h }}>
-        <Image source={image} resizeMode="cover" style={{ width: w, height: h }} accessibilityIgnoresInvertColors />
-        {!!badge && <View style={st.badge}><Text style={st.badgeText}>{badge}</Text></View>}
-      </View>
+      {image ? (
+        <View style={{ width: w, height: h }}>
+          <Image source={image} resizeMode="cover" style={{ width: w, height: h }} accessibilityIgnoresInvertColors />
+          {!!badge && <View style={st.badge}><Text style={st.badgeText}>{badge}</Text></View>}
+        </View>
+      ) : !!badge && <View style={{ paddingHorizontal: 20, paddingTop: 18 }}><View style={[st.badge, { position: 'relative', top: 0, left: 0, alignSelf: 'flex-start' }]}><Text style={st.badgeText}>{badge}</Text></View></View>}
       <View style={st.body}>
         <Text style={[st.title, long && { fontSize: 24, lineHeight: 28 }]} accessibilityRole="header">{title}</Text>
         {!!subtitle && <Text style={st.subtitle}>{subtitle}</Text>}

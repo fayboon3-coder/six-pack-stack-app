@@ -106,7 +106,7 @@ export default function You() {
         </View>
         {isCoached(profile) ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/corner')} style={[st.coachBanner, { backgroundColor: C.navy }]}>
-            <Image source={require('../../assets/hero/boon_avatar.jpg')} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: C.red }} />
+            <Image source={require('../../assets/logo-b.png')} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: C.red }} />
             <View style={{ flex: 1 }}><Text style={[st.rowTitle, { color: C.onAccent }]}>Your coach</Text><Text style={[st.small, { color: C.onAccent }]}>This week's note and your one thing</Text></View>
             <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M9 5l7 7-7 7" stroke="#fff" strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
           </Pressable>

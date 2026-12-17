@@ -39,7 +39,7 @@ import HomeWhoop from '../../src/components/HomeWhoop';
 import { plain } from '../../src/lib/program';
 
 const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
-const BOON = require('../../assets/hero/boon_avatar.jpg');
+const BOON = require('../../assets/logo-b.png');
 const BOON_WIDE = require('../../assets/hero/boon_wide.jpg');
 const SCALE = { uri: hdUrl(HEADER_HD.scale, 300) };
 const LOGO = require('../../assets/logo-b.png');

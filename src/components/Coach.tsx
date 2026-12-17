@@ -8,7 +8,7 @@ import { isCoached } from '../lib/access';
 import { track } from '../lib/track';
 import type { Profile } from '../lib/types';
 
-const BOON = require('../../assets/hero/boon_avatar.jpg');
+const BOON = require('../../assets/logo-b.png');
 
 /** Everyone who isn't already coached (and isn't Boon) sees the 1:1 offer. */
 export const showCoaching = (p?: Profile | null) => !!p && p.role !== 'coach' && !isCoached(p);

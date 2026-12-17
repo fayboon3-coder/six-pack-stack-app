@@ -26,7 +26,7 @@ import { allWeighIns } from '../src/lib/body';
 import { trendSeries } from '../src/lib/trend';
 import { goBack } from '../src/lib/nav';
 
-const BOON = require('../assets/hero/boon_avatar.jpg');
+const BOON = require('../assets/logo-b.png');
 
 type Angle = 'front' | 'side' | 'back';
 

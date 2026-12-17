@@ -20,7 +20,7 @@ import { track } from '../../src/lib/track';
 import { GoalPath, MiniRing, WeekLine } from '../../src/components/charts';
 import { FoodDay, ScanFab } from '../log-food';
 
-const BOON = require('../../assets/hero/boon_avatar.jpg');
+const BOON = require('../../assets/logo-b.png');
 const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 const nice = (iso: string) => new Date(iso.slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });

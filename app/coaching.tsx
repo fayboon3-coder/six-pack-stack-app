@@ -16,7 +16,7 @@ import { track } from '../src/lib/track';
  */
 
 const L = { bg: '#000000', ink: '#ffffff', body: '#9aa0b2', muted: '#6d7389', line: '#191c24', red: '#ff5a4f', redDeep: '#b92d27', green: '#1f9d5f', greenTint: '#123322' };
-const BOON = require('../assets/hero/boon_avatar.jpg');
+const BOON = require('../assets/logo-b.png');
 const PAIRS = [
   [require('../assets/clients/robert-b.jpg'), require('../assets/clients/robert-a.jpg')],
   [require('../assets/clients/gerardo-b.jpg'), require('../assets/clients/gerardo-a.jpg')],

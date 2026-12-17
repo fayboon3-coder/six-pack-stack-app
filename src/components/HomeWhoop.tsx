@@ -185,7 +185,7 @@ export default function HomeWhoop(p: HomeProps) {
           </Pressable>
           {!!p.coachNote && (
             <Pressable accessibilityRole="button" onPress={p.go('/corner', 'corner')} style={[s.row, s.rowB]}>
-              <Image source={require('../../assets/hero/boon_avatar.jpg')} style={s.boon} />
+              <Image source={require('../../assets/logo-b.png')} style={s.boon} />
               <View style={{ flex: 1, minWidth: 0 }}><Text style={s.rT}>From Boon</Text><Text style={s.rS} numberOfLines={2}>{p.coachNote}</Text></View>
               <Ico d={ICONS.chev} size={16} color={D.faint} />
             </Pressable>

@@ -5,7 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import { F } from '../lib/theme';
 import { track } from '../lib/track';
 
-const BOON = require('../../assets/hero/boon_avatar.jpg');
+const BOON = require('../../assets/logo-b.png');
 
 /** The 1:1 coaching invite: a dark, premium card that stands out on the light screens. */
 export default function CoachPromo({ where }: { where: string }) {

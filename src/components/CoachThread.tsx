@@ -11,7 +11,7 @@ import { WHATSAPP } from './NoPlan';
 import { checkinState, focusOf, loadCoaching, thread, type ThreadItem } from '../lib/coaching';
 import { track } from '../lib/track';
 
-const BOON = require('../../assets/hero/boon_avatar.jpg');
+const BOON = require('../../assets/logo-b.png');
 const nice = (iso: string) => new Date(iso.slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 /** 1:1 clients: every check-in they sent and every review Boon wrote back, as one conversation. */

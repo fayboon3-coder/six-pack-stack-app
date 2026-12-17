@@ -10,7 +10,7 @@ import { isCoached } from '../lib/access';
 import { track } from '../lib/track';
 import { D, ICONS } from './HomeWhoop';
 
-const BOON = require('../../assets/hero/boon_avatar.jpg');
+const BOON = require('../../assets/logo-b.png');
 
 type Tab = { key: string; path: string; also: string[]; label: string; d: string };
 const CORNER: Tab = { key: 'corner', path: '/corner', also: ['boon'], label: 'Coach', d: '' };
