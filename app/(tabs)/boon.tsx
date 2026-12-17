@@ -59,10 +59,7 @@ export default function Boon() {
     }>
 
       {free ? (
-        <>
-          <Eyebrow>Your options</Eyebrow>
-          <SubscriptionCard source="boon_tab" />
-        </>
+        <View />
       ) : sub ? (
         <>
           <Eyebrow>Your program</Eyebrow>

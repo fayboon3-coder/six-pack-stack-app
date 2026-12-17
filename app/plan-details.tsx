@@ -34,7 +34,7 @@ export default function PlanDetails() {
   const { tab: t0 } = useLocalSearchParams<{ tab?: string }>();
   const { plan, profile } = useAuth();
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>((TABS as readonly string[]).includes(String(t0)) ? (t0 as Tab) : 'Meals');
+  const [tab, setTab] = useState<Tab>((TABS as readonly string[]).includes(String(t0)) && t0 !== 'Stack' ? (t0 as Tab) : 'Meals');
   if (!plan) return <NoPlan name={profile?.first_name} />;
   const saved = (plan.before ?? 0) - (plan.after ?? 0);
 
@@ -49,7 +49,7 @@ export default function PlanDetails() {
           : <FullHero image={PLAN_IMG} pills={[{ text: 'Your plan' }, { text: `${plan.kcal} cal · ${plan.protein}g protein`, tone: 'green' }]}
               title="Eat like| this"
               lede={isCoached(profile) || profile?.role === 'coach' ? "Built only from food you already love. Pick one option per meal and you're on plan." : plan.food === 'picked' ? "Built from the foods you picked, sized to your calories and protein. Pick one per meal and you're on plan." : "Every option is sized to your calories and protein. Pick one per meal and you're on plan."} />}
-        <Pills items={TABS} value={tab} onChange={setTab} />
+        <Pills items={TABS.filter((x) => x !== 'Stack')} value={tab} onChange={setTab} />
       </View>
     }>
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
-import { E, F } from '../lib/theme';
+import { E, F } from '../lib/dark';
 import { dayNum, type TrendPoint } from '../lib/trend';
 import { isoDate } from '../lib/logs';
 import { CountUp, Ping, reducedMotion, useInView, useTween } from './motion';
@@ -56,7 +56,7 @@ export function GoalPath({ startW, goalW, startDate, series = [], height = 176, 
 
   const ink = dark ? '#ffffff' : E.ink;
   const sub = dark ? 'rgba(255,255,255,0.62)' : E.sub;
-  const ghost = dark ? 'rgba(255,255,255,0.5)' : '#b9b4a8';
+  const ghost = dark ? 'rgba(255,255,255,0.5)' : '#3b4050';
   const hair = dark ? 'rgba(255,255,255,0.12)' : E.hair;
   const red = dark ? '#ff6b61' : E.red;
   const goalIn = clamp((p - 0.82) / 0.18, 0, 1);
@@ -123,7 +123,7 @@ export function GoalPath({ startW, goalW, startDate, series = [], height = 176, 
           })}
 
           {/* You */}
-          <Circle cx={you.x} cy={you.y} r={6 * youIn} fill={dark ? '#141c33' : E.surface} stroke={red} strokeWidth={3} opacity={youIn} />
+          <Circle cx={you.x} cy={you.y} r={6 * youIn} fill={dark ? '#ffffff' : E.surface} stroke={red} strokeWidth={3} opacity={youIn} />
         </Svg>
       )}
       {w > 0 && (
@@ -133,7 +133,7 @@ export function GoalPath({ startW, goalW, startDate, series = [], height = 176, 
       )}
       {w > 0 && !compact && !!lastPt && pts.length > 1 && (
         <View pointerEvents="none" style={[gp.youTag, { left: clamp(you.x - 20, 0, w - 50), top: Math.max(0, you.y - 32), opacity: youIn }, dark && { backgroundColor: '#fff' }]}>
-          <Text style={[gp.youT, dark && { color: E.ink }]}>You</Text>
+          <Text style={[gp.youT, { color: '#000' }]}>You</Text>
         </View>
       )}
     </View>
@@ -218,7 +218,7 @@ function Slice({ flex, done, run, delay }: { flex: number; done: boolean; run: b
   const f = useTween(done ? 1 : 0, { duration: 600, delay: delay + 300, run });
   return (
     <View style={{ flex, height: 12, borderRadius: 6, overflow: 'hidden', backgroundColor: 'transparent' }}>
-      <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${g * 100}%`, borderRadius: 6, backgroundColor: '#e2ded4' }} />
+      <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${g * 100}%`, borderRadius: 6, backgroundColor: '#1a1d24' }} />
       <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${f * 100}%`, borderRadius: 6, backgroundColor: E.ink }} />
     </View>
   );
@@ -252,7 +252,7 @@ function Dot({ on, next, size, color, run, delay }: { on: boolean; next: boolean
   return (
     <Animated.View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }] }}>
       {next && <Halo color={E.red} size={size} />}
-      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: on ? color : 'transparent', borderWidth: on ? 0 : 1.6, borderColor: next ? E.red : '#cfcbc2' }} />
+      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: on ? color : 'transparent', borderWidth: on ? 0 : 1.6, borderColor: next ? E.red : '#3a3f4d' }} />
     </Animated.View>
   );
 }
@@ -293,9 +293,9 @@ export function WeekLine({ week, photoWeeks = [1, 3, 5, 7, 9, 11, 12], resets = 
             return (
               <View key={n} style={wl.col}>
                 {cur && <View style={wl.ping}><Halo color={E.red} size={24} /></View>}
-                <View style={[wl.node, { borderColor: hair, backgroundColor: dark ? '#141c33' : E.surface },
+                <View style={[wl.node, { borderColor: hair, backgroundColor: dark ? '#ffffff' : E.surface },
                   past && { backgroundColor: ink, borderColor: ink },
-                  cur && { borderColor: E.red, borderWidth: 2, backgroundColor: dark ? '#141c33' : E.surface }]}>
+                  cur && { borderColor: E.red, borderWidth: 2, backgroundColor: dark ? '#ffffff' : E.surface }]}>
                   {photo ? <Cam color={past ? (dark ? E.ink : '#fff') : cur ? E.red : sub} />
                     : reset ? <Reset color={past ? (dark ? E.ink : '#fff') : cur ? E.red : sub} />
                       : <Text style={[wl.n, { color: past ? (dark ? E.ink : '#fff') : cur ? E.red : sub }]}>{n}</Text>}
@@ -370,7 +370,7 @@ function GrowBar({ h, run, delay, height, ghost, cur, label, dark }: { h: number
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: height + 18 }}>
       {!!label && <Text style={wb.v} numberOfLines={1}>{label}</Text>}
       <View style={[{ width: '100%', height: Math.max(4, g * height), borderRadius: 5 },
-        ghost ? { backgroundColor: cur ? 'transparent' : dark ? '#1a1d24' : '#e7e3da', borderWidth: cur ? 1.5 : 0, borderColor: E.red, borderStyle: 'dashed' } : { backgroundColor: cur ? (dark ? '#ff5a4f' : E.red) : dark ? '#2fd17f' : E.ink }]} />
+        ghost ? { backgroundColor: cur ? 'transparent' : dark ? '#1a1d24' : '#1a1d24', borderWidth: cur ? 1.5 : 0, borderColor: E.red, borderStyle: 'dashed' } : { backgroundColor: cur ? (dark ? '#ff5a4f' : E.red) : dark ? '#2fd17f' : E.ink }]} />
     </View>
   );
 }
@@ -403,9 +403,9 @@ function Slot({ week, next, run, delay }: { week: number; next: boolean; run: bo
   return (
     <Animated.View style={[ps.slot, next && ps.next, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }]}>
       <Svg width="62%" height="70%" viewBox="0 0 60 92" style={{ marginTop: 10 }}>
-        <Circle cx={30} cy={11} r={8} fill={next ? '#f4c9c5' : '#e2ded4'} />
+        <Circle cx={30} cy={11} r={8} fill={next ? '#5a2622' : '#1a1d24'} />
         <Path d="M18 25 Q30 21 42 25 L50 29 Q54 31 54.5 37 L56.5 60 Q56.5 63 53.5 63 L51 62.5 L48.5 41 L46.5 43 L46.5 61 L44 90 L35.5 90 L31 63 L29 63 L24.5 90 L16 90 L13.5 61 L13.5 43 L11.5 41 L9 62.5 L6.5 63 Q3.5 63 3.5 60 L5.5 37 Q6 31 10 29 Z"
-          fill={next ? '#f4c9c5' : '#e2ded4'} />
+          fill={next ? '#5a2622' : '#1a1d24'} />
       </Svg>
       <View style={[ps.tag, next && { backgroundColor: E.red }]}>
         <Text style={[ps.tagT, next && { color: '#fff' }]}>WK {week}</Text>
@@ -422,7 +422,7 @@ function Slot({ week, next, run, delay }: { week: number; next: boolean; run: bo
 
 const ps = StyleSheet.create({
   slot: { flex: 1, aspectRatio: 3 / 4.2, borderRadius: 14, backgroundColor: E.paper, borderWidth: 1, borderColor: E.hair, alignItems: 'center', overflow: 'hidden' },
-  next: { borderColor: E.red, borderWidth: 1.5, borderStyle: 'dashed', backgroundColor: '#fff7f6' },
+  next: { borderColor: E.red, borderWidth: 1.5, borderStyle: 'dashed', backgroundColor: '#2a1715' },
   tag: { position: 'absolute', left: 6, bottom: 6, paddingHorizontal: 6, height: 18, borderRadius: 9, backgroundColor: E.surface, justifyContent: 'center' },
   tagT: { fontFamily: F.bold, fontSize: 9.5, letterSpacing: 0.6, color: E.ink },
   cam: { position: 'absolute', top: 7, right: 7, width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
@@ -485,8 +485,8 @@ export function TrendExplainer({ height = 150 }: { height?: number }) {
             const y = Y(trend(k) + n);
             return (
               <G key={k} opacity={show}>
-                <Line x1={X(k)} x2={X(k)} y1={Y(trend(k))} y2={y} stroke="#d9d5cb" strokeWidth={1.2} />
-                <Circle cx={X(k)} cy={y} r={3.6} fill="#b9b4a8" />
+                <Line x1={X(k)} x2={X(k)} y1={Y(trend(k))} y2={y} stroke="#262a34" strokeWidth={1.2} />
+                <Circle cx={X(k)} cy={y} r={3.6} fill="#3b4050" />
               </G>
             );
           })}

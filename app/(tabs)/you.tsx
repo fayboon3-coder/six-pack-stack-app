@@ -89,15 +89,6 @@ export default function You() {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <SafeAreaView edges={['top']} style={st.head}>
         <Text style={st.title} accessibilityRole="header">You</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Reminders" onPress={() => router.push('/boon')} style={st.round}>
-          <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" stroke={C.ink} strokeWidth={1.9} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={profile?.role === 'coach' ? 'Coach dashboard' : '1:1 coaching'} onPress={() => router.push(profile?.role === 'coach' ? '/coach' : isCoached(profile) ? '/corner' : '/coaching')} style={st.round}>
-          <Svg width={20} height={20} viewBox="0 0 24 24"><Circle cx={9} cy={8} r={3.5} stroke={C.ink} strokeWidth={1.9} fill="none" /><Path d="M3 20c.6-3.4 3-5 6-5s5.4 1.6 6 5M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 15c2 .6 3.2 2.2 3.5 5" stroke={C.ink} strokeWidth={1.9} fill="none" strokeLinecap="round" /></Svg>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/boon')} style={st.round}>
-          <Svg width={20} height={20} viewBox="0 0 24 24"><Circle cx={12} cy={12} r={3} stroke={C.ink} strokeWidth={1.9} fill="none" /><Path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke={C.ink} strokeWidth={1.9} strokeLinecap="round" /></Svg>
-        </Pressable>
       </SafeAreaView>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 130, gap: 12 }}>
         {profile?.role === 'coach' && (
@@ -106,7 +97,13 @@ export default function You() {
           </Pressable>
         )}
 
-        {!!session && <DaysStacked key={'ds' + bump} plan={plan} userId={session.user.id} onProtein={() => setAdding(true)} />}
+        <View style={st.me}>
+          <View style={st.meAv}><Text style={st.meAvT}>{(profile?.first_name || 'Y').slice(0, 1).toUpperCase()}</Text></View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={st.meName}>{profile?.first_name || 'You'}</Text>
+            <Text style={st.small}>Week {Math.min(12, Math.max(1, week))} of 12  ·  {stacked} day{stacked === 1 ? '' : 's'} stacked this week</Text>
+          </View>
+        </View>
         {isCoached(profile) ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/corner')} style={[st.coachBanner, { backgroundColor: C.navy }]}>
             <Image source={require('../../assets/hero/boon_avatar.jpg')} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: C.red }} />
@@ -118,7 +115,6 @@ export default function You() {
         )}
 
         {!!session && !viewAs && <SetPassword />}
-        {!!session && !viewAs && <Leaderboard userId={session.user.id} />}
 
         <Section title="Upcoming check-ins">
           <View style={st.weekRow}>{days.map((d, k) => <Text key={k} style={st.dow}>{DOW[d.getDay()]}</Text>)}</View>
@@ -135,31 +131,6 @@ export default function You() {
             <Chevron />
           </Pressable>
         </Section>
-
-        <Section title="Nutrition" onPress={() => router.push('/plan')}>
-          <View style={{ flexDirection: 'row', gap: 18 }}>
-            <Target label="Calories" value={fmt(kcalGoal)} left={`${fmt(Math.max(0, kcalGoal - kcal))} left`} pct={kcal / kcalGoal} color={C.red} onAdd={() => router.push('/food')} addLabel="Log food" />
-            <Target label="Protein" value={`${fmt(pg)} g`} left={`${fmt(Math.max(0, pg - protein))} g left`} pct={protein / pg} color={C.ink} onAdd={() => setAdding(!adding)} addLabel="Add protein" />
-          </View>
-          {adding && (
-            <View style={st.addRow}>
-              <Text style={[st.small, { flex: 1, marginTop: 0 }]}>Add protein</Text>
-              {[10, 25, 40].map((g) => (
-                <Pressable key={g} accessibilityRole="button" accessibilityLabel={`Add ${g} grams protein`} onPress={() => addG(g)} style={st.add}><Text style={st.addT}>+{g}g</Text></Pressable>
-              ))}
-              {canUndo && <Pressable accessibilityRole="button" accessibilityLabel="Undo last protein" onPress={undoG} style={st.undo}><Text style={st.undoT}>Undo</Text></Pressable>}
-            </View>
-          )}
-        </Section>
-
-        <Pressable accessibilityRole="button" onPress={() => router.push('/stack-check')} style={st.redCard}>
-          <View style={{ flex: 1 }}>
-            <Text style={[st.secT, { color: C.red }]}>STACK CHECK</Text>
-            <Text style={st.rowTitle}>Check a product before you buy it</Text>
-            <Text style={st.small}>Protein, pre-workout, a fat burner? Scan it and see my verdict.</Text>
-          </View>
-          <Chevron />
-        </Pressable>
 
         <HealthCard compact />
         <RemindersCard />
@@ -206,6 +177,10 @@ function Section({ title, children, onPress }: { title: string; children: React.
 }
 
 const st = StyleSheet.create({
+  me: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderRadius: 22, backgroundColor: C.card, borderWidth: 1, borderColor: C.line },
+  meAv: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#1a1d24', borderWidth: 2, borderColor: C.red, alignItems: 'center', justifyContent: 'center' },
+  meAvT: { fontFamily: F.black, fontSize: 22, color: C.ink },
+  meName: { fontFamily: F.black, fontSize: 22, letterSpacing: -0.5, color: C.ink },
   ringP: { fontFamily: F.xbold, fontSize: 11.5, color: C.ink },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 14, paddingTop: 8, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: C.bg },
   title: { flex: 1, fontFamily: F.black, fontSize: 34, letterSpacing: -0.6, color: C.ink },

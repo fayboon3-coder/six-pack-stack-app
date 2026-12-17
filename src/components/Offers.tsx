@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { C, F } from '../lib/theme';
+import { C, F } from '../lib/dark';
 import { COACHING_URL, PRIVACY_URL, TERMS_URL } from '../lib/access';
 import { useAuth } from '../lib/auth';
 import { track } from '../lib/track';
@@ -194,7 +194,7 @@ const st = StyleSheet.create({
   tickDot: { width: 20, height: 20, borderRadius: 10, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   tickText: { flex: 1, fontFamily: F.semi, fontSize: 14, lineHeight: 20, color: C.ink },
   btn: { height: 54, borderRadius: 14, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  legal: { fontFamily: F.semi, fontSize: 11, lineHeight: 16, color: 'rgba(27,36,64,0.6)', textAlign: 'center' },
+  legal: { fontFamily: F.semi, fontSize: 11, lineHeight: 16, color: 'rgba(255,255,255,0.6)', textAlign: 'center' },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 22 },
   link: { fontFamily: F.bold, fontSize: 12, color: C.ink, textDecorationLine: 'underline' },
   btnText: { fontFamily: F.bold, fontSize: 16, color: C.onAccent, textAlign: 'center' },

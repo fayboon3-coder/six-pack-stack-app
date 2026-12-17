@@ -16,10 +16,10 @@ type Tab = { key: string; path: string; also: string[]; label: string; d: string
 const CORNER: Tab = { key: 'corner', path: '/corner', also: ['boon'], label: 'Coach', d: '' };
 const LEFT: Tab[] = [
   { key: 'index', path: '/', also: ['you'], label: 'Home', d: ICONS.home },
-  { key: 'food', path: '/food', also: [], label: 'Food', d: ICONS.food },
+  { key: 'food', path: '/food', also: ['plan'], label: 'Food', d: ICONS.food },
 ];
 const RIGHT: Tab[] = [
-  { key: 'train', path: '/train', also: ['plan'], label: 'Train', d: ICONS.train },
+  { key: 'train', path: '/train', also: [], label: 'Train', d: ICONS.train },
   { key: 'progress', path: '/progress', also: [], label: 'Progress', d: ICONS.progress },
 ];
 const ADD = [
