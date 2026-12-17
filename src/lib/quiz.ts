@@ -49,9 +49,10 @@ export function thisSunday(now = new Date()) {
 export function projection(q: Pick<Quiz, 'weight' | 'goal_weight' | 'goal'>) {
   const w = num(q.weight), g = num(q.goal_weight) || w;
   const build = q.goal === GOALS[2];
-  // About 0.75% of body weight a week, between 0.5 and 2 lbs: fast enough to see, slow enough to keep muscle.
-  const rate = build ? 0 : Math.min(2, Math.max(0.5, w * 0.0075));
   const toLose = Math.max(0, w - g);
+  // Same pace as the Stack Score's abs date, so the date they saw there matches the app:
+  // about 1 lb a week with a lot to lose, 0.85 for the last 10 or so, 0.6 when building muscle at the same time.
+  const rate = build ? 0 : q.goal === GOALS[0] ? 0.6 : toLose > 12 ? 1 : 0.85;
   const weeks = build || toLose === 0 ? 12 : Math.max(1, Math.ceil(toLose / rate));
   const at12 = build ? w : Math.max(g, Math.round(w - rate * 12));
   const date = new Date(); date.setDate(date.getDate() + weeks * 7);
