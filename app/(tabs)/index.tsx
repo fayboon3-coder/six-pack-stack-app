@@ -35,6 +35,7 @@ import Pic from '../../src/components/Pic';
 import { CountUp, Drift, MotionScroll, Ping, Press, Reveal } from '../../src/components/motion';
 import { DotTrack, GoalPath, MiniRing, WeekLine } from '../../src/components/charts';
 import { FoodDay, ScanFab } from '../log-food';
+import HomeWhoop from '../../src/components/HomeWhoop';
 import { plain } from '../../src/lib/program';
 
 const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
@@ -192,345 +193,35 @@ export default function Today() {
   const now = new Date();
   const dateLine = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase();
 
+  // The Whoop-style home (Dec 2026): Day Score from Fuel, Train and Move, the Abs Day, today's two jobs.
+  const absDate = (() => {
+    if (eta) return eta;
+    const lab = absDateOf(plan, (profile as any)?.quiz);
+    if (!lab) return null;
+    const y = new Date().getFullYear(); let d = new Date(`${lab} ${y}`);
+    if (isNaN(d.getTime())) return null;
+    if (d.getTime() < Date.now() - 864e5) d = new Date(`${lab} ${y + 1}`);
+    return d;
+  })();
+  const plannedAbs = (() => { const lab = absDateOf(plan, (profile as any)?.quiz); if (!lab) return null; const y = new Date().getFullYear(); let d = new Date(`${lab} ${y}`); if (isNaN(d.getTime())) return null; if (d.getTime() < Date.now() - 864e5) d = new Date(`${lab} ${y + 1}`); return d; })();
+  const daysLeft = absDate ? Math.max(0, Math.ceil((absDate.getTime() - Date.now()) / 864e5)) : null;
+  const onPace = eta && plannedAbs ? eta.getTime() <= plannedAbs.getTime() + 3 * 864e5 : null;
+  const mealsDone = mealList.filter((_, k) => !!meals.eaten[k]).length;
   return (
-    <View style={{ flex: 1, backgroundColor: E.paper }}>
-      <MotionScroll keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingTop: insets.top + 10, paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
-        {/* ---------- Masthead ---------- */}
-        <Reveal style={st.gutter} y={10}>
-          <View style={st.mastRow}>
-            <Image source={LOGO} style={st.logo} accessibilityIgnoresInvertColors />
-            <Text style={st.dateLine} numberOfLines={1}>{dateLine}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="You and settings" onPress={go('/you')} hitSlop={8} style={st.me}>
-              <Text style={st.meT}>{(name || 'Y').slice(0, 1).toUpperCase()}</Text>
-            </Pressable>
-          </View>
-        </Reveal>
-
-        {/* ---------- Food: the day's calories, macros and meals (same as the Food tab) ---------- */}
-        <View style={{ paddingHorizontal: 16, marginTop: 14 }}>
-          <FoodDay embed />
-        </View>
-
-        <Reveal style={[st.gutter, { marginTop: 22 }]} y={10}>
-          <Text style={st.display} accessibilityRole="header">{greet()}{name ? `,\n${name}.` : '.'}</Text>
-          <View style={st.weekBar} accessibilityLabel={`Week ${week} of 12, ${phase.name}`}>
-            {Array.from({ length: 12 }, (_, k) => <View key={k} style={[st.seg, k + 1 < week && { backgroundColor: E.ink }, k + 1 === week && { backgroundColor: E.red }]} />)}
-          </View>
-          <View style={st.weekMeta}>
-            <Text style={st.weekT}>Week {week} of 12</Text>
-            <Text style={st.weekT}>{absDay ? `Abs by ${absDay}` : `${phase.name} phase`}</Text>
-          </View>
-
-          {/* Today's stack */}
-          <View style={st.stack}>
-            <Text style={st.stackK}>TODAY'S STACK · {stackedN} OF 3</Text>
-            <View style={st.stackRow}>
-              {stack.map((s, k) => (
-                <View key={s.label} style={st.stackItem}>
-                  <MiniRing pct={s.ok ? 1 : stackPct[k]} color={s.ok ? E.green : E.ink} size={24} stroke={3.2}>
-                    {s.ok && <Svg width={11} height={11} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" stroke={E.green} strokeWidth={3.6} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>}
-                  </MiniRing>
-                  <Text style={[st.stackT, s.ok && { color: E.ink }]} numberOfLines={1}>{s.label}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        </Reveal>
-
-        {/* ---------- 1:1: Boon's note ---------- */}
-        {coached && (
-          <Reveal delay={120} style={[st.gutter, { marginTop: 22 }]}>
-          <Press accessibilityRole="button" onPress={go('/corner', 'corner')} scale={0.985}>
-            <View style={st.note}>
-              <View style={st.noteHead}>
-                <Image source={BOON} style={st.noteAv} />
-                <View style={{ flex: 1 }}>
-                  <Text style={st.noteK}>FROM BOON{reviews[0]?.week ? ` · WEEK ${reviews[0].week}` : ''}</Text>
-                  <Text style={st.noteS}>{cs?.state === 'sent' ? 'Reviewing your check-in now' : cs?.state === 'reviewed' ? 'Your review is in' : 'Your coach'}</Text>
-                </View>
-                <Arrow color="#fff" />
-              </View>
-              <Text style={st.noteQ}>{focus ? `“${focus}”` : 'Your first note from me lands after your first Sunday check-in.'}</Text>
-              {!!focus && <Text style={st.noteF}>YOUR ONE THING THIS WEEK</Text>}
-            </View>
-          </Press>
-          </Reveal>
-        )}
-
-        {/* ---------- Free plan: what unlocks ---------- */}
-        {free && (
-          <Reveal delay={120} style={[st.gutter, { marginTop: 22 }]}>
-          <Press accessibilityRole="button" onPress={go('/unlock', 'unlock')} scale={0.985}>
-            <View style={st.freeBand}>
-              <View style={{ flex: 1 }}>
-                <Text style={st.freeK}>FREE WEEK {Math.min(week, 2)} OF 2</Text>
-                <Text style={st.freeT}>{locked ? 'Week 3 starts when your plan does.' : 'Weeks 3–12 are where your body changes.'}</Text>
-              </View>
-              <View style={st.freeBtn}><Text style={st.freeBtnT}>Unlock</Text></View>
-            </View>
-          </Press>
-          </Reveal>
-        )}
-
-        {/* ---------- Training ---------- */}
-        <Section label={restDay ? `Up next · ${DAY_NAME[nextDow] || 'Next'}` : 'Today’s training'} right={`Day ${t.index + 1} of ${days.length}`} />
-        <Reveal style={st.gutter}>
-          <Press accessibilityRole="button" accessibilityLabel={`${meta.type}, ${meta.items.length} exercises`} onPress={openWorkout} scale={0.985} style={st.heroCard}>
-            <View style={st.heroImg}>
-              <Drift source={hero} hd={workoutHD(meta.muscles[0], plan.train.cfg?.equip)} style={st.fill} />
-              <LinearGradient colors={['rgba(16,23,42,0)', 'rgba(16,23,42,0.25)', 'rgba(16,23,42,0.92)']} locations={[0, 0.45, 1]} style={st.fill} />
-              <View style={st.heroTop}>
-                <View style={[st.chip, doneToday && { backgroundColor: E.green }]}>{!restDay && !doneToday && !locked && <Ping color="#ff6b61" size={6} />}<Text style={st.chipT}>{locked ? 'LOCKED' : doneToday ? 'DONE TODAY' : restDay ? 'REST DAY TODAY' : `WEEK ${week} · ${phase.name.toUpperCase()}`}</Text></View>
-              </View>
-              <View style={st.heroBottom}>
-                <Text style={st.heroTitle} numberOfLines={2}>{meta.type}</Text>
-                <Text style={st.heroMeta}>{when && !doneToday ? `${when}  ·  ` : ''}{meta.items.length} exercises  ·  About {meta.minutes} min{equip ? `  ·  ${equip}` : ''}</Text>
-              </View>
-            </View>
-            <View style={st.heroBody}>
-              {locked ? (
-                <Text style={st.target}>Your plan is paused at week {week}. Pick it back up to stay on pace for your date.</Text>
-              ) : sug && !doneToday ? (
-                <View style={st.targetRow}>
-                  <View style={st.targetIcon}><Svg width={16} height={16} viewBox="0 0 24 24"><Circle cx={12} cy={12} r={8} stroke={E.red} strokeWidth={2} fill="none" /><Circle cx={12} cy={12} r={3} fill={E.red} /></Svg></View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={st.targetK}>{restDay ? 'NEXT TARGET' : 'TODAY’S TARGET'}</Text>
-                    <Text style={st.target}><Text style={{ fontFamily: F.bold }}>{meta.items[0]?.name}: </Text>{sug.weight ? `${sug.weight} lbs × ${sug.reps}` : `${sug.reps} reps`}. <Text style={{ color: E.sub }}>{sug.note}</Text></Text>
-                  </View>
-                </View>
-              ) : doneToday ? (
-                <Text style={st.target}>Workout logged. Now stack the day: hit your protein and your steps.</Text>
-              ) : null}
-              <View style={st.heroBtns}>
-                <View style={[st.btnInk, { flex: 1 }]}>
-                  {!locked && !doneToday && !restDay && <Svg width={14} height={14} viewBox="0 0 24 24"><Path d="M7 4.5v15l12.5-7.5z" fill="#fff" /></Svg>}
-                  <Text style={st.btnInkT}>{locked ? 'Unlock all 12 weeks' : doneToday ? 'See today’s workout' : restDay ? 'Preview workout' : 'Start workout'}</Text>
-                </View>
-              </View>
-            </View>
-          </Press>
-
-          {/* Week strip */}
-          <View style={st.strip}>
-            {[1, 2, 3, 4, 5, 6, 0].map((dow, k) => {
-              const di = days.findIndex((d) => dowOf(d.t) === dow);
-              const isT = dow === now.getDay();
-              const ok = di >= 0 && done.has(days[di].t);
-              return (
-                <Pressable key={dow} disabled={di < 0 && dow !== 0} accessibilityRole="button"
-                  accessibilityLabel={`${DAY_NAME[dow]}: ${di >= 0 ? `day ${di + 1}${ok ? ', done' : ''}` : dow === 0 ? 'check-in' : 'rest'}`}
-                  onPress={() => (di >= 0 ? (locked ? router.push('/unlock') : router.push({ pathname: '/day', params: { d: String(di) } })) : router.push('/checkin'))} style={st.stripCol}>
-                  <Text style={[st.stripL, isT && { color: E.ink, fontFamily: F.bold }]}>{LETTER[k]}</Text>
-                  {isT && !ok && di >= 0 && <View style={st.stripPing}><Ping color={E.red} size={6} /></View>}
-                  <View style={[st.stripDot, di >= 0 && st.stripTrain, ok && st.stripDone, isT && !ok && st.stripToday]}>
-                    {ok ? <Svg width={12} height={12} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-                      : di >= 0 ? <Text style={[st.stripN, isT && { color: E.red }]}>{di + 1}</Text>
-                        : dow === 0 ? <Svg width={12} height={12} viewBox="0 0 24 24"><Rect x={3} y={7} width={18} height={13} rx={2.5} stroke={E.sub} strokeWidth={2.2} fill="none" /><Circle cx={12} cy={13.5} r={3.2} stroke={E.sub} strokeWidth={2.2} fill="none" /></Svg>
-                          : <View style={st.restDot} />}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-          <Text style={st.stripCap}>{doneN} of {planned} workouts this week{toSun === 0 ? ' · Check-in today' : ''}</Text>
-        </Reveal>
-
-        {/* ---------- Numbers ---------- */}
-        <Section label="This week" />
-        <Reveal style={st.gutter}>
-          <View style={st.weekCard}>
-            <View style={st.gridRow}>
-              <Pressable accessibilityRole="button" onPress={go('/train', 'week')} style={st.mini}>
-                <MiniRing pct={doneN / Math.max(1, planned)} color={doneN >= planned ? E.green : E.ink} size={48} stroke={5}>
-                  <Text style={st.miniV}>{doneN}<Text style={st.miniO}>/{planned}</Text></Text>
-                </MiniRing>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={st.mK}>THIS WEEK</Text>
-                  <Text style={st.miniT} numberOfLines={2}>{doneN >= planned ? 'Week done' : `${planned - doneN} workout${planned - doneN === 1 ? '' : 's'} to go`}</Text>
-                </View>
-              </Pressable>
-              <View style={st.vHair} />
-              {healthOn && sleep != null ? (
-                <Pressable accessibilityRole="button" onPress={go('/you', 'sleep')} style={st.mini}>
-                  <MiniRing pct={sleep / 480} color={sleep >= 420 ? E.green : E.ink} size={48} stroke={5}>
-                    <Text style={st.miniV}>{Math.floor(sleep / 60)}<Text style={st.miniO}>h</Text></Text>
-                  </MiniRing>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={st.mK}>SLEEP</Text>
-                    <Text style={st.miniT} numberOfLines={2}>{hm(sleep)}{sleep >= 420 ? ' · rested' : ' · aim for 7h'}</Text>
-                  </View>
-                </Pressable>
-              ) : health.available() && !healthOn ? (
-                <Pressable accessibilityRole="button" onPress={async () => { const ok = await health.connect(); setHealthOn(ok); if (ok) load(); track('health_connect', { where: 'today' }); }} style={st.mini}>
-                  <View style={st.heart}><Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z" fill={E.red} /></Svg></View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={st.mK}>APPLE HEALTH</Text>
-                    <Text style={st.miniT} numberOfLines={2}>Sync steps, sleep and weight</Text>
-                  </View>
-                </Pressable>
-              ) : (
-                <Pressable accessibilityRole="button" onPress={go('/train', 'program')} style={st.mini}>
-                  <MiniRing pct={week / 12} color={E.red} size={48} stroke={5}>
-                    <Text style={st.miniV}>{week}<Text style={st.miniO}>/12</Text></Text>
-                  </MiniRing>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={st.mK}>PROGRAM</Text>
-                    <Text style={st.miniT} numberOfLines={2}>{phase.name} phase</Text>
-                  </View>
-                </Pressable>
-              )}
-            </View>
-          </View>
-        </Reveal>
-
-        {/* ---------- Food ---------- */}
-        <Section label="Next meal" right="All meals" onRight={go('/plan', 'meals')} />
-        <Reveal style={st.gutter}>
-          {meal && opt ? (
-            <View>
-              <MealCard compact slot={`Next up · ${meal.slot}`} opt={opt} eaten={false} onToggle={tickMeal} onOpen={go('/plan', 'meal')} />
-            </View>
-          ) : mealList.length ? (
-            <View style={[st.meal, { paddingVertical: 16 }]}><Text style={st.mealT}>Every meal on today's plan is ticked off.</Text></View>
-          ) : null}
-        </Reveal>
-
-        {/* ---------- Body ---------- */}
-        <Section label="Body" right="Progress" onRight={go('/progress', 'progress')} />
-        <Reveal style={st.gutter}>
-          <View style={st.surface}>
-            <Pressable accessibilityRole="button" onPress={go('/progress', 'trend')} style={st.bodyTop}>
-              <Text style={st.mK}>{last ? 'TREND WEIGHT' : 'YOUR 12-WEEK PATH'}</Text>
-              {last ? (
-                <View style={st.bigRow}>
-                  <CountUp value={last.t} format={(n) => n.toFixed(1)} style={st.big} duration={1100} />
-                  <Text style={st.bigU}>lbs</Text>
-                </View>
-              ) : startW && goalW ? (
-                <View style={st.bigRow}>
-                  <Text style={st.big}>{Math.round(startW)}</Text>
-                  <Svg width={26} height={26} viewBox="0 0 24 24" style={{ marginHorizontal: 4 }}><Path d="M4 12h15M13 6l6 6-6 6" stroke={E.faint} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-                  <Text style={[st.big, { color: E.green }]}>{Math.round(goalW)}</Text>
-                  <Text style={st.bigU}>lbs</Text>
-                </View>
-              ) : <Text style={[st.big, { color: E.faint }]}>—</Text>}
-              <Text style={st.bodyS}>
-                {rate == null ? (last ? 'A few more weigh-ins and your pace shows here.' : 'Weigh in tomorrow morning and your first dot lands on this line.')
-                  : rate < -0.05 ? `Down ${Math.abs(rate).toFixed(1)} lbs a week` : rate > 0.05 ? `Up ${rate.toFixed(1)} lbs a week` : 'Holding steady'}
-              </Text>
-              {building ? (!!eta && !!goalW && <Text style={st.bodyGoal}>{goalW} lbs by {shortDate(eta)}</Text>) : !!absDay && <Text style={st.bodyGoal}>Abs by {absDay}{goalW ? ` · ${goalW} lbs` : ''}</Text>}
-            </Pressable>
-            {startW && goalW ? (
-              <View style={{ paddingHorizontal: 12, paddingBottom: 4 }}>
-                <GoalPath startW={startW} goalW={goalW} startDate={plan.train.s} series={series} height={156} />
-              </View>
-            ) : null}
-            <View style={st.hHair} />
-            <View style={st.bodyRow}>
-              <Pressable accessibilityRole="button" onPress={go('/weigh-in', 'weigh')} style={[st.weighBtn, weighedToday && st.weighDone]}>
-                {weighedToday
-                  ? <Svg width={14} height={14} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" stroke={E.green} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-                  : <View style={st.redDot} />}
-                <Text style={[st.weighT, weighedToday && { color: E.ink }]}>{weighedToday ? 'Weighed in today' : 'Weigh in now'}</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={go('/photos', 'photos')} style={st.ghostBtn}><Text style={st.ghostT}>Photos</Text></Pressable>
-            </View>
-            {adapt.who !== 'none' && (
-              <Pressable accessibilityRole="button" onPress={go('/progress', 'calorie_check')} style={[st.check, adapt.kind === 'adjust' && adapt.who !== 'coached' && { backgroundColor: '#eef1f8' }]}>
-                <Text style={st.checkK}>WEEKLY CALORIE CHECK</Text>
-                <Text style={st.checkT}>
-                  {adapt.who === 'coached' ? 'Boon sets your calories at your Sunday check-in.'
-                    : adapt.kind === 'adjust' ? `New number ready: ${fmt(adapt.from)} → ${fmt(adapt.to)} a day. Tap to review.`
-                      : adapt.kind === 'on_track' ? `On track at ${fmt(kGoal)} a day. Same calories this week.`
-                        : adapt.kind === 'wait' ? `Calories just changed. Next check in ${adapt.days} day${adapt.days === 1 ? '' : 's'}.`
-                          : `${Math.max(1, 8 - Math.min(adapt.have, 8))} more morning weigh-ins and your calories start tuning themselves to your body.`}
-                </Text>
-                {adapt.who !== 'coached' && adapt.kind === 'need_data' && (
-                  <View style={{ marginTop: 12 }}><DotTrack total={8} have={Math.min(adapt.have, 8)} size={13} label={`${Math.min(adapt.have, 8)} of 8 weigh-ins`} /></View>
-                )}
-              </Pressable>
-            )}
-          </View>
-        </Reveal>
-
-        {/* ---------- Check-in ---------- */}
-        <Section label="Sunday check-in" />
-        <Reveal style={st.gutter}>
-          <View style={st.surface}>
-            <Press accessibilityRole="button" onPress={go(coached && cs?.state !== 'due' ? '/corner' : '/checkin', 'checkin')} scale={0.985} style={st.checkin}>
-              <View>
-                <Pic source={SCALE} style={st.checkinPic} />
-                {toSun === 0 && cs?.state !== 'sent' && cs?.state !== 'reviewed' && <View style={st.checkinPing}><Ping color={E.red} size={8} /></View>}
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={st.mealK}>{toSun === 0 ? 'TODAY' : `IN ${toSun} DAY${toSun > 1 ? 'S' : ''}`}{photoWeek ? ' · PHOTO WEEK' : ''}</Text>
-                <Text style={st.mealT}>{cs?.state === 'sent' ? 'Sent. Boon is reviewing it.' : cs?.state === 'reviewed' ? 'Reviewed. Read Boon’s notes.' : toSun === 0 ? 'Check in now. Takes 2 minutes.' : `${DAY_NAME[0]} ${shortDate(new Date(now.getTime() + toSun * 864e5))}`}</Text>
-                <Text style={st.mealS}>{coached ? 'Your weight, your week and your photos. Boon reads every one.' : 'Your weight and your week. That’s how you know it’s working.'}</Text>
-              </View>
-              <Arrow />
-            </Press>
-            <View style={st.hHair} />
-            <View style={{ padding: 16 }}>
-              <View style={[st.mHead, { marginBottom: 10 }]}>
-                <Text style={[st.mK, { flex: 1 }]}>YOUR 12 WEEKS</Text>
-                <Text style={st.mKr}>Week {week} · {phase.name}</Text>
-              </View>
-              <WeekLine week={week} photoWeeks={PHOTO_WEEKS} />
-            </View>
-          </View>
-        </Reveal>
-
-        {/* ---------- Everything else ---------- */}
-        <Section label="Your tools" />
-        <Reveal style={st.gutter}>
-          <View style={st.surface}>
-            {[
-              { t: monday ? 'Last week, recapped' : 'Weekly recap', s: monday ? 'Your week in one card, ready to share.' : 'Your week in one card.', to: '/recap', d: 'M4 5.5h16v14H4z|M4 9.5h16M8.5 3.5v4M15.5 3.5v4', hot: monday },
-              { t: 'Progress photos', s: photoWeek ? 'Photo week: week 1 next to today.' : 'Week 1 next to today.', to: '/photos', d: 'M4 5.5h16v13H4z|M4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17.5', hot: photoWeek && toSun === 0 },
-              { t: 'Meal plan & groceries', s: 'Meals, eating out, shopping list.', to: '/plan-details?tab=Groceries', d: 'M8.5 6.5H20M8.5 12H20M8.5 17.5H20|M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01' },
-              { t: 'Training plan', s: `${days.length} days a week${equip ? ` · ${equip}` : ''}`, to: '/train', d: 'M6.5 7v10M17.5 7v10M3.5 10v4M20.5 10v4M6.5 12h11' },
-              { t: 'Reminders & Apple Health', s: 'Nudges, steps, sleep and weight.', to: '/you', d: 'M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.8 1.8H4.7z|M10 20.2a2 2 0 0 0 4 0' },
-              { t: 'Stack Check', s: 'Check a product before you buy it.', to: '/stack-check', d: 'M12 3l7.5 3v6c0 4.3-3.2 8-7.5 9-4.3-1-7.5-4.7-7.5-9V6z|M8.7 12.2l2.3 2.3 4.4-4.6' },
-            ].map((r, k, arr) => (
-              <Pressable key={r.t} accessibilityRole="button" onPress={go(r.to, r.to.slice(1))} style={({ pressed }) => [st.tool, k < arr.length - 1 && st.toolLine, pressed && { backgroundColor: '#faf9f6' }]}>
-                <View style={st.toolIc}>
-                  <Svg width={19} height={19} viewBox="0 0 24 24">{r.d.split('|').map((d, i) => <Path key={i} d={d} stroke={E.ink} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />)}</Svg>
-                </View>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={st.toolT}>{r.t}</Text>
-                    {r.hot && <View style={st.hot}><Text style={st.hotT}>NEW</Text></View>}
-                  </View>
-                  <Text style={st.toolS} numberOfLines={1}>{r.s}</Text>
-                </View>
-                <Arrow />
-              </Pressable>
-            ))}
-          </View>
-        </Reveal>
-
-        {/* ---------- Coaching (not yet coached) ---------- */}
-        {showCoaching(profile) && !isCoachAccount && (
-          <Reveal style={[st.gutter, { marginTop: 34 }]}>
-            <Press accessibilityRole="button" onPress={() => { track('coaching_tap', { where: 'today' }); router.push('/coaching'); }} scale={0.985} style={st.coach}>
-              <View style={st.coachPic}>
-                <Drift source={BOON_WIDE} style={st.fill} range={0.05} />
-                <LinearGradient colors={['rgba(20,28,51,0)', 'rgba(20,28,51,1)']} locations={[0.55, 1]} style={st.fill} />
-              </View>
-              <View style={st.coachBody}>
-                <Text style={st.coachK}>1:1 COACHING · LIMITED SPOTS</Text>
-                <Text style={st.coachT}>Want me in your corner?</Text>
-                <Text style={st.coachS}>I review your week every Sunday and change one thing at a time. Abs by your date, or I keep coaching you free.</Text>
-                <View style={st.coachBtn}><Text style={st.coachBtnT}>See if I qualify  →</Text></View>
-              </View>
-            </Press>
-          </Reveal>
-        )}
-
-        <Text style={st.colophon}>SIX-PACK STACK · BY BOON FAY</Text>
-      </MotionScroll>
-      <ScanFab />
-    </View>
+    <HomeWhoop
+      name={name} avatar={(name || 'Y').slice(0, 1).toUpperCase()}
+      kcal={kcal} kGoal={kGoal} protein={day.protein} pGoal={pGoal} steps={day.steps} sGoal={sGoal}
+      trained={restDay || doneToday} restDay={restDay}
+      absDay={absDay} absLong={absDate ? absDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : ''} daysLeft={daysLeft} onPace={onPace}
+      weight={last ? Math.round(last.w * 10) / 10 : null} building={building}
+      workoutName={restDay ? `Up next: ${meta.type}` : meta.type}
+      workoutSub={locked ? `Paused at week ${week}` : doneToday ? `Done · about ${meta.minutes} min` : `${meta.items.length} exercises · about ${meta.minutes} min${when ? ` · ${when}` : ''}`}
+      workoutDone={doneToday} workoutLocked={locked}
+      mealsDone={mealsDone} mealsTotal={mealList.length}
+      coachNote={coached ? (focus ? `“${focus}”` : 'Your first note lands after your first Sunday check-in.') : null}
+      free={free ? { week } : null}
+      go={go} openWorkout={openWorkout}
+    />
   );
 }
 
