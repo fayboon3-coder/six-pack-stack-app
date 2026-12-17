@@ -343,7 +343,7 @@ const wl = StyleSheet.create({
  * Weekly bars: weight lifted per week (and, before the first log, the shape of the plan).
  * ================================================================ */
 
-export function WeekBars({ values, week, height = 92, format }: { values: (number | null)[]; week: number; height?: number; format?: (n: number) => string }) {
+export function WeekBars({ values, week, height = 92, format, dark }: { values: (number | null)[]; week: number; height?: number; format?: (n: number) => string; dark?: boolean }) {
   const [ref, seen] = useInView();
   const max = Math.max(1, ...values.map((v) => v || 0));
   const empty = values.every((v) => !v);
@@ -354,7 +354,7 @@ export function WeekBars({ values, week, height = 92, format }: { values: (numbe
           const n = k + 1;
           // Before any logs: the plan's shape, a little more every week.
           const h = empty ? 0.28 + 0.62 * (k / (values.length - 1)) : (v || 0) / max;
-          return <GrowBar key={k} h={h} run={seen} delay={120 + k * 60} height={height - 18} ghost={empty || !v} cur={n === week} label={!empty && v && format ? format(v) : ''} />;
+          return <GrowBar key={k} h={h} run={seen} delay={120 + k * 60} height={height - 18} ghost={empty || !v} cur={n === week} dark={dark} label={!empty && v && format ? format(v) : ''} />;
         })}
       </View>
       <View style={{ flexDirection: 'row', gap: 5, marginTop: 6 }}>
@@ -364,13 +364,13 @@ export function WeekBars({ values, week, height = 92, format }: { values: (numbe
   );
 }
 
-function GrowBar({ h, run, delay, height, ghost, cur, label }: { h: number; run: boolean; delay: number; height: number; ghost: boolean; cur: boolean; label: string }) {
+function GrowBar({ h, run, delay, height, ghost, cur, label, dark }: { h: number; run: boolean; delay: number; height: number; ghost: boolean; cur: boolean; label: string; dark?: boolean }) {
   const g = useTween(run ? h : 0, { duration: 900, delay, run });
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: height + 18 }}>
       {!!label && <Text style={wb.v} numberOfLines={1}>{label}</Text>}
       <View style={[{ width: '100%', height: Math.max(4, g * height), borderRadius: 5 },
-        ghost ? { backgroundColor: cur ? 'transparent' : '#e7e3da', borderWidth: cur ? 1.5 : 0, borderColor: E.red, borderStyle: 'dashed' } : { backgroundColor: cur ? E.red : E.ink }]} />
+        ghost ? { backgroundColor: cur ? 'transparent' : dark ? '#1a1d24' : '#e7e3da', borderWidth: cur ? 1.5 : 0, borderColor: E.red, borderStyle: 'dashed' } : { backgroundColor: cur ? (dark ? '#ff5a4f' : E.red) : dark ? '#2fd17f' : E.ink }]} />
     </View>
   );
 }

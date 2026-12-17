@@ -3,7 +3,10 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Path, Polyline } from 'react-native-svg';
+import Svg, { Circle, Path, Polyline } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { D } from '../../src/components/HomeWhoop';
+import { MotionScroll } from '../../src/components/motion';
 import { useAuth } from '../../src/lib/auth';
 import { supabase } from '../../src/lib/supabase';
 import { C, F } from '../../src/lib/theme';
@@ -40,6 +43,7 @@ const short = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 
 export default function Progress() {
   const { plan, profile, session, updatePlan } = useAuth();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [rows, setRows] = useState<Checkin[]>([]);
   const [logs, setLogs] = useState<Log[]>([]);
   const [series, setSeries] = useState<TrendPoint[]>([]);
@@ -131,291 +135,319 @@ export default function Progress() {
   const firstP = pool[0], lastP = pool.length > 1 ? pool[pool.length - 1] : null;
   const recapMonday = new Date().getDay() >= 1 && new Date().getDay() <= 2 ? (() => { const m = mondayOf(); m.setDate(m.getDate() - 7); return m; })() : mondayOf();
 
+  // ---- Change over time (MacroFactor-style): trend now vs 7 / 30 days ago, and since the start
+  const tAt = (daysAgo: number) => {
+    if (!last) return null;
+    const cut = new Date(last.date + 'T12:00:00').getTime() - daysAgo * 864e5;
+    const before = series.filter((p) => new Date(p.date + 'T12:00:00').getTime() <= cut);
+    return before.length ? before[before.length - 1].t : null;
+  };
+  const ch = (v: number | null) => (v == null || !last ? null : Math.round((last.t - v) * 10) / 10);
+  const changes: [string, number | null][] = [['7 days', ch(tAt(7))], ['30 days', ch(tAt(30))], ['Total', since]];
+  const goodDir = (v: number) => (building ? v > 0 : v < 0);
+  const etaLabel = eta ? shortD(eta) : absPlanned ? absPlanned.replace(/,?\s*\d{4}$/, '') : null;
+  const onPace = !!eta;
+  const R = 54, CIRC = 2 * Math.PI * R;
+  const tabH = 66 + Math.max(insets.bottom, 12);
+
   return (
-    <Page style={{ gap: 20, paddingHorizontal: 20 }} header={<PageTitle title="Progress" right={
-      <Pressable accessibilityRole="button" onPress={() => router.push('/weigh-in')} style={st.weighBtn} hitSlop={6}>
-        <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M12 5v14M5 12h14" stroke="#fff" strokeWidth={2.8} strokeLinecap="round" /></Svg>
-        <Text style={st.weighBtnT}>Weigh in</Text>
-      </Pressable>} />}>
-
-      {/* Trend weight: the number, the pace, the chart */}
-      <View style={st.dash}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-          <View style={{ gap: 2 }}>
-            <Text style={st.dashK}>Trend weight</Text>
-            <Text style={st.dashV}>{last ? last.t.toFixed(1) : '––'}<Text style={st.dashU}> lbs</Text></Text>
-          </View>
-          {rate != null && (
-            <View style={[st.rateChip, rate > 0.05 && !((profile?.quiz as any)?.goal || '').startsWith('Build') && { backgroundColor: '#fdecea' }]}>
-              <Text style={[st.rateT, rate > 0.05 && !((profile?.quiz as any)?.goal || '').startsWith('Build') && { color: C.red }]}>{rate > 0 ? '+' : '−'}{Math.abs(rate).toFixed(1)} lbs/wk</Text>
-            </View>
-          )}
-        </View>
-        <Text style={st.dashS}>{building ? (eta ? `On pace for ${goalW} lbs by ${shortD(eta)}` : last ? paceLine : 'Weigh in most mornings to see your trend.') : eta ? `On pace for abs by ${shortD(eta)}${goalW ? ` (${goalW} lbs)` : ''}` : last ? paceLine : absPlanned ? `Your abs date: ${absPlanned}. Weigh in most mornings to track it.` : 'Weigh in most mornings to see your trend.'}</Text>
-        <View style={[st.seg, { alignSelf: 'flex-start', marginTop: 14 }]}>
-          {RANGES.map(([l, d]) => (
-            <Pressable key={l} accessibilityRole="tab" accessibilityState={{ selected: range === d }} onPress={() => setRange(d)} style={[st.segB, range === d && st.segOn]}>
-              <Text style={[st.segT, range === d && { color: '#fff' }]}>{l}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <View style={{ marginTop: 8 }}>
-          {series.length ? <TrendChart series={series} days={range} goal={goalW} rate={rate} height={180} /> : (
-            <Pressable onPress={() => router.push('/weigh-in')} style={{ gap: 8 }}>
-              <TrendExplainer height={130} />
-              <Text style={st.small}>The scale jumps day to day. The trend line smooths it into the truth.</Text>
-            </Pressable>
-          )}
-        </View>
-      </View>
-
-      {/* Four numbers that matter */}
-      <View style={st.grid}>
-        <Pressable accessibilityRole="button" onPress={() => lifts[0] && router.push({ pathname: '/exercise', params: { id: lifts[0].id } })} style={st.tile}>
-          <Text style={st.tileK}>Strength</Text>
-          <Text style={[st.tileV, strength && strength.pct > 0 && { color: C.green }]}>{strength ? `${strength.pct > 0 ? '+' : ''}${strength.pct}%` : '–'}</Text>
-          <Text style={st.tileS}>{strength ? 'since you started' : 'after 2 workouts'}</Text>
+    <View style={{ flex: 1, backgroundColor: D.bg }}>
+      <View style={[st.top, { paddingTop: insets.top + 10 }]}>
+        <Text style={st.title} accessibilityRole="header">Progress</Text>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/weigh-in')} style={st.weighBtn} hitSlop={6}>
+          <Svg width={15} height={15} viewBox="0 0 24 24"><Path d="M12 5v14M5 12h14" stroke="#000" strokeWidth={2.8} strokeLinecap="round" /></Svg>
+          <Text style={st.weighBtnT}>Weigh in</Text>
         </Pressable>
-        <View style={st.tile}>
-          <Text style={st.tileK}>Maintenance</Text>
-          <Text style={st.tileV}>{maint ? fmt(maint.kcal) : '–'}</Text>
-          <Text style={st.tileS}>{maint ? 'calories a day' : `${Math.max(0, 10 - logDays)} more days of food`}</Text>
-        </View>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/measure')} style={st.tile}>
-          <Text style={st.tileK}>Waist</Text>
-          <Text style={[st.tileV, waistCh != null && waistCh < 0 && { color: C.green }]}>{waistCh != null ? `${waistCh > 0 ? '+' : '−'}${Math.abs(waistCh)}"` : mLast?.waist != null ? `${mLast.waist}"` : '–'}</Text>
-          <Text style={st.tileS}>{waistCh != null ? 'since you started' : 'tap to measure'}</Text>
-        </Pressable>
-        <View style={st.tile}>
-          <Text style={st.tileK}>Goal</Text>
-          <Text style={st.tileV}>{goalW ? `${pct}%` : '–'}</Text>
-          <Text style={st.tileS}>{goalW ? `of the way to ${goalW}` : 'set in your plan'}</Text>
-        </View>
       </View>
+      <MotionScroll contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: tabH + 40, gap: 12 }} showsVerticalScrollIndicator={false}>
 
-      {/* Weekly calorie check */}
-      {adapt.who !== 'coached' && (
-      <Panel title="Weekly calorie check" right={`${fmt(Number(String(plan.kcal).replace(/\D/g, '')) || 0)} cal`}>
-        {(adapt.who as string) === 'coached' ? (
-          <Text style={st.body}>I set your calories myself. I look at this trend with your check-in every Sunday and tell you if anything changes.</Text>
-        ) : adapt.kind === 'adjust' && !kept && adapt.who === 'self' ? (
-          <View style={{ gap: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Text style={st.kOld}>{fmt(adapt.from)}</Text>
-              <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M5 12h14M13 6l6 6-6 6" stroke={C.ink} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-              <Text style={st.kNew}>{fmt(adapt.to)}</Text>
-              <Text style={st.small}>calories a day</Text>
-            </View>
-            <Text style={st.body}>{adapt.why} Protein stays at {plan.protein} g and your meals re-size to match.</Text>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Pressable accessibilityRole="button" disabled={busy} onPress={() => accept(adapt.to)} style={[st.btnRed, { flex: 1 }]}>
-                {busy ? <ActivityIndicator color="#fff" /> : <Text style={st.btnRedT}>Use {fmt(adapt.to)}</Text>}
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => { setKept(true); track('adaptive_keep'); }} style={st.btnGhost}><Text style={st.btnGhostT}>Keep {fmt(adapt.from)}</Text></Pressable>
-            </View>
+        {/* Abs Day: the goal, as a ring */}
+        <Pressable accessibilityRole="button" onPress={() => router.push('/weigh-in')} style={st.hero}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={st.k}>{building ? 'GOAL DAY' : 'ABS DAY'}</Text>
+            <Text style={st.heroV}>{etaLabel || 'Weigh in'}</Text>
+            <Text style={[st.heroS, { color: onPace ? D.green : D.sub }]}>{onPace ? 'On pace' : last ? paceLine : 'Weigh in most mornings to track it'}</Text>
+            {startW && goalW ? (
+              <View style={st.journey}>
+                <View><Text style={st.jV}>{startW}</Text><Text style={st.jL}>Start</Text></View>
+                <View style={{ alignItems: 'center' }}><Text style={[st.jV, { color: D.text }]}>{last ? last.t.toFixed(1) : '–'}</Text><Text style={st.jL}>Now</Text></View>
+                <View style={{ alignItems: 'flex-end' }}><Text style={st.jV}>{goalW}</Text><Text style={st.jL}>Goal</Text></View>
+              </View>
+            ) : null}
           </View>
-        ) : adapt.kind === 'on_track' ? (
-          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-            <View style={st.okDot}><Svg width={14} height={14} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" strokeWidth={3.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg></View>
-            <Text style={[st.body, { flex: 1 }]}>{adapt.why} {adapt.who === 'free' ? 'With your plan running, this check adjusts your calories every week.' : ''}</Text>
+          <View style={st.ring}>
+            <Svg width={128} height={128} viewBox="0 0 128 128">
+              <Circle cx={64} cy={64} r={R} stroke={D.track} strokeWidth={11} fill="none" />
+              <Circle cx={64} cy={64} r={R} stroke={D.green} strokeWidth={11} fill="none" strokeLinecap="round"
+                strokeDasharray={`${(CIRC * Math.max(pct, 1)) / 100} ${CIRC}`} transform="rotate(-90 64 64)" />
+            </Svg>
+            <View style={st.ringIn}><Text style={st.ringV}>{pct}<Text style={st.ringU}>%</Text></Text><Text style={st.jL}>there</Text></View>
           </View>
-        ) : (
-          <View style={{ gap: 12 }}>
-            {adapt.kind === 'need_data' && (
-              <View style={{ gap: 8 }}>
-                <DotTrack total={8} have={Math.min(adapt.have, 8)} size={14} label={`${Math.min(adapt.have, 8)} of 8 weigh-ins`} />
-                <Text style={st.lbl}>{Math.min(adapt.have, 8)} of 8 weigh-ins</Text>
+        </Pressable>
+
+        {/* Trend weight */}
+        <View style={st.card}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+            <View style={{ gap: 2 }}>
+              <Text style={st.k}>TREND WEIGHT</Text>
+              <Text style={st.bigV}>{last ? last.t.toFixed(1) : '––'}<Text style={st.bigU}> lbs</Text></Text>
+            </View>
+            {rate != null && (
+              <View style={[st.rateChip, !goodDir(rate) && Math.abs(rate) > 0.05 && { backgroundColor: 'rgba(255,90,79,0.14)' }]}>
+                <Text style={[st.rateT, !goodDir(rate) && Math.abs(rate) > 0.05 && { color: D.fuel }]}>{rate > 0 ? '+' : '−'}{Math.abs(rate).toFixed(1)} lbs/wk</Text>
               </View>
             )}
-            <Text style={st.body}>{adapt.kind === 'adjust' && adapt.who === 'free' ? `Your trend says ${fmt(adapt.to)} calories would fit you better. Your plan adjusts this for you every week.` : adapt.why}</Text>
           </View>
-        )}
-        {adapt.who === 'free' && adapt.kind !== 'need_data' && (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/unlock')} style={[st.btnGhost, { marginTop: 12 }]}><Text style={st.btnGhostT}>Start my plan</Text></Pressable>
-        )}
-      </Panel>
-      )}
-
-      {/* Photos */}
-      <Panel title="Progress photos" onMore={() => router.push('/photos')}>
-        {firstP ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Compare your photos" onPress={() => router.push('/photos')} style={{ gap: 12 }}>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              {[firstP, lastP].map((p, k) => (
-                <View key={k} style={st.ph}>
-                  {p ? <Image source={p.src} style={FILL} resizeMode="cover" /> : <Text style={st.small}>Next photo week</Text>}
-                  {!!p && <Text style={st.phTag}>{k === 0 ? 'START' : 'NOW'} · WK {p.week}</Text>}
+          <View style={[st.seg, { marginTop: 14 }]}>
+            {RANGES.map(([l, d]) => (
+              <Pressable key={l} accessibilityRole="tab" accessibilityState={{ selected: range === d }} onPress={() => setRange(d)} style={[st.segB, range === d && st.segOn]}>
+                <Text style={[st.segT, range === d && { color: '#000' }]}>{l}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <View style={{ marginTop: 10 }}>
+            {series.length ? <TrendChart dark series={series} days={range} goal={goalW} rate={rate} height={190} /> : (
+              <Pressable onPress={() => router.push('/weigh-in')} style={{ paddingVertical: 20 }}>
+                <Text style={st.small}>The scale jumps day to day. Weigh in most mornings and the trend line smooths it into the truth.</Text>
+              </Pressable>
+            )}
+          </View>
+          {!!series.length && (
+            <View style={st.changes}>
+              {changes.map(([l, v], k) => (
+                <View key={l} style={[{ flex: 1, alignItems: 'center', gap: 2 }, k > 0 && { borderLeftWidth: 1, borderLeftColor: D.line }]}>
+                  <Text style={[st.chV, v != null && v !== 0 && { color: goodDir(v) ? D.green : D.fuel }]}>{v == null ? '–' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}`}</Text>
+                  <Text style={st.jL}>{l}</Text>
                 </View>
               ))}
             </View>
-            <View style={st.btnNavy}><Text style={st.btnNavyT}>Compare side by side</Text></View>
-          </Pressable>
-        ) : (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/photos')} style={[st.empty, { gap: 12 }]}>
-            <PhotoSlots week={week} />
-            <View style={{ gap: 4 }}>
-              <Text style={st.emptyT}>Four photos tell the whole story</Text>
-              <Text style={st.small}>Front, side and back. Same spot, same light. Week 1 next to week 12 is the picture you'll want.</Text>
-            </View>
-            <View style={st.btnNavy}><Text style={st.btnNavyT}>Take week {Math.min(12, Math.max(1, week))} photos</Text></View>
-          </Pressable>
-        )}
-      </Panel>
-
-      {/* Measurements */}
-      <Panel title="Measurements" onMore={() => router.push('/measure')}>
-        {measures.length ? (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/measure')} style={{ gap: 4 }}>
-            {(['waist', 'chest', 'arms', 'hips', 'thighs'] as const).filter((k) => mLast?.[k] != null).map((k, j) => {
-              const pts = measures.map((m) => m[k]).filter((n): n is number => n != null);
-              const ch = pts.length > 1 ? Math.round((pts[pts.length - 1] - pts[0]) * 100) / 100 : 0;
-              const good = k === 'waist' || k === 'hips' ? ch < 0 : ch > 0;
-              return (
-                <View key={k} style={[st.lift, j > 0 && st.line0]}>
-                  <Text style={[st.liftT, { flex: 1, textTransform: 'capitalize' }]}>{k}</Text>
-                  {pts.length > 1 && <DrawSpark pts={pts} color={good ? C.green : C.muted} />}
-                  <Text style={[st.liftT, { width: 54, textAlign: 'right' }]}>{pts[pts.length - 1]}"</Text>
-                  {ch !== 0 ? <Text style={[st.pr, !good && { color: C.muted, backgroundColor: '#eef0f4' }]}>{ch > 0 ? '+' : ''}{ch}</Text> : <View style={{ width: 46 }} />}
-                </View>
-              );
-            })}
-            <Text style={st.small}>Last measured {new Date(mLast.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. Every 2 weeks is plenty.</Text>
-          </Pressable>
-        ) : (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/measure')} style={{ gap: 10 }}>
-            <Text style={st.body}>The scale can stall while your waist keeps shrinking. A tape measure every 2 weeks shows the fat loss the scale hides.</Text>
-            <View style={st.btnNavy}><Text style={st.btnNavyT}>Add measurements</Text></View>
-          </Pressable>
-        )}
-      </Panel>
-
-      {/* Weekly recap */}
-      <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/recap', params: { m: isoDate(recapMonday) } })} style={st.recap}>
-        <LinearGradient colors={['#e2433b', '#b32a33']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.recapIco}>
-          <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M4 19h16M6 15l4-4 3 3 5-6" stroke="#fff" strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-        </LinearGradient>
-        <View style={{ flex: 1 }}>
-          <Text style={st.recapT}>{recapMonday.getTime() < mondayOf().getTime() ? "Last week's recap" : 'Your week so far'}</Text>
-          <Text style={st.small}>Workouts, PRs, days stacked, trend. Share it.</Text>
+          )}
         </View>
-        <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M9 5l7 7-7 7" stroke={C.ink} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-      </Pressable>
 
-      {/* Strength */}
-      <Panel title="Strength" right="Estimated max" bodyStyle={{ paddingVertical: 4 }}>
-        {!lifts.length && (
-          <View style={{ paddingVertical: 12, gap: 12 }}>
-            <WeekBars values={Array.from({ length: 12 }, () => null)} week={week} />
-            <Text style={st.small}>Your plan adds a little weight or a rep every week. Log your first workout and these bars fill in with what you actually lift.</Text>
+        {/* Three numbers */}
+        <View style={st.grid}>
+          <Pressable accessibilityRole="button" onPress={() => lifts[0] && router.push({ pathname: '/exercise', params: { id: lifts[0].id } })} style={st.tile}>
+            <View style={[st.tDot, { backgroundColor: D.train }]} />
+            <Text style={[st.tileV, strength && strength.pct > 0 && { color: D.train }]}>{strength ? `${strength.pct > 0 ? '+' : ''}${strength.pct}%` : '–'}</Text>
+            <Text style={st.tileK}>Strength</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/measure')} style={st.tile}>
+            <View style={[st.tDot, { backgroundColor: D.move }]} />
+            <Text style={[st.tileV, waistCh != null && waistCh < 0 && { color: D.move }]}>{waistCh != null ? `${waistCh > 0 ? '+' : '−'}${Math.abs(waistCh)}"` : mLast?.waist != null ? `${mLast.waist}"` : '–'}</Text>
+            <Text style={st.tileK}>Waist</Text>
+          </Pressable>
+          <View style={st.tile}>
+            <View style={[st.tDot, { backgroundColor: D.fuel }]} />
+            <Text style={st.tileV}>{maint ? fmt(maint.kcal) : '–'}</Text>
+            <Text style={st.tileK}>{maint ? 'Maintenance' : `${Math.max(0, 10 - logDays)} days to go`}</Text>
           </View>
-        )}
-        {lifts.map((l, k) => {
-          const pctUp = l.first ? Math.round((l.gain / l.first) * 100) : 0;
-          return (
-            <Pressable key={l.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/exercise', params: { id: l.id } })} style={[st.lift, k < lifts.length - 1 && st.line]}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={st.liftT} numberOfLines={1}>{exName(l.id, plan)}</Text>
-                <Text style={st.small}>{l.gain > 0 ? `${fmt(l.first)} → ${fmt(l.last)} lbs` : `${fmt(l.last)} lbs`}</Text>
+        </View>
+
+        {/* Weekly calorie check */}
+        {adapt.who !== 'coached' && (
+          <View style={st.card}>
+            <View style={st.cardHead}><Text style={st.k}>WEEKLY CALORIE CHECK</Text><Text style={st.headR}>{fmt(Number(String(plan.kcal).replace(/\D/g, '')) || 0)} cal</Text></View>
+            {adapt.kind === 'adjust' && !kept && adapt.who === 'self' ? (
+              <View style={{ gap: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Text style={st.kOld}>{fmt(adapt.from)}</Text>
+                  <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M5 12h14M13 6l6 6-6 6" stroke={D.text} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+                  <Text style={st.kNew}>{fmt(adapt.to)}</Text>
+                  <Text style={st.small}>cal a day</Text>
+                </View>
+                <Text style={st.body}>{adapt.why} Protein stays at {plan.protein} g and your meals re-size to match.</Text>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <Pressable accessibilityRole="button" disabled={busy} onPress={() => accept(adapt.to)} style={[st.btnW, { flex: 1 }]}>
+                    {busy ? <ActivityIndicator color="#000" /> : <Text style={st.btnWT}>Use {fmt(adapt.to)}</Text>}
+                  </Pressable>
+                  <Pressable accessibilityRole="button" onPress={() => { setKept(true); track('adaptive_keep'); }} style={st.btnGhost}><Text style={st.btnGhostT}>Keep {fmt(adapt.from)}</Text></Pressable>
+                </View>
               </View>
-              <DrawSpark pts={l.pts.map((p) => p.e)} color={C.green} />
-              {pctUp > 0 ? <Text style={st.pr}>+{pctUp}%</Text> : <View style={{ width: 46 }} />}
-            </Pressable>
-          );
-        })}
-        {logs.length > 0 && (
-          <View style={[st.line0, { paddingTop: 14, paddingBottom: 10 }]}>
-            <Text style={st.lbl}>Weight lifted per week</Text>
-            <View style={{ marginTop: 10 }}>
-              <WeekBars values={Array.from({ length: 12 }, (_, k) => vol[k + 1] || null)} week={week} format={(n) => `${Math.round(n / 1000)}k`} />
-            </View>
+            ) : adapt.kind === 'on_track' ? (
+              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                <View style={st.okDot}><Svg width={14} height={14} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" stroke="#000" strokeWidth={3.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg></View>
+                <Text style={[st.body, { flex: 1 }]}>{adapt.why}</Text>
+              </View>
+            ) : (
+              <View style={{ gap: 12 }}>
+                {adapt.kind === 'need_data' && (
+                  <View style={st.dotsRow}>{Array.from({ length: 8 }, (_, k) => <View key={k} style={[st.wDot, k < Math.min(adapt.have, 8) && { backgroundColor: D.green }]} />)}
+                    <Text style={[st.small, { marginLeft: 6 }]}>{Math.min(adapt.have, 8)} of 8 weigh-ins</Text></View>
+                )}
+                <Text style={st.body}>{adapt.kind === 'adjust' && adapt.who === 'free' ? `Your trend says ${fmt(adapt.to)} calories would fit you better. Your plan adjusts this for you every week.` : adapt.why}</Text>
+              </View>
+            )}
+            {adapt.who === 'free' && adapt.kind !== 'need_data' && (
+              <Pressable accessibilityRole="button" onPress={() => router.push('/unlock')} style={[st.btnGhost, { marginTop: 14 }]}><Text style={st.btnGhostT}>Turn on weekly adjustments</Text></Pressable>
+            )}
           </View>
         )}
-      </Panel>
 
-      <CoachCard where="progress" title={pct > 0 && pct < 100 ? `${100 - pct}% to go. Want me to get you there?` : 'Want me to get you to your abs date?'}
-        body="12 weeks with me. Follow the plan and miss your abs date, and I'll coach you up to 12 more weeks for free." />
+        {/* Photos */}
+        <View style={st.card}>
+          <View style={st.cardHead}><Text style={st.k}>PROGRESS PHOTOS</Text><More onPress={() => router.push('/photos')} /></View>
+          {firstP ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Compare your photos" onPress={() => router.push('/photos')} style={{ gap: 12 }}>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                {[firstP, lastP].map((p, k) => (
+                  <View key={k} style={st.ph}>
+                    {p ? <Image source={p.src} style={FILL} resizeMode="cover" /> : <Text style={st.small}>Next photo week</Text>}
+                    {!!p && <Text style={st.phTag}>{k === 0 ? 'START' : 'NOW'} · WK {p.week}</Text>}
+                  </View>
+                ))}
+              </View>
+              <View style={st.btnW}><Text style={st.btnWT}>Compare side by side</Text></View>
+            </Pressable>
+          ) : (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/photos')} style={{ gap: 12 }}>
+              <Text style={st.body}>Front, side and back. Same spot, same light. Week 1 next to week 12 is the picture you'll want.</Text>
+              <View style={st.btnW}><Text style={st.btnWT}>Take week {Math.min(12, Math.max(1, week))} photos</Text></View>
+            </Pressable>
+          )}
+        </View>
 
-      {!!rows.length && (
-        <Panel title="Check-ins" right={`${rows.length} done`} bodyStyle={{ paddingVertical: 4 }}>
-          {[...rows].reverse().map((r, k) => (
-            <View key={r.id} style={[st.lift, k < rows.length - 1 && st.line]}>
-              <Text style={[st.liftT, { width: 84, flex: 0 }]}>Week {r.week}</Text>
-              <Text style={[st.small, { flex: 1 }]}>{r.weight != null ? `${Number(r.weight).toFixed(1)} lbs` : '–'}</Text>
-              {r.workouts != null && <Text style={st.small}>{r.workouts} workouts</Text>}
-            </View>
-          ))}
-        </Panel>
-      )}
-      {coached && <Text style={[st.small, { textAlign: 'center', color: C.muted }]}>Boon sees your trend, lifts and photos with every check-in.</Text>}
-    </Page>
+        {/* Strength: personal bests + weekly volume */}
+        <View style={st.card}>
+          <View style={st.cardHead}><Text style={st.k}>STRENGTH</Text><Text style={st.headR}>Estimated max</Text></View>
+          {!lifts.length && <Text style={st.body}>Log your first workout and your best lifts show up here, week by week.</Text>}
+          {lifts.map((l, k) => {
+            const pctUp = l.first ? Math.round((l.gain / l.first) * 100) : 0;
+            return (
+              <Pressable key={l.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/exercise', params: { id: l.id } })} style={[st.row, k > 0 && st.rowLine]}>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <Text style={st.rowT} numberOfLines={1}>{exName(l.id, plan)}</Text>
+                  <Text style={st.small}>{l.gain > 0 ? `${fmt(l.first)} → ${fmt(l.last)} lbs` : `${fmt(l.last)} lbs`}</Text>
+                </View>
+                <DrawSpark pts={l.pts.map((p) => p.e)} color={D.train} />
+                {pctUp > 0 ? <Text style={st.pr}>+{pctUp}%</Text> : <View style={{ width: 50 }} />}
+              </Pressable>
+            );
+          })}
+          <View style={[st.rowLine, { paddingTop: 14, marginTop: lifts.length ? 4 : 12 }]}>
+            <Text style={[st.small, { marginBottom: 10 }]}>Weight lifted per week</Text>
+            <WeekBars dark values={Array.from({ length: 12 }, (_, k) => vol[k + 1] || null)} week={week} format={(n) => `${Math.round(n / 1000)}k`} />
+          </View>
+        </View>
+
+        {/* Measurements */}
+        <View style={st.card}>
+          <View style={st.cardHead}><Text style={st.k}>MEASUREMENTS</Text><More onPress={() => router.push('/measure')} /></View>
+          {measures.length ? (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/measure')}>
+              {(['waist', 'chest', 'arms', 'hips', 'thighs'] as const).filter((k) => mLast?.[k] != null).map((k, j) => {
+                const pts = measures.map((m) => m[k]).filter((n): n is number => n != null);
+                const c = pts.length > 1 ? Math.round((pts[pts.length - 1] - pts[0]) * 100) / 100 : 0;
+                const good = k === 'waist' || k === 'hips' ? c < 0 : c > 0;
+                return (
+                  <View key={k} style={[st.row, j > 0 && st.rowLine]}>
+                    <Text style={[st.rowT, { flex: 1, textTransform: 'capitalize' }]}>{k}</Text>
+                    {pts.length > 1 && <DrawSpark pts={pts} color={good ? D.move : D.faint} />}
+                    <Text style={[st.rowT, { width: 58, textAlign: 'right' }]}>{pts[pts.length - 1]}"</Text>
+                    {c !== 0 ? <Text style={[st.pr, { color: good ? D.move : D.sub, backgroundColor: good ? 'rgba(106,140,255,0.14)' : D.track }]}>{c > 0 ? '+' : ''}{c}</Text> : <View style={{ width: 50 }} />}
+                  </View>
+                );
+              })}
+              <Text style={[st.small, { marginTop: 8 }]}>Last measured {new Date(mLast.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. Every 2 weeks is plenty.</Text>
+            </Pressable>
+          ) : (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/measure')} style={{ gap: 12 }}>
+              <Text style={st.body}>The scale can stall while your waist keeps shrinking. A tape every 2 weeks shows the fat loss the scale hides.</Text>
+              <View style={st.btnW}><Text style={st.btnWT}>Add measurements</Text></View>
+            </Pressable>
+          )}
+        </View>
+
+        {/* Weekly recap */}
+        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/recap', params: { m: isoDate(recapMonday) } })} style={[st.card, st.recap]}>
+          <View style={st.recapIco}><Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M4 19h16M6 15l4-4 3 3 5-6" stroke="#fff" strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg></View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={st.rowT}>{recapMonday.getTime() < mondayOf().getTime() ? "Last week's recap" : 'Your week so far'}</Text>
+            <Text style={st.small}>Workouts, PRs, days stacked. Share it.</Text>
+          </View>
+          <Svg width={14} height={14} viewBox="0 0 24 24"><Path d="M9 5.5l6.5 6.5L9 18.5" stroke={D.faint} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+        </Pressable>
+
+        <CoachCard dark where="progress" title={pct > 0 && pct < 100 ? `${100 - pct}% to go. Want me to get you there?` : 'Want me to get you to your abs date?'}
+          body="12 weeks with me. Follow the plan and miss your abs date, and I'll coach you up to 12 more weeks for free." />
+
+        {!!rows.length && (
+          <View style={st.card}>
+            <View style={st.cardHead}><Text style={st.k}>CHECK-INS</Text><Text style={st.headR}>{rows.length} done</Text></View>
+            {[...rows].reverse().map((r, k) => (
+              <View key={r.id} style={[st.row, k > 0 && st.rowLine]}>
+                <Text style={[st.rowT, { width: 84 }]}>Week {r.week}</Text>
+                <Text style={[st.small, { flex: 1 }]}>{r.weight != null ? `${Number(r.weight).toFixed(1)} lbs` : '–'}</Text>
+                {r.workouts != null && <Text style={st.small}>{r.workouts} workouts</Text>}
+              </View>
+            ))}
+          </View>
+        )}
+        {coached && <Text style={[st.small, { textAlign: 'center' }]}>Boon sees your trend, lifts and photos with every check-in.</Text>}
+      </MotionScroll>
+    </View>
   );
 }
+
+const More = ({ onPress }: { onPress: () => void }) => (
+  <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={st.more}>
+    <Svg width={13} height={13} viewBox="0 0 24 24"><Path d="M9 5l7 7-7 7" stroke={D.text} strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+  </Pressable>
+);
 
 const FILL = { position: 'absolute' as const, top: 0, left: 0, width: '100%' as const, height: '100%' as const };
 
 const st = StyleSheet.create({
-  dash: { borderRadius: 22, backgroundColor: C.card, padding: 20 },
-  dashK: { fontFamily: F.semi, fontSize: 14, color: C.muted },
-  dashV: { fontFamily: F.black, fontSize: 40, letterSpacing: -1.2, color: C.ink, fontVariant: ['tabular-nums'] },
-  dashU: { fontFamily: F.semi, fontSize: 17, letterSpacing: 0, color: C.muted },
-  dashS: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.ink, marginTop: 2 },
-  rateChip: { paddingHorizontal: 10, height: 28, borderRadius: 14, backgroundColor: '#e7f6ee', justifyContent: 'center', marginTop: 4 },
-  rateT: { fontFamily: F.bold, fontSize: 13, color: C.green },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  tiles: { flexDirection: 'row', gap: 10 },
-  tile: { width: '47%', flexGrow: 1, borderRadius: 20, backgroundColor: C.card, paddingVertical: 18, paddingHorizontal: 18, gap: 4 },
-  tileK: { fontFamily: F.semi, fontSize: 13, color: C.muted },
-  tileV: { fontFamily: F.black, fontSize: 28, letterSpacing: -0.8, color: C.ink, fontVariant: ['tabular-nums'] },
-  tileS: { fontFamily: F.medium, fontSize: 13, lineHeight: 17, color: C.muted },
-  weighBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 42, paddingHorizontal: 16, borderRadius: 21, backgroundColor: C.red },
-  weighBtnT: { fontFamily: F.bold, fontSize: 15, color: '#fff' },
-  hero: { borderRadius: 24, padding: 20 },
-  heroK: { fontFamily: F.bold, fontSize: 12, letterSpacing: 1.2, color: 'rgba(255,255,255,0.7)' },
-  heroChip: { fontFamily: F.bold, fontSize: 12, color: '#fff', backgroundColor: 'rgba(31,157,95,0.35)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, overflow: 'hidden' },
-  heroV: { fontFamily: F.black, fontSize: 52, letterSpacing: -1.5, color: '#fff', marginTop: 4 },
-  heroU: { fontFamily: F.bold, fontSize: 18, letterSpacing: 0, color: 'rgba(255,255,255,0.75)' },
-  heroPace: { fontFamily: F.semi, fontSize: 15, color: '#ffffff' },
-  heroArrow: { fontFamily: F.bold, fontSize: 28, color: 'rgba(255,255,255,0.45)' },
-  heroTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
-  heroFill: { height: 8, borderRadius: 4, backgroundColor: '#e2433b' },
-  heroSm: { fontFamily: F.medium, fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 2 },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)' },
-  heroSmK: { fontFamily: F.bold, fontSize: 11, letterSpacing: 1, color: 'rgba(255,255,255,0.7)' },
-  heroEta: { fontFamily: F.xbold, fontSize: 20, color: '#fff', marginTop: 2 },
-  heroCta: { height: 46, paddingHorizontal: 18, borderRadius: 23, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' },
-  heroCtaDone: { backgroundColor: 'rgba(31,157,95,0.9)' },
-  heroCtaT: { fontFamily: F.bold, fontSize: 15, color: C.ink },
-  seg: { flexDirection: 'row', backgroundColor: '#e8eaf0', borderRadius: 10, padding: 3 },
-  segB: { paddingHorizontal: 10, height: 28, borderRadius: 8, justifyContent: 'center' },
-  segOn: { backgroundColor: C.navy },
-  segT: { fontFamily: F.bold, fontSize: 12, color: C.ink },
-  legend: { flexDirection: 'row', gap: 14, flexWrap: 'wrap', marginTop: 6 },
-  leg: { fontFamily: F.medium, fontSize: 12, color: C.ink },
-  empty: { gap: 6, paddingVertical: 6 },
-  emptyT: { fontFamily: F.xbold, fontSize: 17, color: C.ink },
-  small: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.ink },
-  body: { fontFamily: F.medium, fontSize: 15, lineHeight: 22, color: C.ink },
-  kOld: { fontFamily: F.bold, fontSize: 20, color: C.muted, textDecorationLine: 'line-through' },
-  kNew: { fontFamily: F.black, fontSize: 28, color: C.ink },
-  okDot: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' },
-  btnRed: { height: 48, borderRadius: 24, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' },
-  btnRedT: { fontFamily: F.bold, fontSize: 16, color: '#fff' },
-  btnGhost: { height: 48, paddingHorizontal: 18, borderRadius: 24, borderWidth: 1.5, borderColor: '#d5d9e3', alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
-  btnGhostT: { fontFamily: F.bold, fontSize: 15, color: C.ink },
-  btnNavy: { height: 46, borderRadius: 23, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center' },
-  btnNavyT: { fontFamily: F.bold, fontSize: 15, color: '#fff' },
-  ph: { flex: 1, aspectRatio: 3 / 4, borderRadius: 16, overflow: 'hidden', backgroundColor: '#e8eaf0', alignItems: 'center', justifyContent: 'center' },
-  phTag: { position: 'absolute', left: 8, bottom: 8, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.6, color: '#fff', backgroundColor: 'rgba(20,28,51,0.8)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, overflow: 'hidden' },
-  recap: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 22, backgroundColor: C.card, borderWidth: 1, borderColor: C.line },
-  recapIco: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  recapT: { fontFamily: F.xbold, fontSize: 17, color: C.ink },
-  lift: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  liftT: { fontFamily: F.bold, fontSize: 15, color: C.ink },
-  line: { borderBottomWidth: 1, borderBottomColor: '#e9ebf1' },
-  line0: { borderTopWidth: 1, borderTopColor: '#e9ebf1' },
-  pr: { width: 46, textAlign: 'center', fontFamily: F.bold, fontSize: 12, color: C.green, backgroundColor: '#e7f6ee', paddingVertical: 3, borderRadius: 6, overflow: 'hidden' },
-  lbl: { fontFamily: F.bold, fontSize: 14, color: C.ink },
-  bar: { width: '100%', borderRadius: 6 },
-  barV: { fontFamily: F.semi, fontSize: 10, color: C.muted },
-  barL: { fontFamily: F.medium, fontSize: 11, color: C.ink },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 14, backgroundColor: D.bg },
+  title: { fontFamily: F.black, fontSize: 32, letterSpacing: -1.2, color: D.text },
+  weighBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 15, borderRadius: 19, backgroundColor: '#ffffff' },
+  weighBtnT: { fontFamily: F.bold, fontSize: 14, color: '#000' },
+  k: { fontFamily: F.bold, fontSize: 11.5, letterSpacing: 1.8, color: D.sub },
+  card: { backgroundColor: D.card, borderRadius: 24, borderWidth: 1, borderColor: D.line, padding: 20 },
+  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, minHeight: 28 },
+  headR: { fontFamily: F.semi, fontSize: 13, color: D.sub },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: D.card, borderRadius: 24, borderWidth: 1, borderColor: D.line, padding: 20 },
+  heroV: { fontFamily: F.black, fontSize: 32, letterSpacing: -1, color: D.text },
+  heroS: { fontFamily: F.bold, fontSize: 13.5 },
+  journey: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: D.line },
+  jV: { fontFamily: F.bold, fontSize: 15, color: D.sub, fontVariant: ['tabular-nums'] },
+  jL: { fontFamily: F.semi, fontSize: 11, color: D.faint, marginTop: 1 },
+  ring: { width: 128, height: 128, alignItems: 'center', justifyContent: 'center' },
+  ringIn: { position: 'absolute', alignItems: 'center' },
+  ringV: { fontFamily: F.black, fontSize: 30, letterSpacing: -0.8, color: D.text },
+  ringU: { fontFamily: F.bold, fontSize: 15, color: D.sub },
+  bigV: { fontFamily: F.black, fontSize: 40, letterSpacing: -1.2, color: D.text, fontVariant: ['tabular-nums'] },
+  bigU: { fontFamily: F.semi, fontSize: 16, letterSpacing: 0, color: D.sub },
+  rateChip: { paddingHorizontal: 10, height: 28, borderRadius: 14, backgroundColor: 'rgba(47,209,127,0.14)', justifyContent: 'center', marginTop: 2 },
+  rateT: { fontFamily: F.bold, fontSize: 13, color: D.green },
+  seg: { flexDirection: 'row', alignSelf: 'flex-start', backgroundColor: D.track, borderRadius: 12, padding: 3 },
+  segB: { paddingHorizontal: 14, height: 30, borderRadius: 9, justifyContent: 'center' },
+  segOn: { backgroundColor: '#ffffff' },
+  segT: { fontFamily: F.bold, fontSize: 12.5, color: D.sub },
+  changes: { flexDirection: 'row', marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: D.line },
+  chV: { fontFamily: F.black, fontSize: 19, color: D.text, fontVariant: ['tabular-nums'] },
+  grid: { flexDirection: 'row', gap: 10 },
+  tile: { flex: 1, borderRadius: 20, backgroundColor: D.card, borderWidth: 1, borderColor: D.line, paddingVertical: 16, paddingHorizontal: 14, gap: 4 },
+  tDot: { width: 8, height: 8, borderRadius: 4, marginBottom: 6 },
+  tileV: { fontFamily: F.black, fontSize: 22, letterSpacing: -0.6, color: D.text, fontVariant: ['tabular-nums'] },
+  tileK: { fontFamily: F.semi, fontSize: 12, color: D.sub },
+  small: { fontFamily: F.medium, fontSize: 13.5, lineHeight: 19, color: D.sub },
+  body: { fontFamily: F.medium, fontSize: 14.5, lineHeight: 21, color: D.sub },
+  kOld: { fontFamily: F.bold, fontSize: 19, color: D.faint, textDecorationLine: 'line-through' },
+  kNew: { fontFamily: F.black, fontSize: 26, color: D.text },
+  okDot: { width: 28, height: 28, borderRadius: 14, backgroundColor: D.green, alignItems: 'center', justifyContent: 'center' },
+  dotsRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  wDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: D.track },
+  btnW: { height: 48, borderRadius: 24, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' },
+  btnWT: { fontFamily: F.bold, fontSize: 15, color: '#000' },
+  btnGhost: { height: 48, paddingHorizontal: 18, borderRadius: 24, borderWidth: 1, borderColor: D.line, backgroundColor: D.track, alignItems: 'center', justifyContent: 'center' },
+  btnGhostT: { fontFamily: F.bold, fontSize: 15, color: D.text },
+  more: { width: 28, height: 28, borderRadius: 14, backgroundColor: D.track, alignItems: 'center', justifyContent: 'center' },
+  ph: { flex: 1, aspectRatio: 3 / 4, borderRadius: 16, overflow: 'hidden', backgroundColor: D.track, alignItems: 'center', justifyContent: 'center' },
+  phTag: { position: 'absolute', left: 8, bottom: 8, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.6, color: '#fff', backgroundColor: 'rgba(0,0,0,0.7)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, overflow: 'hidden' },
+  recap: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 },
+  recapIco: { width: 44, height: 44, borderRadius: 14, backgroundColor: D.fuel, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  rowLine: { borderTopWidth: 1, borderTopColor: D.line },
+  rowT: { fontFamily: F.bold, fontSize: 15, color: D.text },
+  pr: { width: 50, textAlign: 'center', fontFamily: F.bold, fontSize: 12, color: D.train, backgroundColor: 'rgba(47,209,127,0.14)', paddingVertical: 4, borderRadius: 7, overflow: 'hidden' },
 });

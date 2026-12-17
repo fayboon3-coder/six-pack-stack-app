@@ -8,7 +8,7 @@ import { C } from '../lib/theme';
 import { dayNum, type TrendPoint } from '../lib/trend';
 
 /** Weigh-ins as dots, the trend as a red line, where they're heading as a dashed line, and the goal. */
-export default function TrendChart({ series, days, goal, rate, height = 190 }: { series: TrendPoint[]; days: number; goal?: number | null; rate?: number | null; height?: number }) {
+export default function TrendChart({ series, days, goal, rate, height = 190, dark }: { series: TrendPoint[]; days: number; goal?: number | null; rate?: number | null; height?: number; dark?: boolean }) {
   const [w, setW] = useState(320);
   const [ref, seen] = useInView();
   const p = useTween(seen ? 1 : 0, { duration: 1400, delay: 120, run: seen });
@@ -31,6 +31,7 @@ export default function TrendChart({ series, days, goal, rate, height = 190 }: {
   const line = pts.map((p, k) => `${k ? 'L' : 'M'}${X(dayNum(p.date)).toFixed(1)},${Y(p.t).toFixed(1)}`).join(' ');
   const area = `${line} L${X(end).toFixed(1)},${height - PAD_B} L${X(x0).toFixed(1)},${height - PAD_B} Z`;
   const ticks = [hi, (hi + lo) / 2, lo];
+  const K = dark ? { grid: '#191c24', txt: '#5d6377', dot: '#3b4050', red: '#ff5a4f', green: '#2fd17f', end: '#000' } : { grid: '#e3e6ee', txt: C.muted, dot: '#b9bfcd', red: '#e2433b', green: C.green, end: '#fff' };
   const lbl = (d: number) => new Date(d * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
   return (
@@ -39,31 +40,31 @@ export default function TrendChart({ series, days, goal, rate, height = 190 }: {
         <Defs>
           <ClipPath id={ids.c}><Rect x={0} y={0} width={PAD_L + p * (w - PAD_L - PAD_R) + 6} height={height} /></ClipPath>
           <LinearGradient id={ids.g} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#e2433b" stopOpacity={0.16} />
-            <Stop offset="1" stopColor="#e2433b" stopOpacity={0} />
+            <Stop offset="0" stopColor={K.red} stopOpacity={0.16} />
+            <Stop offset="1" stopColor={K.red} stopOpacity={0} />
           </LinearGradient>
         </Defs>
         {ticks.map((t, k) => (
           <React.Fragment key={k}>
-            <Line x1={PAD_L} x2={w - PAD_R + 4} y1={Y(t)} y2={Y(t)} stroke="#e3e6ee" strokeWidth={1} />
-            <SvgText x={w - PAD_R + 8} y={Y(t) + 4} fontSize={11} fontWeight="600" fontFamily="Inter_600SemiBold, Inter, Helvetica, Arial, sans-serif" fill={C.muted}>{Math.round(t)}</SvgText>
+            <Line x1={PAD_L} x2={w - PAD_R + 4} y1={Y(t)} y2={Y(t)} stroke={K.grid} strokeWidth={1} />
+            <SvgText x={w - PAD_R + 8} y={Y(t) + 4} fontSize={11} fontWeight="600" fontFamily="Inter_600SemiBold, Inter, Helvetica, Arial, sans-serif" fill={K.txt}>{Math.round(t)}</SvgText>
           </React.Fragment>
         ))}
         {showGoal && (
           <>
-            <Line x1={PAD_L} x2={w - PAD_R + 4} y1={Y(goal!)} y2={Y(goal!)} stroke={C.green} strokeWidth={1.5} strokeDasharray="5 4" />
-            <SvgText x={PAD_L + 4} y={Y(goal!) - 5} fontSize={11} fontWeight="700" fontFamily="Inter_700Bold, Inter, Helvetica, Arial, sans-serif" fill={C.green}>{`Goal ${goal}`}</SvgText>
+            <Line x1={PAD_L} x2={w - PAD_R + 4} y1={Y(goal!)} y2={Y(goal!)} stroke={K.green} strokeWidth={1.5} strokeDasharray="5 4" />
+            <SvgText x={PAD_L + 4} y={Y(goal!) - 5} fontSize={11} fontWeight="700" fontFamily="Inter_700Bold, Inter, Helvetica, Arial, sans-serif" fill={K.green}>{`Goal ${goal}`}</SvgText>
           </>
         )}
         <G clipPath={`url(#${ids.c})`}>
           <Path d={area} fill={`url(#${ids.g})`} />
-          {pts.map((pt) => <Circle key={pt.date} cx={X(dayNum(pt.date))} cy={Y(pt.w)} r={2.6} fill="#b9bfcd" />)}
-          <Path d={line} stroke="#e2433b" strokeWidth={3} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+          {pts.map((pt) => <Circle key={pt.date} cx={X(dayNum(pt.date))} cy={Y(pt.w)} r={2.6} fill={K.dot} />)}
+          <Path d={line} stroke={K.red} strokeWidth={3} fill="none" strokeLinejoin="round" strokeLinecap="round" />
         </G>
-        {proj != null && <Line x1={X(end)} y1={Y(last.t)} x2={X(x1)} y2={Y(proj)} stroke="#e2433b" strokeOpacity={0.55 * Math.max(0, (p - 0.85) / 0.15)} strokeWidth={2.5} strokeDasharray="2 5" strokeLinecap="round" />}
-        <Circle cx={X(end)} cy={Y(last.t)} r={5.5 * Math.max(0, Math.min(1, (p - 0.8) / 0.2))} fill="#fff" stroke="#e2433b" strokeWidth={3} />
-        <SvgText x={PAD_L} y={height - 6} fontSize={11} fontWeight="600" fontFamily="Inter_600SemiBold, Inter, Helvetica, Arial, sans-serif" fill={C.muted}>{lbl(x0)}</SvgText>
-        <SvgText x={X(end)} y={height - 6} fontSize={11} fontWeight="600" fontFamily="Inter_600SemiBold, Inter, Helvetica, Arial, sans-serif" fill={C.muted} textAnchor="middle">{end === dayNum(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)) ? 'Today' : lbl(end)}</SvgText>
+        {proj != null && <Line x1={X(end)} y1={Y(last.t)} x2={X(x1)} y2={Y(proj)} stroke={K.red} strokeOpacity={0.55 * Math.max(0, (p - 0.85) / 0.15)} strokeWidth={2.5} strokeDasharray="2 5" strokeLinecap="round" />}
+        <Circle cx={X(end)} cy={Y(last.t)} r={5.5 * Math.max(0, Math.min(1, (p - 0.8) / 0.2))} fill={K.end} stroke={K.red} strokeWidth={3} />
+        <SvgText x={PAD_L} y={height - 6} fontSize={11} fontWeight="600" fontFamily="Inter_600SemiBold, Inter, Helvetica, Arial, sans-serif" fill={K.txt}>{lbl(x0)}</SvgText>
+        <SvgText x={X(end)} y={height - 6} fontSize={11} fontWeight="600" fontFamily="Inter_600SemiBold, Inter, Helvetica, Arial, sans-serif" fill={K.txt} textAnchor="middle">{end === dayNum(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)) ? 'Today' : lbl(end)}</SvgText>
       </Svg>
     </View>
   );
