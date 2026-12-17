@@ -32,7 +32,7 @@ export default function CoachPromo({ where }: { where: string }) {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: '#141c33', borderRadius: 22, padding: 18, gap: 12, borderWidth: 1, borderColor: '#2a3456', shadowColor: '#141c33', shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
+  card: { backgroundColor: '#0e1015', borderRadius: 22, padding: 18, gap: 12, borderWidth: 1, borderColor: '#191c24', shadowColor: '#141c33', shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: { width: 54, height: 54, borderRadius: 27, borderWidth: 2, borderColor: '#d0362f' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -43,6 +43,6 @@ const s = StyleSheet.create({
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
   guar: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   guarT: { fontFamily: F.bold, fontSize: 13, color: '#7fe3b0' },
-  btn: { height: 44, paddingHorizontal: 18, borderRadius: 12, backgroundColor: '#d0362f', justifyContent: 'center' },
+  btn: { height: 44, paddingHorizontal: 18, borderRadius: 12, backgroundColor: '#ff5a4f', justifyContent: 'center' },
   btnT: { fontFamily: F.black, fontSize: 15, color: '#fff' },
 });
