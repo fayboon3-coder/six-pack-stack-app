@@ -155,8 +155,8 @@ export default function You() {
         <Pressable accessibilityRole="button" onPress={() => router.push('/stack-check')} style={st.redCard}>
           <View style={{ flex: 1 }}>
             <Text style={[st.secT, { color: C.red }]}>STACK CHECK</Text>
-            <Text style={st.rowTitle}>{plan.before && plan.after && plan.before > plan.after ? `You could save $${plan.before - plan.after} a month` : "Check what's worth buying"}</Text>
-            <Text style={st.small}>See what's worth it and what's a waste</Text>
+            <Text style={st.rowTitle}>Check a product before you buy it</Text>
+            <Text style={st.small}>Protein, pre-workout, a fat burner? Scan it and see my verdict.</Text>
           </View>
           <Chevron />
         </Pressable>

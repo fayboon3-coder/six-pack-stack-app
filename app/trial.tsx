@@ -1,3 +1,4 @@
+import { absDateOf } from '../src/lib/quiz';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AFTER_TRIAL_KEY } from '../src/lib/afterTrial';
 import React, { useEffect, useRef, useState } from 'react';
@@ -146,7 +147,8 @@ export default function TrialOffer() {
   const name = plan?.name || profile?.first_name || '';
   // "175 LBS BY MARCH 14" → "hit 175 lbs by March 14" (the goal date from the quiz)
   const gs = (plan?.goal_short || '').trim();
-  const goalLine = gs ? (/lbs/i.test(gs) ? 'hit ' : 'get ') + gs.toLowerCase().replace(/\bby ([a-z])/, (_m: string, c: string) => 'by ' + c.toUpperCase()) : '';
+  const abs = absDateOf(plan, (profile as any)?.quiz);
+  const goalLine = abs ? `see your abs by ${abs}` : gs ? (/lbs/i.test(gs) ? 'hit ' : 'get ') + gs.toLowerCase().replace(/\bby ([a-z])/, (_m: string, c: string) => 'by ' + c.toUpperCase()) : '';
   const phoneW = Math.min(wide ? 250 : width * 0.56, 260);
 
   const Cta = ({ big, where }: { big?: boolean; where: string }) => (

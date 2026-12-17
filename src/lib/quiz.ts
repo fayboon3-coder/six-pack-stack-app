@@ -133,13 +133,14 @@ export function buildFreePlan(q: Quiz, kcalOverride?: number): Plan {
     : p.weeks <= 12 ? `${p.g} LBS BY ${p.goalDate.toUpperCase()}` : `${p.at12} LBS BY ${p.end12.toUpperCase()}`;
   const goalLong = p.build
     ? `<b>Add muscle</b> without adding fat: your lifts go up every week while your waist stays the same.`
-    : p.weeks <= 12 ? `<b>${p.g} lbs</b> (from ${p.w}), losing about ${p.rate} lbs a week.`
-      : `<b>${p.at12} lbs</b> in 12 weeks (from ${p.w}), on the way to ${p.g}.`;
+    : p.weeks <= 12 ? `<b>Abs by ${p.goalDate}.</b> ${p.g} lbs (from ${p.w}), losing about ${p.rate} lbs a week.`
+      : `<b>Abs by ${p.goalDate}.</b> ${p.at12} lbs in 12 weeks (from ${p.w}), then on to ${p.g}.`;
 
   return {
     name,
     goal_short: goalShort,
     goal_long: goalLong,
+    abs_date: p.build ? '' : p.goalDate,
     kcal: fmt(t.kcal),
     protein: String(t.protein),
     fat: String(t.fat),
@@ -176,4 +177,12 @@ export function buildFreePlan(q: Quiz, kcalOverride?: number): Plan {
     phase3: 'Keep the weights heavy while you get leaner. Week 12: final photos and results.',
     train: { n: name, s: thisSunday(), e: tr.e, d: tr.d, cfg: tr.cfg, c: tr.c },
   } as Plan;
+}
+
+/** The abs date for a plan: saved on the plan, else worked out from their quiz. Empty for a build-muscle goal. */
+export function absDateOf(plan?: Partial<Plan> | null, quiz?: any): string {
+  if (plan?.abs_date != null) return plan.abs_date;
+  if (!quiz || !quiz.weight) return '';
+  const p = projection(quiz);
+  return p.build || p.w <= p.g ? '' : p.goalDate;
 }

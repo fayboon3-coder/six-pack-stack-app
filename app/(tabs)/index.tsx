@@ -1,3 +1,4 @@
+import { absDateOf } from '../../src/lib/quiz';
 import { todayWhen } from '../../src/lib/life';
 import React, { useCallback, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
@@ -137,6 +138,8 @@ export default function Today() {
   const goalW = Number((plan.goal_short || '').match(/(\d{2,3})\s*lbs/i)?.[1]) || Number((profile?.quiz as any)?.goal_weight) || null;
   const startW = Number(plain(plan.goal_long || '').match(/from\s*(\d{2,3})/i)?.[1]) || Number((profile?.quiz as any)?.weight) || series[0]?.w || null;
   const eta = last ? goalDate(last.t, rate, goalW) : null;
+  const building = String((profile?.quiz as any)?.goal || '').startsWith('Build');
+  const absDay = building ? '' : (eta ? shortDate(eta) : absDateOf(plan, (profile as any)?.quiz).replace(/^([A-Za-z]{3})[a-z]*/, '$1'));
   const weighedToday = series.some((p) => p.date === isoDate());
   const spark = series.slice(-30);
   const adapt = adaptFor(plan, profile, series);
@@ -215,7 +218,7 @@ export default function Today() {
           </View>
           <View style={st.weekMeta}>
             <Text style={st.weekT}>Week {week} of 12</Text>
-            <Text style={st.weekT}>{phase.name} phase</Text>
+            <Text style={st.weekT}>{absDay ? `Abs by ${absDay}` : `${phase.name} phase`}</Text>
           </View>
 
           {/* Today's stack */}
@@ -415,7 +418,7 @@ export default function Today() {
                 {rate == null ? (last ? 'A few more weigh-ins and your pace shows here.' : 'Weigh in tomorrow morning and your first dot lands on this line.')
                   : rate < -0.05 ? `Down ${Math.abs(rate).toFixed(1)} lbs a week` : rate > 0.05 ? `Up ${rate.toFixed(1)} lbs a week` : 'Holding steady'}
               </Text>
-              {!!eta && !!goalW && <Text style={st.bodyGoal}>{String((profile?.quiz as any)?.goal || '').startsWith('Build') ? `${goalW} lbs by ${shortDate(eta)}` : `Abs by ${shortDate(eta)} · ${goalW} lbs`}</Text>}
+              {building ? (!!eta && !!goalW && <Text style={st.bodyGoal}>{goalW} lbs by {shortDate(eta)}</Text>) : !!absDay && <Text style={st.bodyGoal}>Abs by {absDay}{goalW ? ` · ${goalW} lbs` : ''}</Text>}
             </Pressable>
             {startW && goalW ? (
               <View style={{ paddingHorizontal: 12, paddingBottom: 4 }}>

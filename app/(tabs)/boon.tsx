@@ -68,7 +68,7 @@ export default function Boon() {
           <Eyebrow>Your program</Eyebrow>
           <Card>
             <Text style={ui.label}>Six-Pack Stack</Text>
-            <Body>All 12 weeks are unlocked: your training, your meal plan, eating-out orders and grocery list, food scanning, your trend weight and every Stack Check verdict. Weigh in most mornings and your calories adjust to your trend every week.</Body>
+            <Body>All 12 weeks are unlocked: your training, your meal plan, eating-out orders and grocery list, food scanning and your trend weight. Weigh in most mornings and your calories adjust every week, so your abs date stays on track.</Body>
           </Card>
           <CoachingCard />
         </>

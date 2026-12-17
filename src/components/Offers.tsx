@@ -157,7 +157,7 @@ export function CoachingCard() {
       <Pressable accessibilityRole="link" onPress={() => { track('coaching_page_tap'); Linking.openURL(COACHING_URL); }} style={[st.btn, { backgroundColor: C.navy }]}>
         <Text style={st.btnText}>See how coaching works</Text>
       </Pressable>
-      <Text style={st.small}>2-minute application. Follow the plan and miss your goal, and I coach you up to 12 more weeks free.</Text>
+      <Text style={st.small}>2-minute application. Follow the plan and miss your abs date, and I coach you up to 12 more weeks free.</Text>
     </View>
   );
 }

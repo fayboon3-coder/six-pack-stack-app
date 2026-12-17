@@ -19,7 +19,7 @@ export default function NoPlan({ name }: { name?: string | null }) {
       header={<PageHeader kicker="Six-Pack Stack" title={name ? `${name}, your plan is on its way.` : 'Your plan is on its way.'} />}>
       <Card>
         <Body>Boon builds every plan by hand from your intake form, within 48 hours.</Body>
-        <Body>When it's ready, it shows up right here: your stack, meals, training and goal.</Body>
+        <Body>When it's ready, it shows up right here: your meals, your training and your abs date.</Body>
       </Card>
       <Card>
         <Eyebrow color="#ffffff">Haven't done your intake yet?</Eyebrow>

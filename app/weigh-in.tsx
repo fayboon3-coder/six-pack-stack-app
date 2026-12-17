@@ -100,7 +100,7 @@ export default function WeighIn() {
         return (
           <Panel title="Your 12-week path" right={`${Math.round(startW)} → ${Math.round(goalW)} lbs`}>
             <GoalPath startW={startW} goalW={goalW} startDate={plan.train.s} series={series} height={168} />
-            <Text style={[st.hint, { marginTop: 10 }]}>{series.length ? 'Red is your trend. The dotted line is the plan. Stay close to it and you land on your goal.' : 'Every morning you weigh in adds a dot. Stay close to this line and you land on your goal.'}</Text>
+            <Text style={[st.hint, { marginTop: 10 }]}>{series.length ? 'Red is your trend. The dotted line is the plan. Stay close to it and you hit your abs date.' : 'Every morning you weigh in adds a dot. Stay close to this line and you hit your abs date.'}</Text>
           </Panel>
         );
       })()}

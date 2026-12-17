@@ -14,6 +14,8 @@ export type Plan = {
   name: string;
   goal_short: string;
   goal_long?: string;
+  /** When their abs should show at the plan's pace ("March 14"). Empty for a build-muscle goal. */
+  abs_date?: string;
   kcal: string;
   protein: string;
   fat?: string;

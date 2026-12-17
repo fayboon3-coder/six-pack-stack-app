@@ -161,7 +161,7 @@ export default function Coaching() {
             </Pressable>
             <Rise><View style={s.pill}><View style={s.dot} /><Text style={s.pillT}>1:1 coaching with Boon</Text></View></Rise>
             <Rise delay={80}><Text style={s.h1} accessibilityRole="header">Want me in{'\n'}<Text style={{ color: L.red }}>your corner?</Text></Text></Rise>
-            <Rise delay={160}><Text style={s.lede}>The app gives you the plan. Coaching gives you <Text style={{ fontFamily: F.black, color: L.ink }}>me</Text>. 12 weeks built around your life, adjusted every Sunday until you hit your goal.</Text></Rise>
+            <Rise delay={160}><Text style={s.lede}>The app gives you the plan. Coaching gives you <Text style={{ fontFamily: F.black, color: L.ink }}>me</Text>. 12 weeks built around your life, adjusted every Sunday until you hit your abs date.</Text></Rise>
 
             <Rise delay={240} style={s.chat}>
               <View style={s.chatHead}>
@@ -196,7 +196,7 @@ export default function Coaching() {
             <Text style={s.kLight}>THE GUARANTEE</Text>
             <Text style={s.h2Light}>Abs or It's Free.</Text>
             <Text style={s.pLight}>Show up for your Sunday check-ins, do your workouts, hit your nutrition most days and send your photos on photo weeks.</Text>
-            <Text style={[s.pLight, { color: '#fff', fontFamily: F.bold }]}>Do that and miss your goal in 12 weeks? I keep coaching you free for up to 12 more weeks, until you do.</Text>
+            <Text style={[s.pLight, { color: '#fff', fontFamily: F.bold }]}>Do that and miss your abs date? I keep coaching you free for up to 12 more weeks, until you get there.</Text>
           </LinearGradient>
 
           {/* RESULTS */}

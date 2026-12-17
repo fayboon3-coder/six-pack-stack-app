@@ -1,3 +1,4 @@
+import { absDateOf } from '../../src/lib/quiz';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -79,6 +80,9 @@ export default function Progress() {
   const last = series.length ? series[series.length - 1] : null;
   const rate = ratePerWeek(series, 21);
   const eta = last ? goalDate(last.t, rate, goalW) : null;
+  const building = String((profile?.quiz as any)?.goal || '').startsWith('Build');
+  const absPlanned = building ? '' : absDateOf(plan, (profile as any)?.quiz);
+  const shortD = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const since = last && startW ? Math.round((last.t - startW) * 10) / 10 : null;
   const pct = startW && goalW && last && startW !== goalW ? Math.max(0, Math.min(100, Math.round(((startW - last.t) / (startW - goalW)) * 100))) : 0;
   const todayW = series.find((p) => p.date === isoDate());
@@ -147,7 +151,7 @@ export default function Progress() {
             </View>
           )}
         </View>
-        <Text style={st.dashS}>{eta ? `${String((profile?.quiz as any)?.goal || '').startsWith('Build') ? `On pace for ${goalW} lbs` : `On pace for abs by`} ${String((profile?.quiz as any)?.goal || '').startsWith('Build') ? 'by ' : ''}${eta.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}${String((profile?.quiz as any)?.goal || '').startsWith('Build') ? '' : ` (${goalW} lbs)`}` : last ? paceLine : 'Weigh in most mornings to see your trend.'}</Text>
+        <Text style={st.dashS}>{building ? (eta ? `On pace for ${goalW} lbs by ${shortD(eta)}` : last ? paceLine : 'Weigh in most mornings to see your trend.') : eta ? `On pace for abs by ${shortD(eta)}${goalW ? ` (${goalW} lbs)` : ''}` : last ? paceLine : absPlanned ? `Your abs date: ${absPlanned}. Weigh in most mornings to track it.` : 'Weigh in most mornings to see your trend.'}</Text>
         <View style={[st.seg, { alignSelf: 'flex-start', marginTop: 14 }]}>
           {RANGES.map(([l, d]) => (
             <Pressable key={l} accessibilityRole="tab" accessibilityState={{ selected: range === d }} onPress={() => setRange(d)} style={[st.segB, range === d && st.segOn]}>
@@ -328,8 +332,8 @@ export default function Progress() {
         )}
       </Panel>
 
-      <CoachCard where="progress" title={pct > 0 && pct < 100 ? `${100 - pct}% to go. Want me to get you there?` : 'Want me to get you to your goal?'}
-        body="12 weeks with me. Follow the plan and miss your goal, and I'll coach you up to 12 more weeks for free." />
+      <CoachCard where="progress" title={pct > 0 && pct < 100 ? `${100 - pct}% to go. Want me to get you there?` : 'Want me to get you to your abs date?'}
+        body="12 weeks with me. Follow the plan and miss your abs date, and I'll coach you up to 12 more weeks for free." />
 
       {!!rows.length && (
         <Panel title="Check-ins" right={`${rows.length} done`} bodyStyle={{ paddingVertical: 4 }}>

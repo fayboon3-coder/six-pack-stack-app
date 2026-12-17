@@ -191,7 +191,7 @@ export default function Customize() {
           {i === 0 && !review && (
             <View style={{ gap: 6, marginBottom: 2 }}>
               <Text style={st.intro}>{fromReady ? `You're in, ${plan.name}. Now let's make it your exact routine.` : "Let's tailor your plan exactly to you."}</Text>
-              <Text style={st.introSub}>A few quick questions. Answer in your own words, skip anything you want, and I'll rebuild your plan around what you already do, inside your {plan.kcal} calories and {plan.protein} g of protein.</Text>
+              <Text style={st.introSub}>A few quick questions. Answer in your own words, skip anything you want, and I'll rebuild your plan around what you already do, inside your {plan.kcal} calories and {plan.protein} g of protein. Same abs date, a plan you'll actually stick to.</Text>
             </View>
           )}
 

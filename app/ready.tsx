@@ -1,3 +1,4 @@
+import { absDateOf } from '../src/lib/quiz';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -96,6 +97,7 @@ export default function Ready() {
     router.push({ pathname: '/customize', params: { from: 'ready', ...(tab ? { tab } : {}) } });
   };
   const hot = coachingFirst(profile);
+  const abs = absDateOf(plan, (profile as any)?.quiz);
   const first = plan.train.d[0];
   const moves = (first?.x || []).map((e) => exName(e[0], plan)).filter(Boolean);
   const meals = (plan.meals || []).slice(0, 3).map((m) => ({ slot: m.slot, o: m.options[0] })).filter((m) => m.o);
@@ -122,7 +124,7 @@ export default function Ready() {
             <Rise style={{ flex: wide ? 1.1 : undefined, gap: 16 }}>
               <View style={s.pill}><View style={s.dot} /><Text style={s.pillT}>YOU'RE IN · WEEK 1 STARTS TODAY</Text></View>
               <Text style={[s.h1, wide && { fontSize: 52, lineHeight: 56 }]}>{plan.name}, you're in.</Text>
-              <Text style={s.h1b}>Now customize your plan to your exact routine.</Text>
+              <Text style={s.h1b}>{abs ? `Your abs date: ${abs}. Make the plan fit your exact routine and hit it.` : 'Now make the plan fit your exact routine.'}</Text>
               <Text style={s.lede}>{plain(plan.goal_long) || plan.goal_short}</Text>
               <View style={s.stats}>
                 <View style={s.stat}><Text style={s.statV}>{plan.kcal}</Text><Text style={s.statL}>CALORIES</Text></View>

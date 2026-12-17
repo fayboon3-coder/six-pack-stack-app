@@ -51,8 +51,8 @@ const Ico = ({ k, size = 22, color = N.navy, w = 1.8 }: { k: IconK; size?: numbe
 
 type Opt = { v: string; t: string; s?: string; icon?: IconK };
 const GOAL_OPTS: Opt[] = [
-  { v: GOALS[1], t: 'Lose fat', s: 'Lose the fat covering your abs', icon: 'flame' },
-  { v: GOALS[2], t: 'Build muscle', s: 'Add size and strength', icon: 'dumbbell' },
+  { v: GOALS[1], t: 'See my abs', s: 'Lose the fat covering them', icon: 'flame' },
+  { v: GOALS[2], t: 'Build muscle', s: 'Add size and strength, stay lean', icon: 'dumbbell' },
   { v: GOALS[0], t: 'Both at once', s: 'Lose fat and build muscle together', icon: 'recomp' },
 ];
 const ACTIVITY: Opt[] = [
@@ -169,7 +169,7 @@ export default function QuizScreen() {
   const need = (ok: any) => () => (ok ? next() : setErr('Pick one to continue.'));
 
   if (step === 'goal') {
-    body = <><QHead icon="target" q="What's your goal right now?" sub="Your calories, meals and training all change with this. You can switch later." />
+    body = <><QHead icon="target" q="What do you want most right now?" sub="This sets your abs date, your calories and your training. You can switch later." />
       <Options opts={GOAL_OPTS} value={a.goal} onPick={(v) => set('goal', v)} /></>;
     cta = <Cta title="Continue" onPress={need(a.goal)} />;
   } else if (step === 'experience') {
@@ -380,11 +380,11 @@ function BodyStep({ a, set, intro }: { a: Q2; set: (k: keyof Q2, v: any) => void
           <View style={st.fsIco}><Ico k="check" size={16} color="#fff" w={3} /></View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={st.fromScoreT}>{intro ? `${intro}, your Stack Score is in.` : 'Your Stack Score is in.'}</Text>
-            <Text style={st.fromScoreS}>Your goal, training and stack are filled in. 4 quick questions and your plan is built.</Text>
+            <Text style={st.fromScoreS}>Your goal and training are filled in. A few quick questions and your plan and abs date are built.</Text>
           </View>
         </View>
       )}
-      <QHead icon="body" q="Tell me about your body" sub="Sets your calories, protein and an honest timeline." />
+      <QHead icon="body" q="Tell me about your body" sub="This sets your calories, your protein and your abs date." />
       <View style={st.unitsRow}><Toggle opts={['US', 'Metric']} value={units} onPick={setUnits} /></View>
       <Sub icon="body" t="Sex" />
       <Pills opts={['Male', 'Female']} value={a.sex} onPick={(v) => set('sex', v)} />
@@ -405,7 +405,7 @@ function BodyStep({ a, set, intro }: { a: Q2; set: (k: keyof Q2, v: any) => void
       {!!p && !p.build && diff > 0 && (
         <View style={st.goodNote}>
           <Ico k="check" size={18} color={N.green} w={2.6} />
-          <Text style={st.goodT}>{p.weeks <= 12 ? `${diff} lbs in ${p.weeks} weeks is realistic. That's about ${p.rate} lbs a week.` : `About ${Math.round(p.w - p.at12)} lbs in 12 weeks is realistic, and ${p.g} lbs by ${p.goalDate}.`}</Text>
+          <Text style={st.goodT}>{`Your abs date: ${p.goalDate}. ${p.weeks <= 12 ? `${diff} lbs in ${p.weeks} weeks` : `About ${Math.round(p.w - p.at12)} lbs in 12 weeks, then ${p.g}`} at about ${p.rate} lbs a week. Realistic.`}</Text>
         </View>
       )}
     </>
@@ -423,7 +423,7 @@ function Loading({ onDone }: { onDone: () => void }) {
     return () => clearInterval(t);
   }, []);
   useEffect(() => { if (pct >= 100) { const t = setTimeout(onDone, 500); return () => clearTimeout(t); } }, [pct]);
-  const labels = ['Setting your calories and protein', 'Building your meals', 'Picking workouts for your gym', 'Planning your eat-out orders'];
+  const labels = ['Setting your calories and protein', 'Building meals from food you like', 'Picking workouts for your gym', 'Working out your abs date'];
   const R = 86, L = 2 * Math.PI * R;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: N.bg, alignItems: 'center', paddingHorizontal: 24, paddingTop: 70 }}>
@@ -488,7 +488,7 @@ function SaveYourPlan({ a, set, onBack, onDone }: { a: Q2; set: (k: keyof Q2, v:
   const p = projection(a);
   const days = parseInt(a.days, 10) || 4;
   const name = a.first_name.trim().split(' ')[0];
-  const line = p.build ? `12 weeks of training built to add muscle` : p.w > p.g ? `On pace for ${p.at12} lbs by ${p.end12}` : `12 weeks built to lean out and show your abs`;
+  const line = p.build ? `12 weeks of training built to add muscle` : p.w > p.g ? `Your abs date: ${p.goalDate}` : `12 weeks built to lean out and show your abs`;
   useEffect(() => { track('account_view', { known }, { once: true }); }, []);
   // Name and email already known (from the Stack Score): save the plan with no screen at all.
   const [auto, setAuto] = useState(known);
