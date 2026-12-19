@@ -26,7 +26,11 @@ export type ForecastInput = {
   eat?: number;
   /** Weekends: 0 same as weekdays, 1 a bit looser, 2 off the rails. */
   weekend?: number;
+  /** Sex, age and height, when known (the app quiz has them; the web Abs Forecast does not). Switches maintenance to Mifflin-St Jeor. */
+  body?: Body;
 };
+
+export type Body = { inches: number; age: number; male: boolean };
 
 export type Split = 'full' | 'ul' | 'ulppl' | 'ppl';
 
@@ -56,6 +60,30 @@ export const MAINT: Record<number, number> = { 0: 13.75, 1: 13.75, 2: 13.75, 3: 
 /** Planned loss per week as a share of bodyweight. */
 export const RATE = 0.0075;
 
+/**
+ * Activity factor by lifting days a week, for Mifflin-St Jeor. OUR ASSUMPTION, to be tuned against
+ * measured expenditure in Beta 1 (published apps use 1.2 to 1.725; these sit inside that range and keep
+ * the 185 lb, 4-day worked example within 1% of the old weight multiplier).
+ */
+export const ACTIVITY: Record<number, number> = { 0: 1.375, 1: 1.375, 2: 1.375, 3: 1.45, 4: 1.5, 5: 1.55, 6: 1.6, 7: 1.6 };
+
+/** Mifflin-St Jeor resting burn in kcal a day: 10 kg + 6.25 cm - 5 age + 5 (men) or - 161 (women). */
+export function mifflin(lb: number, inches: number, age: number, male: boolean): number {
+  return 10 * lb * 0.45359237 + 6.25 * inches * 2.54 - 5 * age + (male ? 5 : -161);
+}
+
+/** True when a body record is complete and plausible enough to use. */
+const usable = (b?: Body): b is Body => !!b && b.inches >= 48 && b.inches <= 90 && b.age >= 14 && b.age <= 90;
+
+/**
+ * Day-one maintenance in kcal. With sex, age and height: Mifflin-St Jeor times the activity factor.
+ * Without them (the web forecast): the older weight multiplier.
+ */
+export function maintenanceFor(w0: number, days: number, body?: Body): number {
+  const d = Math.min(7, Math.max(0, Math.round(days)));
+  return usable(body) ? mifflin(w0, body.inches, body.age, body.male) * ACTIVITY[d] : w0 * MAINT[d];
+}
+
 const r50 = (x: number) => Math.round(x / 50) * 50;
 const r5 = (x: number) => Math.round(x / 5) * 5;
 
@@ -81,16 +109,17 @@ export function compute(a: ForecastInput = {}): Forecast {
   // Building muscle has no loss date: it shows a 12-week training start date.
   const weeks = goal === 'muscle' ? 12 : weeksFor(w0, wg, r, A);
 
-  const maint = w0 * MAINT[Math.min(7, days)];
+  const maint = maintenanceFor(w0, days, a.body);
   let deficit: number;
   let target: number;
   if (goal === 'muscle') {
     deficit = -250;
     target = maint + 250;
   } else {
-    // Never more than a quarter of maintenance, never below 1,500 kcal.
+    // Never more than a quarter of maintenance, never below 1,500 kcal (1,200 for women, when we know).
+    const floor = usable(a.body) && !a.body.male ? 1200 : 1500;
     deficit = Math.min((r * w0 * 3500) / 7, maint * 0.25);
-    target = Math.max(1500, maint - deficit);
+    target = Math.max(floor, maint - deficit);
   }
   const kcal = r50(target);
   const protein = r5((goal === 'muscle' ? w0 : wg) * 0.9);
@@ -107,4 +136,26 @@ export function dateAt(weeks: number, from: Date = new Date()): Date {
   const d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
   d.setDate(d.getDate() + weeks * 7);
   return d;
+}
+
+/* ---------------- Re-forecast from real weigh-ins ---------------- */
+
+/** The range shown around a re-forecast date: the date model runs early more often than late (see the accuracy engine doc). */
+export const RANGE_EARLY = 1;
+export const RANGE_LATE = 3;
+
+/**
+ * Weeks left to the goal, once there are real weigh-ins. The rate blends the plan with the
+ * observed 14-day trend, weighted by `share` (0 = plan only, 1 = trend only; see `measuredShare`).
+ * All rates are pounds lost per week, positive when losing. Null when the rate is not moving toward the goal.
+ * The blend weights are OUR ASSUMPTION, to be tuned on real check-ins.
+ */
+export function reforecastWeeks(trend: number, goal: number, plannedRate: number, observedRate: number | null, share: number): number | null {
+  const toGo = trend - goal;
+  if (toGo <= 0.3) return 0;
+  const s = Math.min(1, Math.max(0, share));
+  const rate = observedRate == null ? plannedRate : (1 - s) * plannedRate + s * observedRate;
+  if (!(rate > 0)) return null;
+  const weeks = toGo / rate;
+  return weeks > 104 ? null : weeks;
 }

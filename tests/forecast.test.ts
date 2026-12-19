@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compute, dateAt, weeksFor, RATE } from '../src/lib/forecast';
+import { ACTIVITY, RANGE_EARLY, RANGE_LATE, RATE, compute, dateAt, maintenanceFor, mifflin, reforecastWeeks, weeksFor } from '../src/lib/forecast';
 
 // The worked example in the doc "Abs Forecast formula and tracking":
 // 185 lb to 175 lb, lifting 4 days, tracking every day, looser weekends.
@@ -106,5 +106,70 @@ describe('date engine', () => {
     const curve = Math.log(185 / 175) / -Math.log(1 - RATE * 0.675);
     expect(curve).toBeCloseTo(10.95, 1);
     expect(weeksFor(185, 175, RATE, 0.675)).toBe(Math.round(1 + curve));
+  });
+});
+
+describe('Mifflin-St Jeor day-one maintenance', () => {
+  const man = { inches: 70, age: 30, male: true };
+  const woman = { inches: 65, age: 30, male: false };
+
+  it('computes resting burn: 185 lb, 5\'10", 30-year-old man = 1,805 kcal', () => {
+    expect(Math.round(mifflin(185, 70, 30, true))).toBe(1805);
+    expect(Math.round(mifflin(140, 65, 30, false))).toBe(1356);
+  });
+
+  it('multiplies by the activity factor for lifting days', () => {
+    expect(Math.round(maintenanceFor(185, 4, man))).toBe(Math.round(mifflin(185, 70, 30, true) * ACTIVITY[4]));
+    expect(ACTIVITY[0]).toBeLessThan(ACTIVITY[3]);
+    expect(ACTIVITY[3]).toBeLessThan(ACTIVITY[6]);
+  });
+
+  it('stays within 1% of the old multiplier on the worked example, so the date and 2,050 calories hold', () => {
+    const old = compute(sample);
+    const now = compute({ ...sample, body: man });
+    expect(now.maint).toBe(2708);
+    expect(Math.abs(now.maint / old.maint - 1)).toBeLessThan(0.01);
+    expect(now.weeks).toBe(old.weeks);
+    expect(now.kcal).toBe(2050);
+    // The 25% cap binds here: 677, not the 694 the pace asks for.
+    expect(now.deficit).toBe(677);
+  });
+
+  it('falls back to the weight multiplier without a complete body record', () => {
+    expect(maintenanceFor(185, 4)).toBe(185 * 14.75);
+    expect(maintenanceFor(185, 4, { inches: 0, age: 30, male: true })).toBe(185 * 14.75);
+    expect(maintenanceFor(185, 4, { inches: 70, age: 5, male: true })).toBe(185 * 14.75);
+  });
+
+  it('gives a smaller man or woman a lower number than the weight multiplier would', () => {
+    const w = 140;
+    expect(maintenanceFor(w, 4, woman)).toBeLessThan(w * 14.75 + 1);
+    expect(Math.round(maintenanceFor(w, 4, woman))).toBe(2034);
+  });
+
+  it('uses a 1,200 kcal floor for women and 1,500 otherwise', () => {
+    const light = { goal: 'cut' as const, w0: 105, days: 0, lifts: 1, eat: 0, weekend: 0 };
+    // 105 lb woman, 5'0", 60: Mifflin x 1.375 = 1,330; the 25% cap leaves about 1,000, so the floor decides.
+    expect(compute({ ...light, body: { inches: 60, age: 60, male: false } }).kcal).toBe(1200);
+    expect(compute(light).kcal).toBe(1500);
+  });
+});
+
+describe('re-forecast from weigh-ins', () => {
+  it('uses the plan with no data and the trend with full trust', () => {
+    expect(reforecastWeeks(180, 170, 1, 2, 0)).toBeCloseTo(10, 5);
+    expect(reforecastWeeks(180, 170, 1, 2, 1)).toBeCloseTo(5, 5);
+    expect(reforecastWeeks(180, 170, 1, 2, 0.5)).toBeCloseTo(10 / 1.5, 5);
+  });
+  it('falls back to the plan when there is no observed rate yet', () => {
+    expect(reforecastWeeks(180, 170, 1, null, 1)).toBeCloseTo(10, 5);
+  });
+  it('returns 0 at the goal and null when the trend is moving the wrong way or is far off', () => {
+    expect(reforecastWeeks(170.1, 170, 1, 1, 1)).toBe(0);
+    expect(reforecastWeeks(180, 170, 1, -0.5, 1)).toBeNull();
+    expect(reforecastWeeks(180, 170, 1, 0.01, 1)).toBeNull();
+  });
+  it('shows a range skewed late: 1 week early, 3 weeks late', () => {
+    expect([RANGE_EARLY, RANGE_LATE]).toEqual([1, 3]);
   });
 });
